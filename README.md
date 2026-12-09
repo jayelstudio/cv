@@ -1,0 +1,18 @@
+# Court Vision
+
+A two-step basketball flashcard game prototype for kids 7 to 10 on iPad. Each card shows the point guard's view of the court. Step 1 picks the move, step 2 picks the finish. Animated overlays show the right play, and wrong picks lead to "Risky" or "Turnover" outcomes.
+
+## Run it
+
+Open `index.html` in a browser, or serve the folder:
+
+    python3 -m http.server 8000
+
+then visit http://localhost:8000.
+
+## Files
+
+- `index.html`: the whole game (markup, styles, script, card data)
+- `images/card01.webp` to `card10.webp`: the card art
+
+Card data, including overlay paths and answers, lives in the `CARDS` array in `index.html`.

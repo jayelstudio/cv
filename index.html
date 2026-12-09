@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Court Vision Prototype</title>
+<meta name="claude:search" content="A two-step flashcard basketball game prototype for young players. Each card shows a point guard's view from behind half court: first the player picks a dribble move, then a pass to a numbered teammate or a drive to the hoop. Animated arrows and rings draw the play on the card after each answer, with coaching tips and a score at the end.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: playful youth-coach, loud but tidy, like a scoreboard over a gym floor
+   IDEA: a coach's clipboard of game film: freeze the play, then mark it up
+   PICTURE: the card itself, full width, with the play drawn over it after you answer
+   COLOUR and TYPE: home-team navy ground, red and white accents, gold pass / cyan drive marks; Lilita One + Nunito
+   LAYOUT: one screen, no scrolling: card beside a control panel on 16:9, card above the panel in portrait */
+:root{color-scheme:dark;--bg:#0d1b3d;--panel:#14275a;--line:#2a4285;--ink:#fff;--soft:#b9c6ea;--red:#e2323c;--gold:#ffd23f;--cyan:#3ee0ff;--good:#2fd07a;--bad:#ff5a5f}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:600 17px/1.45 Nunito,system-ui,sans-serif;overflow-x:clip;display:flex;flex-direction:column;min-height:100dvh}
+h1,h2,.big{font-family:"Lilita One",Nunito,sans-serif;font-weight:400;letter-spacing:.01em}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:4px solid var(--gold);outline-offset:3px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{flex:none;display:flex;align-items:center;gap:14px;padding:8px max(2.5vw,12px);background:#0a1530;border-bottom:4px solid var(--red)}
+.top h1{margin:0;font-size:26px;line-height:1.05}
+.top h1 span{color:var(--red)}
+.dots{display:flex;gap:5px;flex-wrap:wrap;margin-inline-start:auto}
+.dot{width:14px;height:14px;border-radius:50%;background:var(--line);border:2px solid #0a1530}
+.dot.now{background:#fff}.dot.ok{background:var(--good)}.dot.half{background:var(--gold)}.dot.no{background:var(--bad)}
+.score{font-family:"Lilita One";font-size:20px;background:var(--panel);padding:2px 12px;border-radius:10px;white-space:nowrap}
+@media(max-width:520px){.top h1{font-size:21px}.dot{width:10px;height:10px}}
+</style>
+<header class="top">
+  <h1>Court <span>Vision</span></h1>
+  <div class="dots" id="dots" aria-hidden="true"></div>
+  <div class="score" id="score">0 / 0</div>
+</header>
+
+<style>
+/* stacked layout (portrait and 4:3): card on top, panel under it, both sized so nothing scrolls */
+.stage{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:12px max(2vw,10px)}
+.cardwrap{width:min(100%,calc((100dvh - 330px)*1.777));flex:none}
+.panel{width:min(100%,max(calc((100dvh - 330px)*1.777),640px));display:flex;flex-direction:column;gap:8px;min-height:0}
+.card{position:relative;width:100%;aspect-ratio:1672/941;border-radius:14px;overflow:hidden;border:4px solid #fff;box-shadow:0 8px 0 #071026;background:#1a2c5e}
+.card img,.card svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+.card .tag{position:absolute;left:10px;top:10px;background:rgba(10,21,48,.85);padding:1px 10px;border-radius:8px;font-family:"Lilita One";font-size:16px}
+/* 16:9 and wider: card left, panel right */
+@media (min-aspect-ratio:3/2) and (min-width:800px){
+  .stage{flex-direction:row;align-items:center;justify-content:center;gap:18px;padding:14px max(2vw,14px)}
+  .cardwrap{width:min(calc(100% - clamp(280px,24vw,360px) - 18px),calc((100dvh - 92px)*1.777))}
+  .panel{width:clamp(280px,24vw,360px);align-self:stretch;justify-content:center}
+}
+.fade{opacity:0;animation:fade .35s forwards}
+.pop{transform-box:fill-box;transform-origin:center;animation:pop .5s cubic-bezier(.3,1.6,.5,1) both}
+.march{animation:march 1s linear infinite}
+.glow{animation:glow 1.4s ease-in-out infinite}
+@keyframes fade{to{opacity:1}}
+@keyframes pop{0%{transform:scale(0);opacity:0}100%{transform:scale(1);opacity:1}}
+@keyframes march{to{stroke-dashoffset:-30}}
+@keyframes glow{50%{opacity:.45}}
+@media(max-width:600px){.card .tag{font-size:12px;top:5px;left:5px;padding:1px 8px}}
+</style>
+<main class="stage" id="stage">
+  <div class="cardwrap" id="cardwrap">
+    <div class="card" id="card">
+      <img id="img" alt="">
+      <svg id="ov" viewBox="0 0 1672 941" preserveAspectRatio="none" aria-hidden="true"></svg>
+      <div class="tag" id="tag">Card 1</div>
+    </div>
+  </div>
+
+<style>
+.steps{display:flex;justify-content:center;gap:8px}
+.steps span{font-size:13px;font-weight:800;padding:2px 12px;border-radius:20px;background:var(--panel);color:var(--soft);border:2px solid var(--line);white-space:nowrap}
+.steps span.on{background:#fff;color:var(--bg);border-color:#fff}
+.steps span.done{color:var(--ink)}.steps span.skip{opacity:.45;text-decoration:line-through}
+.q{margin:2px 0 4px;font-size:clamp(20px,2.4vw,28px);line-height:1.12;text-align:center;text-wrap:balance}
+.row{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:8px}
+.opt{min-height:58px;display:flex;align-items:center;justify-content:center;gap:8px;background:var(--panel);border:3px solid var(--line);border-radius:14px;padding:6px 8px;font-weight:800;font-size:17px;line-height:1.15;transition:transform .1s,background .15s}
+.opt:hover:not(:disabled){background:#1c3577;transform:translateY(-2px)}
+.opt:disabled{cursor:default;opacity:.5}
+.opt.right{background:var(--good);border-color:#fff;color:#062a16;opacity:1}
+.opt.wrong{background:var(--bad);border-color:#fff;opacity:1}
+.num{flex:none;width:36px;height:36px;border-radius:50%;background:#fff;border:3px solid #111;color:#0d1b3d;display:grid;place-items:center;font-family:"Lilita One";font-size:22px}
+.opt svg{flex:none;width:28px;height:28px}
+/* narrow screens and the side panel: two columns, hoop button full width */
+@media(max-width:700px){.row{grid-template-columns:repeat(2,minmax(0,1fr))}.row .wide{grid-column:1/-1}.opt{font-size:15px}}
+@media (min-aspect-ratio:3/2) and (min-width:800px){.row{grid-template-columns:repeat(2,minmax(0,1fr))}.row .wide{grid-column:1/-1}.q{font-size:clamp(20px,2vw,26px)}}
+</style>
+  <aside class="panel" id="panel">
+    <div class="steps" id="steps"><span id="st1">Step 1: Move</span><span id="st2">Step 2: Finish</span></div>
+    <h2 class="q" id="q"></h2>
+    <div class="row" id="opts"></div>
+
+<style>
+.fb{display:none;background:#fff;color:#0d1b3d;border-radius:14px;padding:12px 16px;border-left:10px solid var(--good);box-shadow:0 6px 0 #071026}
+.fb.show{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 16px;align-items:center}
+.fb.to{border-left-color:var(--bad)}.fb.risky{border-left-color:var(--gold)}
+.fb.to .big{color:#c8202a}.fb.risky .big{color:#a87400}.fb.ok .big{color:#138a4c}
+.fb .big{font-size:34px;line-height:1.05;margin:0 0 2px}
+.fb p{margin:0;font-weight:800;font-size:20px;line-height:1.25}
+.fb .why{font-size:16px}
+.fb .why{color:#3a4a74;margin-top:4px}
+.next{background:var(--red);color:#fff;border:0;border-radius:14px;min-height:56px;padding:0 22px;font-family:"Lilita One";font-size:22px;white-space:nowrap;box-shadow:0 5px 0 #8f1219}
+.next:disabled{opacity:.6}
+.next:active{transform:translateY(3px);box-shadow:0 2px 0 #8f1219}
+@media(max-width:600px){.fb.show{grid-template-columns:1fr}.next{width:100%}}
+@media (min-aspect-ratio:3/2) and (min-width:800px){.fb.show{grid-template-columns:1fr}.next{width:100%}}
+</style>
+    <section class="fb" id="fb" aria-live="polite">
+      <div>
+        <h3 class="big" id="fbT"></h3>
+        <p id="fbM"></p>
+        <p class="why" id="fbW"></p>
+      </div>
+      <button class="next" id="next">Next</button>
+    </section>
+  </aside>
+
+<style>
+.end{display:none;text-align:center;padding:20px 10px;margin:auto}
+.end.show{display:block}
+.end .big{font-size:clamp(56px,10vw,96px);line-height:1;margin:0;color:var(--gold)}
+.end h2{font-size:clamp(28px,4vw,40px);margin:8px 0 6px}
+.end p{color:var(--soft);margin:0 0 18px}
+.miss{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:0 0 22px}
+.miss button{background:var(--panel);border:3px solid var(--bad);border-radius:12px;padding:6px 14px;font-weight:800;min-height:44px}
+.proto{margin-top:22px;font-size:13px;color:var(--soft)}
+</style>
+  <section class="end" id="end">
+    <p class="big" id="endS"></p>
+    <h2 id="endT"></h2>
+    <p id="endM"></p>
+    <div class="miss" id="miss"></div>
+    <button class="next" id="again">Play again</button>
+    <p class="proto">Prototype: 10 cards in a 4-out, 1-in set. Two steps per card, 2 points each. Order shuffles on replay.</p>
+  </section>
+</main>
+<script>
+{
+const FCL={d:"M836 800 Q790 792 752 766",t:"Fake cross left"},FCR={d:"M836 800 Q882 792 920 766",t:"Fake cross right"},XL={d:"M905 792 Q840 838 772 790",t:"Crossover"};
+const HOOP=[848,178,58];
+const P=(move,drive,fin,pass,pre)=>({move,drive,fin,pass,pre});
+const CARDS=[
+ {plays:[P("right","M880 805 Q1080 720 1130 570","pass3","M1130 570 Q1215 520 1248 440",FCL)],t:[[1262,350,95]],m:[[1018,445,75]],ml:"Watching the ball",lp:[[990,335]]},
+ {plays:[P("left","M790 805 Q590 720 540 580","pass1","M540 580 Q380 520 215 460",FCR)],t:[[178,420,100]],m:[[790,385,68]],ml:"Helping in the paint"},
+ {plays:[P("right","M880 805 Q1080 720 1150 590","pass4","M1150 590 Q1360 540 1520 410",FCL)],t:[[1540,330,90]],m:[[1235,435,145]],ml:"Double team",lp:[[1310,645]]},
+ {plays:[P("left","M790 805 Q620 720 580 600","pass2","M580 600 Q530 530 520 440",FCR)],t:[[515,350,90]],m:[[752,365,68]],ml:"Left the post"},
+ {plays:[P("right","M930 805 Q1190 640 1010 470","hoop","M1010 470 Q900 330 852 222",FCL)],t:[HOOP],m:[[565,640,120]],ml:"Your defender"},
+ {plays:[P("left","M790 805 Q600 720 560 610","pass1","M560 610 Q380 540 200 460",FCR)],t:[[172,400,100]],m:[[540,425,150]],ml:"Double team",lp:[[330,612]]},
+ {plays:[P("left","M790 805 Q600 720 540 590","pass1","M540 590 Q380 530 200 460",FCR),P("right","M880 805 Q1080 720 1150 590","pass4","M1150 590 Q1360 540 1520 430",FCL)],
+  t:[[172,400,100],[1535,370,95]],m:[[420,460,70],[1425,445,70]],ml:"Drifted off"},
+ {plays:[P("right","M940 810 Q1210 640 1010 470","hoop","M1010 470 Q900 330 852 222",null)],t:[HOOP],m:[[560,650,140]],ml:"Your defender",r1:"You blew right by him."},
+ {plays:[P("left","M740 810 Q460 640 690 470","hoop","M690 470 Q780 330 844 222",XL)],t:[HOOP],m:[[1160,650,140]],ml:"Your defender"},
+ {plays:[P("left","M740 810 Q470 640 690 470","hoop","M690 470 Q780 330 844 222",XL)],t:[HOOP],m:[[1010,630,120]],ml:"Your defender"}
+].map((c,i)=>({...c,img:`images/card${String(i+1).padStart(2,"0")}.webp`}));
+
+const ICON={
+ left:'<svg viewBox="0 0 30 30"><path d="M24 26 C24 14 18 8 7 8 M7 8 l6 -5 M7 8 l6 5" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/></svg>',
+ middle:'<svg viewBox="0 0 30 30"><path d="M15 27 V4 M15 4 l-6 6 M15 4 l6 6" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/></svg>',
+ right:'<svg viewBox="0 0 30 30"><path d="M6 26 C6 14 12 8 23 8 M23 8 l-6 -5 M23 8 l-6 5" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/></svg>',
+ here:'<svg viewBox="0 0 30 30"><circle cx="8" cy="22" r="5" fill="none" stroke="currentColor" stroke-width="3"/><path d="M13 18 L26 6 M26 6 h-7 M26 6 v7" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/></svg>',
+ hoop:'<svg viewBox="0 0 30 30"><rect x="6" y="3" width="18" height="10" rx="1.5" fill="none" stroke="currentColor" stroke-width="2.5"/><path d="M8 14 H22 M9.5 14 l2 11 M20.5 14 l-2 11 M12 25 h6 M15 14 v11" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg>'
+};
+const STEP1=[["left","Drive left"],["middle","Drive middle"],["right","Drive right"],["here","Pass from here"]];
+const STEP2=[["pass1"],["pass2"],["pass3"],["pass4"],["hoop","Take it to the hoop"]];
+
+const $=id=>document.getElementById(id);
+const NS="http://www.w3.org/2000/svg";
+const RM=matchMedia("(prefers-reduced-motion: reduce)").matches;
+let order=CARDS.map((_,i)=>i),pos=0,score=0,results=[],step=1,play=null,locked=false,pts=0,mode="game";
+CARDS.forEach(c=>{const im=new Image();im.src=c.img});
+
+const wait=ms=>new Promise(r=>setTimeout(r,RM?0:ms));
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const nums=d=>d.match(/-?\d+(\.\d+)?/g).map(Number);
+const endOf=d=>{const n=nums(d);return[n[n.length-2],n[n.length-1]]};
+const _pp=document.createElementNS("http://www.w3.org/2000/svg","path");
+function pointAt(d,t,back=0){_pp.setAttribute("d",d);$("ov").appendChild(_pp);const L=_pp.getTotalLength(),q=_pp.getPointAtLength(Math.max(0,L*t-back));_pp.remove();return[q.x,q.y]}
+const fin=f=>f==="hoop"?"take it to the hoop":"pass to #"+f.slice(4);
+const moveName=m=>({left:"drive left",right:"drive right",middle:"drive middle",here:"pass from here"})[m];
+
+function el(tag,attrs,parent){const e=document.createElementNS(NS,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);parent.appendChild(e);return e}
+function label(x,y,text,fill,color,size=29){
+  const g=el("g",{class:"pop"},$("ov")),w=text.length*size*(text===text.toUpperCase()?.74:.6)+40,hh=size+17;
+  x=Math.max(w/2+8,Math.min(1672-w/2-8,x));y=Math.max(30,Math.min(912,y));
+  el("rect",{x:x-w/2,y:y-hh/2,width:w,height:hh,rx:hh/2,fill,stroke:"#111","stroke-width":4},g);
+  el("text",{x,y:y+size*.35,"text-anchor":"middle","font-family":"Lilita One, sans-serif","font-size":size,fill:color},g).textContent=text;
+}
+// draw a path in, optionally carrying a token along it
+function stroke(d,col,w,dur,tok,marker,off=0){
+  const svg=$("ov");
+  const back=el("path",{d,fill:"none",stroke:"#111","stroke-width":w+10,"stroke-linecap":"round"},svg);
+  const front=el("path",{d,fill:"none",stroke:col,"stroke-width":w,"stroke-linecap":"round"},svg);
+  const L=front.getTotalLength();
+  for(const p of[back,front]){p.style.strokeDasharray=L;p.style.strokeDashoffset=L}
+  if(tok)svg.appendChild(tok);
+  return new Promise(res=>{
+    const done=()=>{for(const p of[back,front])p.style.strokeDashoffset=0;if(marker)front.setAttribute("marker-end",`url(#${marker})`);if(tok){const q=front.getPointAtLength(Math.max(0,L-off));tok.setAttribute("transform",`translate(${q.x} ${q.y})`)}res()};
+    if(RM||!dur)return done();
+    const t0=performance.now();
+    const f=t=>{const k=Math.min(1,(t-t0)/dur),e=k<.5?2*k*k:1-((-2*k+2)**2)/2;
+      for(const p of[back,front])p.style.strokeDashoffset=L*(1-e);
+      if(tok){const q=front.getPointAtLength(Math.max(0,L-off)*e);tok.setAttribute("transform",`translate(${q.x} ${q.y})`)}
+      k<1?requestAnimationFrame(f):done()};
+    requestAnimationFrame(f);
+  });
+}
+function token(kind){
+  const g=document.createElementNS(NS,"g");
+  if(kind==="pg"){el("circle",{r:30,fill:"#0d1b3d",stroke:"#fff","stroke-width":6},g);el("circle",{r:13,cx:20,cy:-18,fill:"#f08a24",stroke:"#111","stroke-width":3},g)}
+  else el("circle",{r:17,fill:"#f08a24",stroke:"#111","stroke-width":4},g);
+  return g;
+}
+function resetOverlay(){
+  const svg=$("ov");svg.innerHTML="";
+  const defs=el("defs",{},svg);
+  for(const [id,col] of [["ag","#ffd23f"],["ac","#3ee0ff"],["aw","#ffffff"]]){
+    const mk=el("marker",{id,viewBox:"0 0 10 10",refX:4,refY:5,markerWidth:3,markerHeight:3,orient:"auto",markerUnits:"strokeWidth"},defs);
+    el("path",{d:"M0 0 L10 5 L0 10 z",fill:col,stroke:"#111","stroke-width":1.2},mk);
+  }
+}
+let pgTok=null;
+async function animMove(c,pl){
+  const svg=$("ov");
+  el("rect",{x:0,y:0,width:1672,height:941,fill:"rgba(8,16,40,.3)",class:"fade"},svg);
+  for(const [x,y,r] of c.m)el("circle",{cx:x,cy:y,r,fill:"rgba(255,90,95,.14)",stroke:"#ff5a5f","stroke-width":8,"stroke-dasharray":"18 12",class:"pop march"},svg);
+  c.m.forEach(([x,y,r],i)=>{const q=c.lp&&c.lp[i]||[x,y+r+34];label(q[0],q[1],c.ml,"#ff5a5f","#fff")});
+  await wait(450);
+  if(pl.pre){await stroke(pl.pre.d,"#fff",11,420,null,"aw");const e=endOf(pl.pre.d);label(e[0]+(e[0]<836?-60:60),e[1]-60,pl.pre.t,"#fff","#111",38);await wait(300)}
+  el("path",{d:pl.drive,fill:"none",stroke:"rgba(62,224,255,.3)","stroke-width":90,"stroke-linecap":"round",class:"fade glow"},svg);
+  pgTok=token("pg");
+  await stroke(pl.drive,"#3ee0ff",16,1100,pgTok,"ac",75);
+  const mid=pointAt(pl.drive,.45);label(mid[0]+(mid[0]<836?-70:70),mid[1]+10,"Dribble","#3ee0ff","#111",30);
+  svg.appendChild(pgTok);
+}
+async function animFinish(c,pl){
+  const svg=$("ov"),s=pointAt(pl.drive,1,75),tg0=pl.fin==="hoop"?HOOP:c.t[c.plays.indexOf(pl)]||c.t[0],e=[tg0[0],tg0[1]];
+  el("line",{x1:s[0],y1:s[1],x2:e[0],y2:e[1],stroke:"#fff","stroke-width":5,"stroke-dasharray":"4 16","stroke-linecap":"round",class:"fade march"},svg);
+  const dx=e[0]-s[0],dy=e[1]-s[1],dl=Math.hypot(dx,dy)||1,nx=-dy/dl,ny=dx/dl,sg=ny<0?-1:1;
+  if(dl>300||pl.fin==="hoop")label(s[0]+dx*.4+nx*62*sg,s[1]+dy*.4+ny*62*sg,"Look","#fff","#111",26);
+  await wait(450);
+  const ball=token("ball");
+  await stroke(pl.pass,"#ffd23f",14,pl.fin==="hoop"?800:650,ball,"ag");
+  ball.remove();
+  {const m=pointAt(pl.pass,dl>300?.5:.35),o=dl>300?62:80;label(m[0]-nx*o*sg,m[1]-ny*o*sg,pl.fin==="hoop"?"Shot":"Pass","#ffd23f","#111",28)}
+  const tgt=pl.fin==="hoop"?HOOP:c.t[c.plays.indexOf(pl)]||c.t[0];
+  el("circle",{cx:tgt[0],cy:tgt[1],r:tgt[2],fill:"rgba(255,210,63,.18)",stroke:"#ffd23f","stroke-width":10,class:"pop"},svg);
+  label(tgt[0],pl.fin==="hoop"?tgt[1]+tgt[2]+36:tgt[1]+tgt[2]+34,pl.fin==="hoop"?"Score!":"OPEN!","#ffd23f","#111");
+  if(pgTok)svg.appendChild(pgTok);
+}
+
+function buttons(list,correct){
+  const o=$("opts");o.style.setProperty("--n",list.length);
+  o.innerHTML=list.map(([a,t])=>{
+    const inner=a.startsWith("pass")?`<span class="num">${a.slice(4)}</span>Pass`:`${ICON[a]}${t}`;
+    return `<button class="opt${a==="hoop"?" wide":""}" data-a="${a}">${inner}</button>`}).join("");
+}
+function mark(correct,pick){document.querySelectorAll(".opt").forEach(b=>{b.disabled=true;if(correct.includes(b.dataset.a))b.classList.add("right");else if(b.dataset.a===pick)b.classList.add("wrong")})}
+let done=false;
+function stepTabs(){$("st1").className=step===1?"on":"done";$("st2").className=step===2?"on":done?"skip":""}
+function dots(){
+  $("dots").innerHTML=order.map((_,i)=>{const r=results[i];return `<span class="dot ${r===undefined?(i===pos?"now":""):r===2?"ok":r===1?"half":"no"}"></span>`}).join("");
+  $("score").textContent=`${score} / ${results.length*2}`;
+}
+const TITLE={ok:"Nice!",risky:"Risky!",to:"Turnover!"};
+function feedback(kind,msg,note,btn,title){
+  $("opts").style.display="none";
+  $("fb").className="fb show "+kind;$("fbT").textContent=title||TITLE[kind];$("fbM").textContent=msg;$("fbW").textContent=note||"";$("next").textContent=btn;
+}
+const numOf=f=>f.slice(4);
+const lastBtn=()=>pos===order.length-1?"See my score":"Next card";
+const playText=pl=>(pl.pre?pl.pre.t+", ":"")+moveName(pl.move)+", then "+fin(pl.fin)+".";
+
+function show(){
+  const c=CARDS[order[pos]];mode="game";step=1;pts=0;play=null;locked=false;done=false;
+  $("img").src=c.img;$("img").alt=`Card ${pos+1}: point guard view of the court with teammates numbered 1 to 4`;
+  $("tag").textContent=`Card ${pos+1} of ${order.length}`;
+  resetOverlay();$("fb").className="fb";$("end").className="end";
+  for(const id of["cardwrap","panel","steps","q","opts"])$(id).style.display="";
+  $("q").textContent="Step 1: You're behind half court. What's your first move?";
+  buttons(STEP1);stepTabs();dots();
+}
+// step 1 result: ok, risky (keep playing), or turnover (card ends, step 2 skipped)
+function judge1(c,pick){
+  const pl=c.plays[0],drive=pl.fin==="hoop";
+  if(c.plays.some(p=>p.move===pick))return{kind:"ok",msg:c.r1||(drive?"You beat your man.":c.plays.length>1?"Now you're closer.":`Now you're closer to #${numOf(pl.fin)}.`)};
+  if(pick==="here")return{kind:"to",msg:"Long passes get stolen."};
+  if(drive)return pick==="middle"?{kind:"risky",msg:`Go ${pl.move}. That side is open.`}:{kind:"to",msg:"Your defender was there."};
+  if(pick==="middle")return{kind:"risky",msg:c.plays.length>1?"Pick a side.":"Your defender is in the middle."};
+  return{kind:"risky",msg:`#${numOf(pl.fin)} is on the other side.`};
+}
+function judge2(c,pick){
+  if(pick===play.fin)return{kind:"ok",msg:play.fin==="hoop"?"Easy layup!":`#${numOf(play.fin)} is open.`};
+  if(pick==="hoop")return{kind:"risky",msg:`#${numOf(play.fin)} was open.`};
+  if(c.plays.some(p=>p.fin===pick))return{kind:"to",msg:"That pass was too far."};
+  return{kind:"to",msg:`#${numOf(pick)} was covered.`};
+}
+async function stamp(){
+  label(836,470,"TURNOVER","#ff5a5f","#fff",64);
+  await wait(1100);
+  $("ov").lastChild.remove();
+}
+async function answer1(pick){
+  const c=CARDS[order[pos]],j=judge1(c,pick);
+  play=c.plays.find(p=>p.move===pick)||c.plays[0];
+  mark(c.plays.map(p=>p.move),pick);$("next").disabled=true;
+  if(j.kind==="to"){
+    done=true;results.push(0);stepTabs();dots();
+    feedback("to",j.msg,"Watch the right play.",lastBtn());
+    await stamp();await animMove(c,play);await wait(250);await animFinish(c,play);
+  }else{
+    if(j.kind==="ok")pts++;
+    feedback(j.kind,j.msg,j.kind==="ok"?"":"Here's the better move.","Step 2");
+    await animMove(c,play);
+  }
+  $("next").disabled=false;$("next").focus({preventScroll:true});
+}
+async function answer2(pick){
+  const c=CARDS[order[pos]],j=judge2(c,pick);
+  if(j.kind==="ok")pts++;
+  mark([play.fin],pick);score+=pts;results.push(pts);done=true;dots();
+  $("next").disabled=true;
+  feedback(j.kind,j.msg,j.kind==="ok"?"":"Watch the right play.",lastBtn());
+  if(j.kind==="to")await stamp();
+  await animFinish(c,play);
+  $("next").disabled=false;$("next").focus({preventScroll:true});
+}
+function toStep2(){
+  step=2;locked=false;stepTabs();$("fb").className="fb";$("opts").style.display="";
+  $("q").textContent="Step 2: You're closer now. What's the play?";
+  buttons(STEP2);
+}
+function finish(){
+  for(const id of["cardwrap","panel"])$(id).style.display="none";$("fb").className="fb";
+  const n=order.length*2;
+  $("endS").textContent=`${score}/${n}`;
+  $("endT").textContent=score===n?"Perfect court vision!":score>=n*.7?"Great reads, point guard!":score>=n*.4?"Good work!":"Keep practicing!";
+  const missed=results.map((r,i)=>r<2?i:null).filter(i=>i!==null);
+  $("endM").textContent=missed.length?"Tap a card to watch the right play:":"You got every step right.";
+  $("miss").innerHTML=missed.map(i=>`<button data-i="${i}">Card ${i+1}</button>`).join("");
+  $("end").className="end show";mode="end";dots();
+}
+async function review(i){
+  const c=CARDS[order[i]];mode="review";
+  $("end").className="end";for(const id of["cardwrap","panel"])$(id).style.display="";for(const id of["steps","q"])$(id).style.display="none";
+  $("img").src=c.img;$("tag").textContent=`Card ${i+1} replay`;resetOverlay();
+  play=c.plays[0];
+  const t=playText(play);feedback("ok",t.charAt(0).toUpperCase()+t.slice(1),"","Back to score","The right play");
+  $("next").disabled=true;
+  await animMove(c,play);await wait(300);await animFinish(c,play);
+  $("next").disabled=false;
+}
+
+$("opts").addEventListener("click",e=>{const b=e.target.closest(".opt");if(!b||locked)return;locked=true;step===1?answer1(b.dataset.a):answer2(b.dataset.a);});
+$("next").addEventListener("click",()=>{
+  if(mode==="review"){for(const id of["cardwrap","panel"])$(id).style.display="none";$("fb").className="fb";$("end").className="end show";mode="end";return}
+  if(step===1&&!done)return toStep2();
+  pos++;pos<order.length?show():finish();
+});
+$("again").addEventListener("click",()=>{order=shuffle(CARDS.map((_,i)=>i));pos=0;score=0;results=[];show();scrollTo({top:0})});
+$("miss").addEventListener("click",e=>{const b=e.target.closest("button");if(b)review(+b.dataset.i)});
+show();
+}
+</script>
+</body>
+</html>
