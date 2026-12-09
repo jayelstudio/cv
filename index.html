@@ -11,25 +11,26 @@
 <link rel="apple-touch-icon" sizes="167x167" href="icons/apple-touch-icon-167.png">
 <link rel="apple-touch-icon" sizes="152x152" href="icons/apple-touch-icon-152.png">
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="build" content="20261209233322">
+<meta name="build" content="20261209234820">
 <meta name="theme-color" content="#0d1b3d">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Court Vision">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;800&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bangers&display=swap" rel="stylesheet">
 <style>
 /* VOICE: playful youth-coach, loud but tidy, like a scoreboard over a gym floor
    IDEA: a coach's clipboard of game film: freeze the play, then mark it up
    PICTURE: the card itself, full width, with the play drawn over it after you answer
-   COLOUR and TYPE: home-team navy ground, red and white accents, gold pass / cyan drive marks; Lilita One + Nunito
+   COLOUR and TYPE: home-team navy ground, red and white accents, gold pass / cyan drive marks; Bangers throughout
    LAYOUT: one screen, no scrolling: card beside a control panel on 16:9, card above the panel in portrait */
 :root{color-scheme:dark;--bg:#0d1b3d;--panel:#14275a;--line:#2a4285;--ink:#fff;--soft:#b9c6ea;--red:#e2323c;--gold:#ffd23f;--cyan:#3ee0ff;--good:#2fd07a;--bad:#ff5a5f}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font:600 17px/1.45 Nunito,system-ui,sans-serif;overflow-x:clip;display:flex;flex-direction:column;min-height:100dvh}
-h1,h2,.big{font-family:"Lilita One",Nunito,sans-serif;font-weight:400;letter-spacing:.01em}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 18px/1.3 Bangers,"Comic Sans MS",system-ui,sans-serif;letter-spacing:.04em;font-synthesis:none;overflow-x:clip;display:flex;flex-direction:column;min-height:100dvh}
+h1,h2,h3,.big,button{font-family:Bangers,"Comic Sans MS",sans-serif;font-weight:400;letter-spacing:.04em}
 button{font:inherit;color:inherit;cursor:pointer}
 button:focus-visible{outline:4px solid var(--gold);outline-offset:3px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
@@ -48,14 +49,14 @@ button:focus-visible{outline:4px solid var(--gold);outline-offset:3px}
 .card{position:relative;width:100%;aspect-ratio:1672/941;overflow:hidden;background:#1a2c5e}
 .card img,.card svg{position:absolute;inset:0;width:100%;height:100%;display:block}
 .card img{object-fit:cover}
-.card .tag{position:absolute;left:12px;top:12px;background:rgba(10,21,48,.85);padding:2px 12px;border-radius:9px;font-family:"Lilita One";font-size:19px;z-index:2}
+.card .tag{position:absolute;left:12px;top:12px;background:rgba(10,21,48,.85);padding:2px 12px;border-radius:9px;font-family:Bangers;font-size:19px;z-index:2}
 @media (min-aspect-ratio:16/10){
   .cardwrap{position:fixed;inset:0}
   .card{height:100%;aspect-ratio:auto}
   .panel{position:fixed;inset:0;padding:14px max(2vw,16px) 12px;justify-content:space-between;pointer-events:none;z-index:3}
   .panel>*{pointer-events:auto}
-  .steps,.q{align-self:center}
-  .panel .q{background:rgba(10,21,48,.82);padding:6px 18px;border-radius:14px;margin:0 0 auto;max-width:min(70vw,760px);font-size:clamp(20px,2vw,26px)}
+  .q{align-self:center}
+  .panel .q{background:rgba(10,21,48,.82);padding:6px 18px;border-radius:14px;margin:0 0 auto;max-width:min(70vw,760px);font-size:clamp(24px,2.4vw,32px)}
   .botm{display:flex;flex-direction:column;gap:8px;width:min(100%,1100px);align-self:center}
   .row{grid-template-columns:repeat(var(--n),minmax(0,1fr))!important}
   .row .wide{grid-column:auto!important}
@@ -83,24 +84,19 @@ button:focus-visible{outline:4px solid var(--gold);outline-offset:3px}
   </div>
 
 <style>
-.steps{display:flex;justify-content:center;gap:8px}
-.steps span{font-size:13px;font-weight:800;padding:2px 12px;border-radius:20px;background:var(--panel);color:var(--soft);border:2px solid var(--line);white-space:nowrap}
-.steps span.on{background:#fff;color:var(--bg);border-color:#fff}
-.steps span.done{color:var(--ink)}.steps span.skip{opacity:.45;text-decoration:line-through}
-.q{margin:2px 0 4px;font-size:clamp(20px,2.4vw,28px);line-height:1.12;text-align:center;text-wrap:balance}
+.q{margin:2px 0 4px;font-size:clamp(24px,2.8vw,32px);line-height:1.12;text-align:center;text-wrap:balance}
 .row{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:8px}
-.opt{min-height:58px;display:flex;align-items:center;justify-content:center;gap:8px;background:var(--panel);border:3px solid var(--line);border-radius:14px;padding:6px 8px;font-weight:800;font-size:17px;line-height:1.15;transition:transform .1s,background .15s}
+.opt{min-height:58px;display:flex;align-items:center;justify-content:center;gap:8px;background:var(--panel);border:3px solid var(--line);border-radius:14px;padding:6px 8px;font-size:22px;line-height:1.15;transition:transform .1s,background .15s}
 .opt:hover:not(:disabled){background:#1c3577;transform:translateY(-2px)}
 .opt:disabled{cursor:default;opacity:.5}
 .opt.right{background:var(--good);border-color:#fff;color:#062a16;opacity:1}
 .opt.wrong{background:var(--bad);border-color:#fff;opacity:1}
-.num{flex:none;width:36px;height:36px;border-radius:50%;background:#fff;border:3px solid #111;color:#0d1b3d;display:grid;place-items:center;font-family:"Lilita One";font-size:22px}
+.num{flex:none;width:36px;height:36px;border-radius:50%;background:#fff;border:3px solid #111;color:#0d1b3d;display:grid;place-items:center;font-family:Bangers;font-size:22px}
 .opt svg{flex:none;width:28px;height:28px}
 /* narrow screens and the side panel: two columns, hoop button full width */
-@media(max-width:700px){.row{grid-template-columns:repeat(2,minmax(0,1fr))}.row .wide{grid-column:1/-1}.opt{font-size:15px}}
+@media(max-width:700px){.row{grid-template-columns:repeat(2,minmax(0,1fr))}.row .wide{grid-column:1/-1}.opt{font-size:19px}}
 </style>
   <aside class="panel" id="panel">
-    <div class="steps" id="steps"><span id="st1">Step 1: Move</span><span id="st2">Step 2: Finish</span></div>
     <h2 class="q" id="q"></h2>
     <div class="botm">
     <div class="row" id="opts"></div>
@@ -110,14 +106,15 @@ button:focus-visible{outline:4px solid var(--gold);outline-offset:3px}
 .fb.show{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 16px;align-items:center}
 .fb.to{border-left-color:var(--bad)}.fb.risky{border-left-color:var(--gold)}
 .fb.to .big{color:#c8202a}.fb.risky .big{color:#a87400}.fb.ok .big{color:#138a4c}
-.fb .big{font-size:34px;line-height:1.05;margin:0 0 2px}
-.fb p{margin:0;font-weight:800;font-size:20px;line-height:1.25}
-.fb .why{font-size:16px}
+.fb .big{font-size:40px;line-height:1.05;margin:0 0 2px}
+.fb p{margin:0;font-size:26px;line-height:1.15}
+.fb .why{font-size:21px}
 .fb .why{color:#3a4a74;margin-top:4px}
-.next{background:var(--red);color:#fff;border:0;border-radius:14px;min-height:56px;padding:0 22px;font-family:"Lilita One";font-size:22px;white-space:nowrap;box-shadow:0 5px 0 #8f1219}
+.next{background:var(--red);color:#fff;border:0;border-radius:14px;min-height:56px;padding:0 22px;font-family:Bangers;font-size:22px;white-space:nowrap;box-shadow:0 5px 0 #8f1219}
 .next:disabled{opacity:.6}
 .next:active{transform:translateY(3px);box-shadow:0 2px 0 #8f1219}
 @media(max-width:600px){.fb.show{grid-template-columns:1fr}.next{width:100%}}
+@media (max-aspect-ratio:16/10){.fb{padding:8px 14px}.fb .big{font-size:32px}.fb p{font-size:22px}.fb .why{font-size:18px;margin-top:0}}
 </style>
     <section class="fb" id="fb" aria-live="polite">
       <div>
@@ -137,7 +134,7 @@ button:focus-visible{outline:4px solid var(--gold);outline-offset:3px}
 .end h2{font-size:clamp(28px,4vw,40px);margin:8px 0 6px}
 .end p{color:var(--soft);margin:0 0 18px}
 .miss{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:0 0 22px}
-.miss button{background:var(--panel);border:3px solid var(--bad);border-radius:12px;padding:6px 14px;font-weight:800;min-height:44px}
+.miss button{background:var(--panel);border:3px solid var(--bad);border-radius:12px;padding:6px 14px;min-height:44px}
 .proto{margin-top:22px;font-size:13px;color:var(--soft)}
 </style>
   <section class="end" id="end">
@@ -195,10 +192,10 @@ const moveName=m=>({left:"drive left",right:"drive right",middle:"drive middle",
 
 function el(tag,attrs,parent){const e=document.createElementNS(NS,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);parent.appendChild(e);return e}
 function label(x,y,text,fill,color,size=29){
-  const g=el("g",{class:"pop"},$("ov")),w=text.length*size*(text===text.toUpperCase()?.74:.6)+40,hh=size+17;
+  const g=el("g",{class:"pop"},$("ov")),w=text.length*size*.56+44,hh=size+17;
   x=Math.max(w/2+8,Math.min(1672-w/2-8,x));y=Math.max(30,Math.min(912,y));
   el("rect",{x:x-w/2,y:y-hh/2,width:w,height:hh,rx:hh/2,fill,stroke:"#111","stroke-width":4},g);
-  el("text",{x,y:y+size*.35,"text-anchor":"middle","font-family":"Lilita One, sans-serif","font-size":size,fill:color},g).textContent=text;
+  el("text",{x,y:y+size*.35,"text-anchor":"middle","font-family":"Bangers, sans-serif","letter-spacing":"1","font-size":size,fill:color},g).textContent=text;
 }
 // draw a path in, optionally carrying a token along it
 function stroke(d,col,w,dur,tok,marker,off=0){
@@ -271,7 +268,7 @@ function buttons(list,correct){
 }
 function mark(correct,pick){document.querySelectorAll(".opt").forEach(b=>{b.disabled=true;if(correct.includes(b.dataset.a))b.classList.add("right");else if(b.dataset.a===pick)b.classList.add("wrong")})}
 let done=false;
-function stepTabs(){$("st1").className=step===1?"on":"done";$("st2").className=step===2?"on":done?"skip":""}
+function stepTabs(){}
 function dots(){}
 // sounds, synthesized so there are no audio files to load
 let AC=null,muted=false;
@@ -314,7 +311,7 @@ function show(){
   $("img").src=c.img;$("img").alt=`Card ${pos+1}: point guard view of the court with teammates numbered 1 to 4`;
   $("tag").textContent=`Card ${pos+1} of ${order.length}`;
   resetOverlay();$("fb").className="fb";$("end").className="end";
-  for(const id of["cardwrap","panel","steps","q","opts"])$(id).style.display="";
+  for(const id of["cardwrap","panel","q","opts"])$(id).style.display="";
   $("q").textContent="Step 1: You're behind half court. What's your first move?";
   buttons(STEP1);stepTabs();dots();
 }
@@ -380,7 +377,7 @@ function finish(){
 }
 async function review(i){
   const c=CARDS[order[i]];mode="review";
-  $("end").className="end";for(const id of["cardwrap","panel"])$(id).style.display="";for(const id of["steps","q"])$(id).style.display="none";
+  $("end").className="end";for(const id of["cardwrap","panel"])$(id).style.display="";$("q").style.display="none";
   $("img").src=c.img;$("tag").textContent=`Card ${i+1} replay`;resetOverlay();
   play=c.plays[0];
   const t=playText(play);feedback("ok",t.charAt(0).toUpperCase()+t.slice(1),"","Back to score","The right play");
