@@ -31,12 +31,14 @@ button:focus-visible{outline:4px solid var(--gold);outline-offset:3px}
 .dots{display:flex;gap:5px;flex-wrap:wrap;margin-inline-start:auto}
 .dot{width:14px;height:14px;border-radius:50%;background:var(--line);border:2px solid #0a1530}
 .dot.now{background:#fff}.dot.ok{background:var(--good)}.dot.half{background:var(--gold)}.dot.no{background:var(--bad)}
+.snd{width:44px;height:44px;display:grid;place-items:center;background:var(--panel);border:2px solid var(--line);border-radius:10px}.snd svg{width:24px;height:24px}
 .score{font-family:"Lilita One";font-size:20px;background:var(--panel);padding:2px 12px;border-radius:10px;white-space:nowrap}
 @media(max-width:520px){.top h1{font-size:21px}.dot{width:10px;height:10px}}
 </style>
 <header class="top">
   <h1>Court <span>Vision</span></h1>
   <div class="dots" id="dots" aria-hidden="true"></div>
+  <button class="snd" id="snd" aria-label="Sound on" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path id="sndW" d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path id="sndX" d="M16 9l6 6M22 9l-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="display:none"/></svg></button>
   <div class="score" id="score">0 / 0</div>
 </header>
 
@@ -267,9 +269,41 @@ function dots(){
   $("dots").innerHTML=order.map((_,i)=>{const r=results[i];return `<span class="dot ${r===undefined?(i===pos?"now":""):r===2?"ok":r===1?"half":"no"}"></span>`}).join("");
   $("score").textContent=`${score} / ${results.length*2}`;
 }
+// sounds, synthesized so there are no audio files to load
+let AC=null,muted=false;
+try{muted=localStorage.getItem("cv-muted")==="1"}catch(e){}
+function tone(f1,f2,t0,dur,type,vol){
+  const o=AC.createOscillator(),g=AC.createGain();o.type=type;
+  o.frequency.setValueAtTime(f1,t0);if(f2!==f1)o.frequency.exponentialRampToValueAtTime(f2,t0+dur);
+  g.gain.setValueAtTime(0.0001,t0);g.gain.exponentialRampToValueAtTime(vol,t0+0.015);g.gain.exponentialRampToValueAtTime(0.0001,t0+dur);
+  o.connect(g).connect(AC.destination);o.start(t0);o.stop(t0+dur+0.02);
+}
+function whistle(t0,dur){
+  const o=AC.createOscillator(),lfo=AC.createOscillator(),lg=AC.createGain(),g=AC.createGain();
+  o.type="sine";o.frequency.value=2600;lfo.frequency.value=38;lg.gain.value=180;
+  lfo.connect(lg).connect(o.frequency);
+  g.gain.setValueAtTime(0.0001,t0);g.gain.exponentialRampToValueAtTime(0.18,t0+0.02);g.gain.setValueAtTime(0.18,t0+dur-0.04);g.gain.exponentialRampToValueAtTime(0.0001,t0+dur);
+  o.connect(g).connect(AC.destination);o.start(t0);lfo.start(t0);o.stop(t0+dur+0.02);lfo.stop(t0+dur+0.02);
+}
+function sfx(kind){
+  if(muted)return;
+  try{
+    AC=AC||new (window.AudioContext||window.webkitAudioContext)();
+    if(AC.state==="suspended")AC.resume();
+    const t=AC.currentTime+0.02;
+    if(kind==="ok"){tone(523,523,t,.14,"triangle",.32);tone(659,659,t+.1,.14,"triangle",.32);tone(784,784,t+.2,.3,"triangle",.34);tone(1568,1568,t+.2,.25,"sine",.08)}
+    else if(kind==="risky"){tone(440,330,t,.22,"sine",.3);tone(370,277,t+.2,.3,"sine",.28)}
+    else if(kind==="to"){whistle(t,.22);whistle(t+.3,.45);tone(150,90,t+.05,.5,"sawtooth",.06)}
+  }catch(e){}
+}
+function setMute(m){muted=m;$("snd").setAttribute("aria-pressed",String(!m));$("snd").setAttribute("aria-label",m?"Sound off":"Sound on");
+  $("sndW").style.display=m?"none":"";$("sndX").style.display=m?"":"none";try{localStorage.setItem("cv-muted",m?"1":"0")}catch(e){}}
+$("snd").addEventListener("click",()=>{setMute(!muted);if(!muted)sfx("ok")});
+setMute(muted);
 const TITLE={ok:"Nice!",risky:"Risky!",to:"Turnover!"};
 function feedback(kind,msg,note,btn,title){
   $("opts").style.display="none";
+  if(mode!=="review")sfx(kind);
   $("fb").className="fb show "+kind;$("fbT").textContent=title||TITLE[kind];$("fbM").textContent=msg;$("fbW").textContent=note||"";$("next").textContent=btn;
 }
 const numOf=f=>f.slice(4);
