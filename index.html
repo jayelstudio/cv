@@ -11,6 +11,7 @@
 <link rel="apple-touch-icon" sizes="167x167" href="icons/apple-touch-icon-167.png">
 <link rel="apple-touch-icon" sizes="152x152" href="icons/apple-touch-icon-152.png">
 <link rel="manifest" href="manifest.webmanifest">
+<meta name="build" content="20261209233322">
 <meta name="theme-color" content="#0d1b3d">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -397,6 +398,29 @@ $("next").addEventListener("click",()=>{
 $("again").addEventListener("click",()=>{order=shuffle(CARDS.map((_,i)=>i));pos=0;score=0;results=[];show();scrollTo({top:0})});
 $("miss").addEventListener("click",e=>{const b=e.target.closest("button");if(b)review(+b.dataset.i)});
 show();
+}
+
+// Installed app on iPad: when the app opens or comes back to the front, check for a newer build and reload into it.
+{
+  const standalone=navigator.standalone===true||matchMedia("(display-mode: standalone)").matches;
+  const mine=document.querySelector('meta[name="build"]')?.content||"";
+  let busy=false;
+  async function checkUpdate(){
+    if(!standalone||busy||!navigator.onLine)return;busy=true;
+    try{
+      const r=await fetch(location.pathname+"?check="+Date.now(),{cache:"no-store"});
+      const m=(await r.text()).match(/<meta name="build" content="([^"]+)"/);
+      const latest=m&&m[1];
+      let tried="";try{tried=sessionStorage.getItem("cv-tried")||""}catch(e){}
+      if(latest&&latest!==mine&&latest!==tried){
+        try{sessionStorage.setItem("cv-tried",latest)}catch(e){}
+        location.replace(location.pathname+"?v="+encodeURIComponent(latest));
+      }
+    }catch(e){}finally{busy=false}
+  }
+  checkUpdate();
+  document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")checkUpdate()});
+  addEventListener("pageshow",e=>{if(e.persisted)checkUpdate()});
 }
 </script>
 </body>
