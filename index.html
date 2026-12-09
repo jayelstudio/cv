@@ -35,36 +35,19 @@ button:focus-visible{outline:4px solid var(--gold);outline-offset:3px}
 </style>
 </head>
 <body>
-<style>
-.top{flex:none;display:flex;align-items:center;gap:14px;padding:8px max(2.5vw,12px);background:#0a1530;border-bottom:4px solid var(--red)}
-.top h1{margin:0;font-size:26px;line-height:1.05}
-.top h1 span{color:var(--red)}
-.dots{display:flex;gap:5px;flex-wrap:wrap;margin-inline-start:auto}
-.dot{width:14px;height:14px;border-radius:50%;background:var(--line);border:2px solid #0a1530}
-.dot.now{background:#fff}.dot.ok{background:var(--good)}.dot.half{background:var(--gold)}.dot.no{background:var(--bad)}
-.snd{width:44px;height:44px;display:grid;place-items:center;background:var(--panel);border:2px solid var(--line);border-radius:10px}.snd svg{width:24px;height:24px}
-.score{font-family:"Lilita One";font-size:20px;background:var(--panel);padding:2px 12px;border-radius:10px;white-space:nowrap}
-@media(max-width:520px){.top h1{font-size:21px}.dot{width:10px;height:10px}}
-</style>
-<header class="top">
-  <h1>Court <span>Vision</span></h1>
-  <div class="dots" id="dots" aria-hidden="true"></div>
-  <button class="snd" id="snd" aria-label="Sound on" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path id="sndW" d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path id="sndX" d="M16 9l6 6M22 9l-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="display:none"/></svg></button>
-  <div class="score" id="score">0 / 0</div>
-</header>
 
 <style>
 /* stacked layout (portrait and 4:3): card on top, panel under it, both sized so nothing scrolls */
 .stage{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:12px max(2vw,10px)}
-.cardwrap{width:min(100%,calc((100dvh - 330px)*1.777));flex:none}
-.panel{width:min(100%,max(calc((100dvh - 330px)*1.777),640px));display:flex;flex-direction:column;gap:8px;min-height:0}
+.cardwrap{width:min(100%,calc((100dvh - 270px)*1.777));flex:none}
+.panel{width:min(100%,max(calc((100dvh - 270px)*1.777),640px));display:flex;flex-direction:column;gap:8px;min-height:0}
 .card{position:relative;width:100%;aspect-ratio:1672/941;border-radius:14px;overflow:hidden;border:4px solid #fff;box-shadow:0 8px 0 #071026;background:#1a2c5e}
 .card img,.card svg{position:absolute;inset:0;width:100%;height:100%;display:block}
-.card .tag{position:absolute;left:10px;top:10px;background:rgba(10,21,48,.85);padding:1px 10px;border-radius:8px;font-family:"Lilita One";font-size:16px}
+.card .tag{position:absolute;left:10px;top:10px;background:rgba(10,21,48,.85);padding:2px 12px;border-radius:9px;font-family:"Lilita One";font-size:19px}
 /* 16:9 and wider: card left, panel right */
 @media (min-aspect-ratio:3/2) and (min-width:800px){
   .stage{flex-direction:row;align-items:center;justify-content:center;gap:18px;padding:14px max(2vw,14px)}
-  .cardwrap{width:min(calc(100% - clamp(280px,24vw,360px) - 18px),calc((100dvh - 92px)*1.777))}
+  .cardwrap{width:min(calc(100% - clamp(280px,24vw,360px) - 18px),calc((100dvh - 32px)*1.777))}
   .panel{width:clamp(280px,24vw,360px);align-self:stretch;justify-content:center}
 }
 .fade{opacity:0;animation:fade .35s forwards}
@@ -75,7 +58,7 @@ button:focus-visible{outline:4px solid var(--gold);outline-offset:3px}
 @keyframes pop{0%{transform:scale(0);opacity:0}100%{transform:scale(1);opacity:1}}
 @keyframes march{to{stroke-dashoffset:-30}}
 @keyframes glow{50%{opacity:.45}}
-@media(max-width:600px){.card .tag{font-size:12px;top:5px;left:5px;padding:1px 8px}}
+@media(max-width:600px){.card .tag{font-size:14.5px;top:5px;left:5px;padding:1px 9px}}
 </style>
 <main class="stage" id="stage">
   <div class="cardwrap" id="cardwrap">
@@ -276,13 +259,9 @@ function buttons(list,correct){
 function mark(correct,pick){document.querySelectorAll(".opt").forEach(b=>{b.disabled=true;if(correct.includes(b.dataset.a))b.classList.add("right");else if(b.dataset.a===pick)b.classList.add("wrong")})}
 let done=false;
 function stepTabs(){$("st1").className=step===1?"on":"done";$("st2").className=step===2?"on":done?"skip":""}
-function dots(){
-  $("dots").innerHTML=order.map((_,i)=>{const r=results[i];return `<span class="dot ${r===undefined?(i===pos?"now":""):r===2?"ok":r===1?"half":"no"}"></span>`}).join("");
-  $("score").textContent=`${score} / ${results.length*2}`;
-}
+function dots(){}
 // sounds, synthesized so there are no audio files to load
 let AC=null,muted=false;
-try{muted=localStorage.getItem("cv-muted")==="1"}catch(e){}
 function tone(f1,f2,t0,dur,type,vol){
   const o=AC.createOscillator(),g=AC.createGain();o.type=type;
   o.frequency.setValueAtTime(f1,t0);if(f2!==f1)o.frequency.exponentialRampToValueAtTime(f2,t0+dur);
@@ -307,10 +286,6 @@ function sfx(kind){
     else if(kind==="to"){whistle(t,.22);whistle(t+.3,.45);tone(150,90,t+.05,.5,"sawtooth",.06)}
   }catch(e){}
 }
-function setMute(m){muted=m;$("snd").setAttribute("aria-pressed",String(!m));$("snd").setAttribute("aria-label",m?"Sound off":"Sound on");
-  $("sndW").style.display=m?"none":"";$("sndX").style.display=m?"":"none";try{localStorage.setItem("cv-muted",m?"1":"0")}catch(e){}}
-$("snd").addEventListener("click",()=>{setMute(!muted);if(!muted)sfx("ok")});
-setMute(muted);
 const TITLE={ok:"Nice!",risky:"Risky!",to:"Turnover!"};
 function feedback(kind,msg,note,btn,title){
   $("opts").style.display="none";
