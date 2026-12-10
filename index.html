@@ -50,7 +50,7 @@
 <link rel="apple-touch-startup-image" media="(device-width: 440px) and (device-height: 956px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="icons/launch/launch-1320x2868.jpg">
 <link rel="apple-touch-startup-image" media="(device-width: 440px) and (device-height: 956px) and (-webkit-device-pixel-ratio: 3) and (orientation: landscape)" href="icons/launch/launch-2868x1320.jpg">
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="build" content="20261210212845">
+<meta name="build" content="20261210213642">
 <meta name="theme-color" content="#000000">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -227,6 +227,7 @@ body[data-k=ok]{background:#5cc12b}body[data-k=to]{background:#c8140c}body[data-
 {
 const FCL={d:"M836 800 Q790 792 752 766",t:"Fake cross left"},FCR={d:"M836 800 Q882 792 920 766",t:"Fake cross right"},XL={d:"M905 792 Q840 838 772 790",t:"Crossover"};
 const FPR={d:"M840 800 Q930 812 1010 792",t:"Fake pass right"};
+const FKL={d:"M836 800 Q790 792 752 766",t:"Fake left"};
 const HOOP=[848,178,58];
 const P=(move,drive,fin,pass,pre)=>({move,drive,fin,pass,pre});
 const STAY=null;
@@ -243,7 +244,8 @@ const CARDS=[
   r1:{pass2:"Your defender could tip it."}},
  {id:"t2",o1:"left right pass1 shoot",o2:"pass2 pass4 hoop shoot",g:"t",plays:[P("right","M900 805 Q1090 620 1000 430","hoop","M1000 430 Q1030 260 1040 150",FCL)],hoop:[1040,110,55],m:[[480,640,140]],ml:"Your defender",to1:["left"]},
  {id:"t3",o1:"left right pass3 pass4",o2:"pass2 pass3 hoop shoot",g:"t",plays:[P("pass3",STAY,"pass3","M836 790 Q960 620 1060 480",FPR),P("left","M800 805 Q700 760 660 690","pass3","M660 690 Q880 560 1050 480",FCR)],t:[[1060,420,90],[1060,420,90]],m:[[990,410,55]],ml:"Sealed",lp:[[900,330]],to1:["right"]},
- {id:"t4",o1:"middle right pass1 pass3",o2:"pass1 pass3 hoop shoot",g:"t",plays:[P("pass1",STAY,"pass1","M836 790 Q430 620 190 360")],t:[[160,300,95]],m:[[460,600,150],[1000,480,170]],ml:"Trap",to1:["left","middle","right"],toMsg:"You drove into the trap.",crowd:1},
+ {id:"t4",o1:"middle right pass1 pass3",o2:"pass1 pass3 hoop shoot",g:"t",plays:[P("right","M900 812 Q1080 795 1240 690","pass3","M1240 690 Q1330 600 1390 525",FKL)],t:[[1410,450,95]],m:[[460,600,150],[1000,480,170]],ml:"Trap",to1:["middle"],toMsg:"You drove into the trap.",crowd:1,
+  r1:{pass1:{k:"to",m:"Too far. The trap tipped it."},pass3:{k:"to",m:"The trap was in the way."}},r2:{pass1:{k:"to",m:"Too far. It got picked off."}}},
  {id:"t5",o1:"left middle right shoot",o2:"pass2 pass4 hoop shoot",g:"t",plays:[P("middle","M850 800 Q920 680 1060 560","shoot","M1060 560 Q860 260 712 130"),P("right","M850 800 Q920 680 1060 560","shoot","M1060 560 Q860 260 712 130")],hoop:[700,95,50],m:[[900,420,80]],ml:"Sagging off"},
  {id:"i1",o1:"middle right pass2 shoot",o2:"pass2 pass3 hoop shoot",g:"i",plays:[P("middle","M836 800 Q842 600 840 390","hoop","M840 390 Q842 270 840 200")],hoop:[840,160,55],m:[[1600,640,130]],ml:"Beaten",lp:[[1500,470]]},
  {id:"i2",o1:"right pass2 pass3 shoot",o2:"pass2 pass3 hoop shoot",g:"i",plays:[P("pass2",STAY,"pass2","M836 790 Q640 560 595 370"),P("right","M880 805 Q1070 660 1000 470","hoop","M1000 470 Q1012 330 1010 215"),P("right","M880 805 Q1070 660 1000 470","pass2","M1000 470 Q780 410 600 360")],
@@ -453,7 +455,7 @@ function judge1(c,pick){
     const m=one?(pick==="shoot"?"Open shot. Swish!":`#${numOf(pick)} is open.`):pl.fin==="hoop"?"You beat your man.":pl.fin==="shoot"?"Now you have room to shoot.":c.plays.length>1?"Now you're closer.":`Now you're closer to #${numOf(pl.fin)}.`;
     return{kind:"ok",msg:m};
   }
-  if(c.r1&&c.r1[pick])return{kind:"risky",msg:c.r1[pick]};
+  if(c.r1&&c.r1[pick]){const v=c.r1[pick];return typeof v==="string"?{kind:"risky",msg:v}:{kind:v.k,msg:v.m}}
   if(pick.startsWith("pass"))return{kind:"to",msg:c.g==="b"?"Long passes get stolen.":`#${numOf(pick)} was covered.`};
   if(pick==="shoot"){
     if(c.g!=="i")return{kind:"risky",msg:"Too far. Get closer first."};
@@ -468,6 +470,7 @@ function judge2(c,pick){
   const alt=c.plays.find(p=>p.move===play.move&&p.fin===pick);if(alt)play=alt;
   const f=play.fin;
   if(pick===f)return{kind:"ok",msg:f==="hoop"?"Easy layup!":f==="shoot"?"Open shot. Swish!":`#${numOf(f)} is open.`};
+  if(c.r2&&c.r2[pick]){const v=c.r2[pick];return{kind:v.k,msg:v.m}}
   if(c.plays.some(p=>p.fin===pick))return{kind:"to",msg:"That pass was too far."};
   if(pick.startsWith("pass"))return{kind:"to",msg:`#${numOf(pick)} was covered.`};
   if(pick==="hoop"&&c.crowd)return{kind:"to",msg:"Too many defenders inside."};
