@@ -50,7 +50,7 @@
 <link rel="apple-touch-startup-image" media="(device-width: 440px) and (device-height: 956px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="icons/launch/launch-1320x2868.jpg">
 <link rel="apple-touch-startup-image" media="(device-width: 440px) and (device-height: 956px) and (-webkit-device-pixel-ratio: 3) and (orientation: landscape)" href="icons/launch/launch-2868x1320.jpg">
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="build" content="20261210002901">
+<meta name="build" content="20261210045831">
 <meta name="theme-color" content="#0d1b3d">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -87,6 +87,7 @@ button:focus-visible{outline:4px solid var(--gold);outline-offset:3px}
 .card{position:relative;width:100%;height:var(--ch);overflow:hidden;background:#1a2c5e}
 .card img,.card svg{position:absolute;inset:0;width:100%;height:100%;display:block}
 .card img{object-fit:cover}
+.cam{position:absolute;inset:0;transform-origin:0 0;transition:transform .9s cubic-bezier(.3,.7,.2,1);will-change:transform}
 .card .tag{position:absolute;left:12px;top:12px;background:#000;color:var(--gold);padding:2px 12px;border-radius:9px;font-family:Bangers;font-size:19px;z-index:2}
 /* the panel keeps one fixed height for questions and feedback, overlapping the card as much as the screen needs */
 .panel{position:fixed;z-index:3;left:0;right:0;bottom:var(--gap);margin:0 auto;width:calc(100% - clamp(24px,6vw,72px));height:var(--ph);
@@ -142,8 +143,10 @@ button:focus-visible{outline:4px solid var(--gold);outline-offset:3px}
 <main class="stage" id="stage">
   <div class="cardwrap" id="cardwrap">
     <div class="card" id="card">
-      <img id="img" alt="">
-      <svg id="ov" viewBox="0 0 1672 941" preserveAspectRatio="xMidYMid slice" aria-hidden="true"></svg>
+      <div class="cam" id="cam">
+        <img id="img" alt="">
+        <svg id="ov" viewBox="0 0 1672 941" preserveAspectRatio="xMidYMid slice" aria-hidden="true"></svg>
+      </div>
       <div class="tag" id="tag">Card 1</div>
     </div>
   </div>
@@ -379,7 +382,17 @@ const numOf=f=>f.slice(4);
 const lastBtn=()=>pos===order.length-1?"See my score":"Next card";
 const playText=pl=>(pl.pre?pl.pre.t+", ":"")+moveName(pl.move)+", then "+fin(pl.fin)+".";
 
+// camera: after a correct first move, push in so the point guard's new spot sits low and centered
+let ok1=false;
+function camReset(){const c=$("cam");c.style.transition="none";c.style.transform="";void c.offsetWidth;c.style.transition=""}
+function zoomTo(x,y,s=1.5){
+  const card=$("card"),W=card.clientWidth,H=card.clientHeight,k=Math.max(W/1672,H/941);
+  const px=(x*k+(W-1672*k)/2)/W,py=(y*k+(H-941*k)/2)/H;
+  const tx=Math.min(0,Math.max(1-s,.5-s*px)),ty=Math.min(0,Math.max(1-s,.7-s*py));
+  $("cam").style.transform=`translate(${tx*100}%,${ty*100}%) scale(${s})`;
+}
 function show(){
+  camReset();ok1=false;
   const c=CARDS[order[pos]];mode="game";step=1;pts=0;play=null;locked=false;done=false;
   $("img").src=c.img;$("img").alt=`Card ${pos+1}: point guard view of the court with teammates numbered 1 to 4`;
   $("tag").textContent=`Card ${pos+1} of ${order.length}`;
@@ -409,7 +422,7 @@ async function stamp(){
   $("ov").lastChild.remove();
 }
 async function answer1(pick){
-  const c=CARDS[order[pos]],j=judge1(c,pick);
+  const c=CARDS[order[pos]],j=judge1(c,pick);ok1=j.kind==="ok";
   play=c.plays.find(p=>p.move===pick)||c.plays[0];
   mark(c.plays.map(p=>p.move),pick);$("next").disabled=true;
   if(j.kind==="to"){
@@ -434,6 +447,7 @@ async function answer2(pick){
   $("next").disabled=false;$("next").focus({preventScroll:true});
 }
 function toStep2(){
+  if(ok1&&play)zoomTo(...endOf(play.drive));
   step=2;locked=false;stepTabs();$("fb").className="fb";$("opts").style.display="";
   $("q").innerHTML='<span class="stp">Step 2:</span> You are closer now. What is the play?';$("q").style.display="";$("panel").dataset.k="";qIn();
   buttons(STEP2);
@@ -450,6 +464,7 @@ function finish(){
   $("end").className="end show";mode="end";dots();
 }
 async function review(i){
+  camReset();
   const c=CARDS[order[i]];mode="review";
   $("end").className="end";for(const id of["cardwrap","panel"])$(id).style.display="";$("q").style.display="none";
   $("img").src=c.img;$("tag").textContent=`Card ${i+1} replay`;resetOverlay();
