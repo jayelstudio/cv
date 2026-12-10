@@ -50,7 +50,7 @@
 <link rel="apple-touch-startup-image" media="(device-width: 440px) and (device-height: 956px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="icons/launch/launch-1320x2868.jpg">
 <link rel="apple-touch-startup-image" media="(device-width: 440px) and (device-height: 956px) and (-webkit-device-pixel-ratio: 3) and (orientation: landscape)" href="icons/launch/launch-2868x1320.jpg">
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="build" content="20261210201940">
+<meta name="build" content="20261210202212">
 <meta name="theme-color" content="#000000">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -240,7 +240,8 @@ const CARDS=[
  {id:"t4",o1:"middle right pass1 pass3",o2:"pass1 pass3 hoop shoot",g:"t",plays:[P("pass1",STAY,"pass1","M836 790 Q430 620 190 360")],t:[[160,300,95]],m:[[460,600,150],[1000,480,170]],ml:"Trap",to1:["left","middle","right"],toMsg:"You drove into the trap.",crowd:1},
  {id:"t5",o1:"left middle right shoot",o2:"pass2 pass4 hoop shoot",g:"t",plays:[P("middle","M850 800 Q920 680 1060 560","shoot","M1060 560 Q860 260 712 130"),P("right","M850 800 Q920 680 1060 560","shoot","M1060 560 Q860 260 712 130")],hoop:[700,95,50],m:[[900,420,80]],ml:"Sagging off"},
  {id:"i1",o1:"middle right pass2 shoot",o2:"pass2 pass3 hoop shoot",g:"i",plays:[P("middle","M836 800 Q842 600 840 390","hoop","M840 390 Q842 270 840 200")],hoop:[840,160,55],m:[[1600,640,130]],ml:"Beaten",lp:[[1500,470]]},
- {id:"i2",o1:"left pass2 pass3 shoot",o2:"pass2 pass3 hoop shoot",g:"i",plays:[P("pass2",STAY,"pass2","M836 790 Q640 560 595 370")],t:[[580,300,90]],m:[[460,600,150]],ml:"Stepped up",lp:[[460,420]],to1:["left","middle"],toMsg:"He stepped up to stop you."},
+ {id:"i2",o1:"right pass2 pass3 shoot",o2:"pass2 pass3 hoop shoot",g:"i",plays:[P("pass2",STAY,"pass2","M836 790 Q640 560 595 370"),P("right","M880 805 Q1070 660 1000 470","hoop","M1000 470 Q1012 330 1010 215"),P("right","M880 805 Q1070 660 1000 470","pass2","M1000 470 Q780 410 600 360")],
+  t:[[580,300,90],null,[575,300,90]],hoop:[1010,170,50],m:[[460,600,150]],ml:"Stepped up",lp:[[460,420]],to1:["left","middle"],toMsg:"He stepped up to stop you."},
  {id:"i3",o1:"left middle pass4 shoot",o2:"pass2 pass3 hoop shoot",g:"i",plays:[P("middle","M836 800 Q820 600 830 390","hoop","M830 390 Q830 260 822 190")],hoop:[822,150,55],m:[[1220,480,150]],ml:"Jumped too early",to1:["left"],toMsg:"Two defenders were there."},
  {id:"i4",o1:"middle pass1 pass4 shoot",o2:"pass1 pass4 hoop shoot",g:"i",plays:[P("shoot",STAY,"shoot","M836 760 Q600 300 470 175")],hoop:[460,140,55],m:[[300,520,110]],ml:"Sagging off",to1:["left","middle","right"],toMsg:"The paint is crowded.",crowd:1},
  {id:"i5",o1:"middle pass2 pass4 shoot",o2:"pass2 pass4 hoop shoot",g:"i",plays:[P("pass4",STAY,"pass4","M836 790 Q1250 700 1560 470")],t:[[1580,400,95]],m:[[1120,500,220]],ml:"Collapsed",lp:[[1120,250]],to1:["left","middle","right"],toMsg:"Two defenders walled you off.",crowd:1}
@@ -441,8 +442,8 @@ function show(){
 }
 // step 1 result: ok, risky (keep playing), or turnover (card ends, step 2 skipped)
 function judge1(c,pick){
-  const pl=c.plays[0],one=!pl.drive;
-  if(c.plays.some(p=>p.move===pick)){
+  const hit=c.plays.find(p=>p.move===pick),pl=c.plays[0],one=!(hit||pl).drive;
+  if(hit){const pl=hit;
     const m=one?(pick==="shoot"?"Open shot. Swish!":`#${numOf(pick)} is open.`):pl.fin==="hoop"?"You beat your man.":pl.fin==="shoot"?"Now you have room to shoot.":c.plays.length>1?"Now you're closer.":`Now you're closer to #${numOf(pl.fin)}.`;
     return{kind:"ok",msg:m};
   }
@@ -457,6 +458,7 @@ function judge1(c,pick){
   return{kind:"risky",msg:pl.fin.startsWith("pass")?`#${numOf(pl.fin)} is on the other side.`:"The open side is the other way."};
 }
 function judge2(c,pick){
+  const alt=c.plays.find(p=>p.move===play.move&&p.fin===pick);if(alt)play=alt;
   const f=play.fin;
   if(pick===f)return{kind:"ok",msg:f==="hoop"?"Easy layup!":f==="shoot"?"Open shot. Swish!":`#${numOf(f)} is open.`};
   if(c.plays.some(p=>p.fin===pick))return{kind:"to",msg:"That pass was too far."};
@@ -470,15 +472,44 @@ async function stamp(){
   await wait(1100);
   $("ov").lastChild.remove();
 }
+// other right answers on this card: named in the feedback and drawn as dashed "also good" paths
+function altPlays(c){
+  const seen=new Set(),out=[];
+  for(const p of c.plays){
+    if(p===play||(p.drive===play.drive&&p.fin===play.fin))continue;
+    const key=p.move!==play.move?(p.drive?"m:"+p.move:"f:"+p.fin):"f:"+p.fin;
+    if(p.move!==play.move&&p.drive&&play.drive&&p.drive===play.drive)continue;
+    if(seen.has(key))continue;seen.add(key);out.push([key,p]);
+  }
+  return out;
+}
+function alsoText(c){
+  const a=altPlays(c).map(([k])=>k.startsWith("m:")?moveName(k.slice(2)):fin(k.slice(2)));
+  return a.length?" Also good: "+a.join(" or ")+".":"";
+}
+async function ghosts(c){
+  for(const [k,p] of altPlays(c)){
+    await wait(350);
+    const svg=$("ov"),g=el("g",{class:"fade"},svg);
+    const paths=k.startsWith("m:")?[p.drive,p.pass]:[p.pass];
+    for(const d of paths.filter(Boolean)){
+      el("path",{d,fill:"none",stroke:"#111","stroke-width":15,"stroke-linecap":"round",opacity:.6},g);
+      el("path",{d,fill:"none",stroke:"#fff","stroke-width":9,"stroke-dasharray":"16 12","stroke-linecap":"round","marker-end":"url(#aw)",class:"march"},g);
+    }
+    const t=tgtOf(c,p);el("circle",{cx:t[0],cy:t[1],r:t[2],fill:"none",stroke:"#fff","stroke-width":7,"stroke-dasharray":"14 10",class:"pop"},svg);
+    label(t[0],t[1]-t[2]-30,"Also good","#fff","#111",26);
+  }
+}
 async function answer1(pick){
   const c=CARDS[order[pos]],j=judge1(c,pick);ok1=j.kind==="ok";
   play=c.plays.find(p=>p.move===pick)||c.plays[0];
   mark(c.plays.map(p=>p.move),pick);$("next").disabled=true;
-  if(!c.plays[0].drive){
+  if(!play.drive){
     const p2=j.kind==="ok"?2:0;score+=p2;done=true;results.push(p2);stepTabs();dots();
-    feedback(j.kind,j.msg,j.kind==="ok"?"":"Watch the right play.",lastBtn());
+    feedback(j.kind,j.kind==="ok"?j.msg+alsoText(c):j.msg,j.kind==="ok"?"":"Watch the right play.",lastBtn());
     if(j.kind==="to")await stamp();
     await animMove(c,play);await wait(200);await animFinish(c,play);
+    if(j.kind==="ok")await ghosts(c);
   }else if(j.kind==="to"){
     done=true;results.push(0);stepTabs();dots();
     feedback("to",j.msg,"Watch the right play.",lastBtn());
@@ -493,11 +524,13 @@ async function answer1(pick){
 async function answer2(pick){
   const c=CARDS[order[pos]],j=judge2(c,pick);
   if(j.kind==="ok")pts++;
-  mark([play.fin],pick);score+=pts;results.push(pts);done=true;dots();
+  mark(c.plays.filter(p=>p.move===play.move).map(p=>p.fin),pick);score+=pts;results.push(pts);done=true;dots();
   $("next").disabled=true;
-  feedback(j.kind,j.msg,j.kind==="ok"?"":"Watch the right play.",lastBtn());
+  const allOk=j.kind==="ok"&&pts===2;
+  feedback(j.kind,allOk?j.msg+alsoText(c):j.msg,j.kind==="ok"?"":"Watch the right play.",lastBtn());
   if(j.kind==="to")await stamp();
   await animFinish(c,play);
+  if(allOk)await ghosts(c);
   $("next").disabled=false;$("next").focus({preventScroll:true});
 }
 function toStep2(){
