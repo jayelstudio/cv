@@ -50,7 +50,7 @@
 <link rel="apple-touch-startup-image" media="(device-width: 440px) and (device-height: 956px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="icons/launch/launch-1320x2868.jpg">
 <link rel="apple-touch-startup-image" media="(device-width: 440px) and (device-height: 956px) and (-webkit-device-pixel-ratio: 3) and (orientation: landscape)" href="icons/launch/launch-2868x1320.jpg">
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="build" content="20261210184549">
+<meta name="build" content="20261210184837">
 <meta name="theme-color" content="#000000">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -82,7 +82,7 @@ button:focus-visible{outline:4px solid var(--gold);outline-offset:3px}
 /* layout: navy status bar strip on top (iOS status bar when installed), the card full width under it,
    and a black rounded control panel overlapping the bottom edge of the card */
 .sbar{flex:none;height:env(safe-area-inset-top,0px);background:var(--sbar)}
-.stage{--avail:calc(100dvh - env(safe-area-inset-top,0px));--ch:min(calc(100vw * 0.5628),var(--avail));--ph:146px;--gap:env(safe-area-inset-bottom,0px);
+.stage{--avail:calc(100dvh - env(safe-area-inset-top,0px));--ch:min(calc(100vw * 0.5628),var(--avail));--ph:126px;--gap:env(safe-area-inset-bottom,0px);
   flex:1;min-height:0;display:flex;flex-direction:column;align-items:center}
 .cardwrap{width:100%;flex:none}
 .card{position:relative;width:100%;height:var(--ch);overflow:hidden;background:#1a2c5e}
@@ -103,7 +103,7 @@ button:focus-visible{outline:4px solid var(--gold);outline-offset:3px}
 @keyframes pop{0%{transform:scale(0);opacity:0}100%{transform:scale(1);opacity:1}}
 @keyframes march{to{stroke-dashoffset:-30}}
 @keyframes glow{50%{opacity:.45}}
-@media(max-width:700px){.card .tag{font-size:14.5px;top:5px;left:5px;padding:1px 9px}.stage{--ph:220px}.panel{border-radius:18px}}
+@media(max-width:700px){.card .tag{font-size:14.5px;top:5px;left:5px;padding:1px 9px}.stage{--ph:200px}.panel{border-radius:18px}}
 @media (max-aspect-ratio:1/1){.stage{justify-content:center;padding-bottom:calc(var(--ph) + var(--gap))}}
 </style>
 <style>
@@ -153,12 +153,12 @@ button:focus-visible{outline:4px solid var(--gold);outline-offset:3px}
   </div>
 
 <style>
-.q{margin:0;font-size:clamp(22px,2.7vw,36px);line-height:1.1;text-align:center;text-wrap:balance;color:#fff}
+.q{margin:0;font-size:clamp(18.7px,2.3vw,30.6px);line-height:1.1;text-align:center;text-wrap:balance;color:#fff}
 .q .stp{color:var(--gold)}
 .botm{display:contents}
 .row{display:flex;flex-wrap:wrap;justify-content:center;gap:12px clamp(10px,1.6vw,20px)}
-.opt,.next{min-height:50px;min-width:clamp(130px,14.5vw,180px);padding:6px 26px;border-radius:999px;background:#000;border:4px solid var(--pill);color:#fff;
-  font-size:clamp(18px,1.9vw,24px);line-height:1;display:inline-flex;align-items:center;justify-content:center;transition:background .12s,border-color .12s,transform .1s}
+.opt,.next{min-height:46px;min-width:clamp(130px,14.5vw,180px);padding:6px 26px;border-radius:999px;background:#000;border:4px solid var(--pill);color:#fff;
+  font-size:clamp(15.3px,1.6vw,20.4px);line-height:1;display:inline-flex;align-items:center;justify-content:center;transition:background .12s,border-color .12s,transform .1s}
 .opt:hover:not(:disabled),.opt:focus-visible,.next:hover:not(:disabled),.next:focus-visible{background:var(--pill);border-color:#ffe733;outline:none}
 .opt:active,.next:active{transform:scale(.97)}
 .opt.pick{background:var(--pill);border-color:#ffe733}
@@ -173,11 +173,11 @@ button:focus-visible{outline:4px solid var(--gold);outline-offset:3px}
 <style>
 .fb{display:none}
 .fb.show{display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px}
-.fb .fbl{margin:0;font-size:clamp(22px,2.7vw,36px);line-height:1.1;text-align:center;text-wrap:balance;color:#fff}
+.fb .fbl{margin:0;font-size:clamp(18.7px,2.3vw,30.6px);line-height:1.1;text-align:center;text-wrap:balance;color:#fff}
 .fb .call{color:var(--kc,#fff)}
 .fb.ok{--kc:#5cc12b}.fb.to{--kc:#ff4b3e}.fb.risky{--kc:var(--gold)}
 .fb .why{display:none}
-.fb .next{margin-top:14px}
+.fb .next{margin-top:8px}
 .end .next{background:var(--red);border-color:#fff}
 </style>
     <section class="fb" id="fb" aria-live="polite">
