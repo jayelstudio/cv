@@ -11,7 +11,7 @@
 <link rel="apple-touch-icon" sizes="167x167" href="icons/apple-touch-icon-167.png">
 <link rel="apple-touch-icon" sizes="152x152" href="icons/apple-touch-icon-152.png">
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="build" content="20261210000103">
+<meta name="build" content="20261210000515">
 <meta name="theme-color" content="#0d1b3d">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -49,7 +49,7 @@ button:focus-visible{outline:4px solid var(--gold);outline-offset:3px}
 .card{position:relative;width:100%;aspect-ratio:1672/941;overflow:hidden;background:#1a2c5e}
 .card img,.card svg{position:absolute;inset:0;width:100%;height:100%;display:block}
 .card img{object-fit:cover}
-.card .tag{position:absolute;left:12px;top:12px;background:rgba(10,21,48,.85);padding:2px 12px;border-radius:9px;font-family:Bangers;font-size:19px;z-index:2}
+.card .tag{position:absolute;left:12px;top:12px;background:#000;color:var(--gold);padding:2px 12px;border-radius:9px;font-family:Bangers;font-size:19px;z-index:2}
 @media (min-aspect-ratio:16/10){
   .cardwrap{position:fixed;inset:0}
   .card{height:100%;aspect-ratio:auto}
@@ -77,6 +77,13 @@ button:focus-visible{outline:4px solid var(--gold);outline-offset:3px}
 <style>
 .home{position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;background:#0d1b3d;overflow:hidden}
 .home.hide{display:none}
+.home{transition:opacity .4s ease}.home.out{opacity:0;pointer-events:none}
+.cardwrap{transition:opacity .5s ease}.cardwrap.dim{opacity:0}
+.panel.wait{visibility:hidden}
+.qin{animation:qin .45s cubic-bezier(.2,.8,.3,1) both}
+@keyframes qin{from{opacity:0;transform:translateY(12px) scale(.96)}}
+.opt.bin{animation:bin .42s cubic-bezier(.2,.8,.3,1) both;animation-delay:calc(var(--i)*90ms + 300ms)}
+@keyframes bin{from{opacity:0;transform:translateY(26px)}}
 .homebg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .home::after{content:"";position:absolute;inset:auto 0 0 0;height:38%;background:linear-gradient(transparent,rgba(8,16,40,.75));pointer-events:none}
 .home.nosplash .homebg{filter:brightness(.5) saturate(.9)}
@@ -287,11 +294,13 @@ async function animFinish(c,pl){
   if(pgTok)svg.appendChild(pgTok);
 }
 
+function qIn(){const q=$("q");q.classList.remove("qin");void q.offsetWidth;q.classList.add("qin")}
+function buildIn(){qIn();document.querySelectorAll(".opt").forEach(b=>{b.classList.remove("bin");void b.offsetWidth;b.classList.add("bin")})}
 function buttons(list,correct){
   const o=$("opts");o.style.setProperty("--n",list.length);
-  o.innerHTML=list.map(([a,t])=>{
+  o.innerHTML=list.map(([a,t],i)=>{
     const inner=a.startsWith("pass")?`<span class="num">${a.slice(4)}</span>Pass`:`${ICON[a]}${t}`;
-    return `<button class="opt${a==="hoop"?" wide":""}" data-a="${a}">${inner}</button>`}).join("");
+    return `<button class="opt bin${a==="hoop"?" wide":""}" style="--i:${i}" data-a="${a}">${inner}</button>`}).join("");
 }
 function mark(correct,pick){document.querySelectorAll(".opt").forEach(b=>{b.disabled=true;if(correct.includes(b.dataset.a))b.classList.add("right");else if(b.dataset.a===pick)b.classList.add("wrong")})}
 let done=false;
@@ -339,7 +348,7 @@ function show(){
   $("tag").textContent=`Card ${pos+1} of ${order.length}`;
   resetOverlay();$("fb").className="fb";$("end").className="end";
   for(const id of["cardwrap","panel","q","opts"])$(id).style.display="";
-  $("q").textContent="Step 1: You're behind half court. What's your first move?";
+  $("q").textContent="Step 1: You're behind half court. What's your first move?";qIn();
   buttons(STEP1);stepTabs();dots();
 }
 // step 1 result: ok, risky (keep playing), or turnover (card ends, step 2 skipped)
@@ -389,7 +398,7 @@ async function answer2(pick){
 }
 function toStep2(){
   step=2;locked=false;stepTabs();$("fb").className="fb";$("opts").style.display="";
-  $("q").textContent="Step 2: You're closer now. What's the play?";
+  $("q").textContent="Step 2: You're closer now. What's the play?";qIn();
   buttons(STEP2);
 }
 function finish(){
@@ -428,8 +437,16 @@ show();
   const bg=$("homebg");
   bg.addEventListener("error",()=>{if(!$("home").classList.contains("nosplash")){$("home").classList.add("nosplash");bg.src="images/card01.webp"}});
   bg.src="images/splash.webp";
-  $("play").addEventListener("click",()=>{sfx("ok");$("home").classList.add("hide");show()});
-  $("homeBtn").addEventListener("click",()=>{order=shuffle(CARDS.map((_,i)=>i));pos=0;score=0;results=[];$("end").className="end";$("home").classList.remove("hide")});
+  let starting=false;
+  $("play").addEventListener("click",async()=>{
+    if(starting)return;starting=true;sfx("ok");
+    const cw=$("cardwrap");cw.style.transition="none";cw.classList.add("dim");void cw.offsetWidth;cw.style.transition="";$("panel").classList.add("wait");show();
+    $("home").classList.add("out");await wait(420);$("home").classList.add("hide");
+    await wait(500);
+    $("cardwrap").classList.remove("dim");await wait(520);
+    $("panel").classList.remove("wait");buildIn();starting=false;
+  });
+  $("homeBtn").addEventListener("click",()=>{order=shuffle(CARDS.map((_,i)=>i));pos=0;score=0;results=[];$("end").className="end";$("home").classList.remove("hide","out")});
 }
 }
 
