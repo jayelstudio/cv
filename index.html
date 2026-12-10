@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Court Vision Prototype</title>
 <meta name="claude:search" content="A two-step flashcard basketball game prototype for young players. Each card shows a point guard's view from behind half court: first the player picks a dribble move, then a pass to a numbered teammate or a drive to the hoop. Animated arrows and rings draw the play on the card after each answer, with coaching tips and a score at the end.">
 <link rel="icon" href="favicon.ico" sizes="any">
@@ -50,7 +50,7 @@
 <link rel="apple-touch-startup-image" media="(device-width: 440px) and (device-height: 956px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="icons/launch/launch-1320x2868.jpg">
 <link rel="apple-touch-startup-image" media="(device-width: 440px) and (device-height: 956px) and (-webkit-device-pixel-ratio: 3) and (orientation: landscape)" href="icons/launch/launch-2868x1320.jpg">
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="build" content="20261210000856">
+<meta name="build" content="20261210001500">
 <meta name="theme-color" content="#0d1b3d">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -64,8 +64,8 @@
    IDEA: a coach's clipboard of game film: freeze the play, then mark it up
    PICTURE: the card itself, full width, with the play drawn over it after you answer
    COLOUR and TYPE: home-team navy ground, red and white accents, gold pass / cyan drive marks; Bangers throughout
-   LAYOUT: one screen, no scrolling: card beside a control panel on 16:9, card above the panel in portrait */
-:root{color-scheme:dark;--bg:#0d1b3d;--panel:#14275a;--line:#2a4285;--ink:#fff;--soft:#b9c6ea;--red:#e2323c;--gold:#ffd23f;--cyan:#3ee0ff;--good:#2fd07a;--bad:#ff5a5f}
+   LAYOUT: status bar strip, card full width, black control panel overlapping the bottom of the card */
+:root{color-scheme:dark;--bg:#212b57;--sbar:#1f2852;--pill:#33478f;--panel:#14275a;--line:#2a4285;--ink:#fff;--soft:#b9c6ea;--red:#e2323c;--gold:#ffd23f;--cyan:#3ee0ff;--good:#2fd07a;--bad:#ff5a5f}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:400 18px/1.3 Bangers,"Comic Sans MS",system-ui,sans-serif;letter-spacing:.04em;font-synthesis:none;overflow-x:clip;display:flex;flex-direction:column;min-height:100dvh}
@@ -78,31 +78,18 @@ button:focus-visible{outline:4px solid var(--gold);outline-offset:3px}
 <body>
 
 <style>
-/* full bleed. Wide screens (16:10 and wider): the card fills the whole screen and the controls float over it,
-   question on the gym wall at the top, answers in a strip at the bottom. Narrower screens: the card runs edge to edge
-   across the top and the controls sit under it, so no player gets cropped. */
-.stage{flex:1;min-height:0;display:flex;flex-direction:column}
-.cardwrap{width:100%;flex:none}
-.panel{display:flex;flex-direction:column;gap:6px;padding:8px max(2vw,12px) 10px;min-height:0;flex:1;justify-content:flex-start}
-@media (max-aspect-ratio:1/1){.panel{padding-top:18px;gap:10px}}
+/* layout: navy status bar strip on top (iOS status bar when installed), the card full width under it,
+   and a black rounded control panel overlapping the bottom edge of the card */
+.sbar{flex:none;height:env(safe-area-inset-top,0px);background:var(--sbar)}
+.stage{--cw:min(100vw,calc((100dvh - env(safe-area-inset-top,0px) - 150px)*1.777));flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;padding-bottom:max(env(safe-area-inset-bottom,0px),16px)}
+.cardwrap{width:var(--cw);flex:none}
 .card{position:relative;width:100%;aspect-ratio:1672/941;overflow:hidden;background:#1a2c5e}
 .card img,.card svg{position:absolute;inset:0;width:100%;height:100%;display:block}
 .card img{object-fit:cover}
 .card .tag{position:absolute;left:12px;top:12px;background:#000;color:var(--gold);padding:2px 12px;border-radius:9px;font-family:Bangers;font-size:19px;z-index:2}
-@media (min-aspect-ratio:16/10){
-  .cardwrap{position:fixed;inset:0}
-  .card{height:100%;aspect-ratio:auto}
-  .panel{position:fixed;inset:0;padding:14px max(2vw,16px) 12px;justify-content:space-between;pointer-events:none;z-index:3}
-  .panel>*{pointer-events:auto}
-  .q{align-self:center}
-  .panel .q{background:rgba(10,21,48,.82);padding:6px 18px;border-radius:14px;margin:0 0 auto;max-width:min(70vw,760px);font-size:clamp(24px,2.4vw,32px)}
-  .botm{display:flex;flex-direction:column;gap:8px;width:min(100%,1100px);align-self:center}
-  .row{grid-template-columns:repeat(var(--n),minmax(0,1fr))!important}
-  .row .wide{grid-column:auto!important}
-  .panel .opt{background:rgba(20,39,90,.9);min-height:56px}
-  .fb.show{grid-template-columns:minmax(0,1fr) auto!important}
-  .next{width:auto!important}
-}}
+.panel{position:relative;z-index:3;width:calc(var(--cw) - clamp(24px,6vw,72px));margin-top:-36px;min-height:150px;background:#000;border:5px solid #000;border-radius:24px;
+  padding:16px clamp(14px,2.5vw,28px) 20px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;transition:border-color .25s}
+.panel[data-k=ok]{border-color:#5cc12b}.panel[data-k=to]{border-color:#c8140c}.panel[data-k=risky]{border-color:var(--gold)}
 .fade{opacity:0;animation:fade .35s forwards}
 .pop{transform-box:fill-box;transform-origin:center;animation:pop .5s cubic-bezier(.3,1.6,.5,1) both}
 .march{animation:march 1s linear infinite}
@@ -111,7 +98,8 @@ button:focus-visible{outline:4px solid var(--gold);outline-offset:3px}
 @keyframes pop{0%{transform:scale(0);opacity:0}100%{transform:scale(1);opacity:1}}
 @keyframes march{to{stroke-dashoffset:-30}}
 @keyframes glow{50%{opacity:.45}}
-@media(max-width:600px){.card .tag{font-size:14.5px;top:5px;left:5px;padding:1px 9px}}
+@media(max-width:600px){.card .tag{font-size:14.5px;top:5px;left:5px;padding:1px 9px}.panel{margin-top:-20px;border-radius:18px}}
+@media (max-aspect-ratio:1/1){.stage{justify-content:center}}
 </style>
 <style>
 .home{position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;background:#0d1b3d;overflow:hidden}
@@ -137,8 +125,9 @@ button:focus-visible{outline:4px solid var(--gold);outline-offset:3px}
 .play:active{transform:translateY(5px);box-shadow:0 4px 0 #8f1219}
 .homenote{margin:16px 0 0;font-size:clamp(18px,2vw,24px);color:#fff;text-shadow:2px 2px 0 #111}
 @keyframes bounce{50%{transform:translateY(-6px) scale(1.03)}}
-.end .ghost{background:var(--panel);box-shadow:0 5px 0 #071026;margin-inline-start:10px}
+.end .ghost{background:#000;border-color:var(--pill);margin-inline-start:10px}
 </style>
+<div class="sbar" aria-hidden="true"></div>
 <section class="home" id="home">
   <img class="homebg" id="homebg" alt="">
   <div class="homefall"><h1>Court Vision</h1><p>Read the floor. Make the play.</p></div>
@@ -157,17 +146,17 @@ button:focus-visible{outline:4px solid var(--gold);outline-offset:3px}
   </div>
 
 <style>
-.q{margin:2px 0 4px;font-size:clamp(24px,2.8vw,32px);line-height:1.12;text-align:center;text-wrap:balance}
-.row{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:8px}
-.opt{min-height:58px;display:flex;align-items:center;justify-content:center;gap:8px;background:var(--panel);border:3px solid var(--line);border-radius:14px;padding:6px 8px;font-size:22px;line-height:1.15;transition:transform .1s,background .15s}
-.opt:hover:not(:disabled){background:#1c3577;transform:translateY(-2px)}
-.opt:disabled{cursor:default;opacity:.5}
-.opt.right{background:var(--good);border-color:#fff;color:#062a16;opacity:1}
-.opt.wrong{background:var(--bad);border-color:#fff;opacity:1}
-.num{flex:none;width:36px;height:36px;border-radius:50%;background:#fff;border:3px solid #111;color:#0d1b3d;display:grid;place-items:center;font-family:Bangers;font-size:22px}
-.opt svg{flex:none;width:28px;height:28px}
-/* narrow screens and the side panel: two columns, hoop button full width */
-@media(max-width:700px){.row{grid-template-columns:repeat(2,minmax(0,1fr))}.row .wide{grid-column:1/-1}.opt{font-size:19px}}
+.q{margin:0;font-size:clamp(22px,2.7vw,36px);line-height:1.1;text-align:center;text-wrap:balance;color:#fff}
+.q .stp{color:var(--gold)}
+.botm{display:contents}
+.row{display:flex;flex-wrap:wrap;justify-content:center;gap:12px clamp(10px,1.6vw,20px)}
+.opt,.next{min-height:50px;min-width:clamp(130px,14.5vw,180px);padding:6px 26px;border-radius:999px;background:#000;border:4px solid var(--pill);color:#fff;
+  font-size:clamp(18px,1.9vw,24px);line-height:1;display:inline-flex;align-items:center;justify-content:center;transition:background .12s,border-color .12s,transform .1s}
+.opt:hover:not(:disabled),.opt:focus-visible,.next:hover:not(:disabled),.next:focus-visible{background:var(--pill);border-color:#ffe733;outline:none}
+.opt:active,.next:active{transform:scale(.97)}
+.opt.pick{background:var(--pill);border-color:#ffe733}
+.opt:disabled{cursor:default}
+.next:disabled{opacity:.5}
 </style>
   <aside class="panel" id="panel">
     <h2 class="q" id="q"></h2>
@@ -175,19 +164,13 @@ button:focus-visible{outline:4px solid var(--gold);outline-offset:3px}
     <div class="row" id="opts"></div>
 
 <style>
-.fb{display:none;background:#fff;color:#0d1b3d;border-radius:14px;padding:12px 16px;border-left:10px solid var(--good);box-shadow:0 6px 0 #071026}
-.fb.show{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 16px;align-items:center}
-.fb.to{border-left-color:var(--bad)}.fb.risky{border-left-color:var(--gold)}
-.fb.to .big{color:#c8202a}.fb.risky .big{color:#a87400}.fb.ok .big{color:#138a4c}
-.fb .big{font-size:40px;line-height:1.05;margin:0 0 2px}
-.fb p{margin:0;font-size:26px;line-height:1.15}
-.fb .why{font-size:21px}
-.fb .why{color:#3a4a74;margin-top:4px}
-.next{background:var(--red);color:#fff;border:0;border-radius:14px;min-height:56px;padding:0 22px;font-family:Bangers;font-size:22px;white-space:nowrap;box-shadow:0 5px 0 #8f1219}
-.next:disabled{opacity:.6}
-.next:active{transform:translateY(3px);box-shadow:0 2px 0 #8f1219}
-@media(max-width:600px){.fb.show{grid-template-columns:1fr}.next{width:100%}}
-@media (max-aspect-ratio:16/10){.fb{padding:8px 14px}.fb .big{font-size:32px}.fb p{font-size:22px}.fb .why{font-size:18px;margin-top:0}}
+.fb{display:none}
+.fb.show{display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px}
+.fb .big{margin:0;color:var(--gold);font-size:clamp(34px,3.8vw,52px);line-height:1}
+.fb p{margin:0;color:#fff;font-size:clamp(20px,2.1vw,28px);line-height:1.15}
+.fb .why{display:none}
+.fb .next{margin-top:12px}
+.end .next{background:var(--red);border-color:#fff}
 </style>
     <section class="fb" id="fb" aria-live="polite">
       <div>
@@ -338,10 +321,10 @@ function buildIn(){qIn();document.querySelectorAll(".opt").forEach(b=>{b.classLi
 function buttons(list,correct){
   const o=$("opts");o.style.setProperty("--n",list.length);
   o.innerHTML=list.map(([a,t],i)=>{
-    const inner=a.startsWith("pass")?`<span class="num">${a.slice(4)}</span>Pass`:`${ICON[a]}${t}`;
-    return `<button class="opt bin${a==="hoop"?" wide":""}" style="--i:${i}" data-a="${a}">${inner}</button>`}).join("");
+    const inner=a.startsWith("pass")?`Pass to #${a.slice(4)}`:t;
+    return `<button class="opt bin" style="--i:${i}" data-a="${a}">${inner}</button>`}).join("");
 }
-function mark(correct,pick){document.querySelectorAll(".opt").forEach(b=>{b.disabled=true;if(correct.includes(b.dataset.a))b.classList.add("right");else if(b.dataset.a===pick)b.classList.add("wrong")})}
+function mark(correct,pick){document.querySelectorAll(".opt").forEach(b=>{b.disabled=true;if(b.dataset.a===pick)b.classList.add("pick");if(correct.includes(b.dataset.a))b.classList.add("right");else if(b.dataset.a===pick)b.classList.add("wrong")})}
 let done=false;
 function stepTabs(){}
 function dots(){}
@@ -373,7 +356,7 @@ function sfx(kind){
 }
 const TITLE={ok:"Nice!",risky:"Risky!",to:"Turnover!"};
 function feedback(kind,msg,note,btn,title){
-  $("opts").style.display="none";
+  $("opts").style.display="none";$("q").style.display="none";$("panel").dataset.k=kind;
   if(mode!=="review")sfx(kind);
   $("fb").className="fb show "+kind;$("fbT").textContent=title||TITLE[kind];$("fbM").textContent=msg;$("fbW").textContent=note||"";$("next").textContent=btn;
 }
@@ -387,7 +370,7 @@ function show(){
   $("tag").textContent=`Card ${pos+1} of ${order.length}`;
   resetOverlay();$("fb").className="fb";$("end").className="end";
   for(const id of["cardwrap","panel","q","opts"])$(id).style.display="";
-  $("q").textContent="Step 1: You're behind half court. What's your first move?";qIn();
+  $("q").innerHTML='<span class="stp">Step 1:</span> You are behind half court. What is your first move?';$("q").style.display="";$("panel").dataset.k="";qIn();
   buttons(STEP1);stepTabs();dots();
 }
 // step 1 result: ok, risky (keep playing), or turnover (card ends, step 2 skipped)
@@ -437,7 +420,7 @@ async function answer2(pick){
 }
 function toStep2(){
   step=2;locked=false;stepTabs();$("fb").className="fb";$("opts").style.display="";
-  $("q").textContent="Step 2: You're closer now. What's the play?";qIn();
+  $("q").innerHTML='<span class="stp">Step 2:</span> You are closer now. What is the play?';$("q").style.display="";$("panel").dataset.k="";qIn();
   buttons(STEP2);
 }
 function finish(){
