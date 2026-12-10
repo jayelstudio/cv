@@ -50,8 +50,8 @@
 <link rel="apple-touch-startup-image" media="(device-width: 440px) and (device-height: 956px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="icons/launch/launch-1320x2868.jpg">
 <link rel="apple-touch-startup-image" media="(device-width: 440px) and (device-height: 956px) and (-webkit-device-pixel-ratio: 3) and (orientation: landscape)" href="icons/launch/launch-2868x1320.jpg">
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="build" content="20261210184330">
-<meta name="theme-color" content="#0d1b3d">
+<meta name="build" content="20261210184549">
+<meta name="theme-color" content="#000000">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Court Vision">
@@ -65,7 +65,7 @@
    PICTURE: the card itself, full width, with the play drawn over it after you answer
    COLOUR and TYPE: home-team navy ground, red and white accents, gold pass / cyan drive marks; Bangers throughout
    LAYOUT: status bar strip, card full width, black control panel overlapping the bottom of the card */
-:root{color-scheme:dark;--bg:#212b57;--sbar:#1f2852;--pill:#33478f;--panel:#14275a;--line:#2a4285;--ink:#fff;--soft:#b9c6ea;--red:#e2323c;--gold:#ffd23f;--cyan:#3ee0ff;--good:#2fd07a;--bad:#ff5a5f}
+:root{color-scheme:dark;--bg:#000;--sbar:#000;--pill:#33478f;--panel:#14275a;--line:#2a4285;--ink:#fff;--soft:#b9c6ea;--red:#e2323c;--gold:#ffd23f;--cyan:#3ee0ff;--good:#2fd07a;--bad:#ff5a5f}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%;overflow:hidden;overscroll-behavior:none;touch-action:manipulation}
 body{position:fixed;inset:0}
@@ -82,7 +82,7 @@ button:focus-visible{outline:4px solid var(--gold);outline-offset:3px}
 /* layout: navy status bar strip on top (iOS status bar when installed), the card full width under it,
    and a black rounded control panel overlapping the bottom edge of the card */
 .sbar{flex:none;height:env(safe-area-inset-top,0px);background:var(--sbar)}
-.stage{--avail:calc(100dvh - env(safe-area-inset-top,0px));--ch:min(calc(100vw * 0.5628),var(--avail));--ph:146px;--gap:calc(5px + env(safe-area-inset-bottom,0px));
+.stage{--avail:calc(100dvh - env(safe-area-inset-top,0px));--ch:min(calc(100vw * 0.5628),var(--avail));--ph:146px;--gap:env(safe-area-inset-bottom,0px);
   flex:1;min-height:0;display:flex;flex-direction:column;align-items:center}
 .cardwrap{width:100%;flex:none}
 .card{position:relative;width:100%;height:var(--ch);overflow:hidden;background:#1a2c5e}
