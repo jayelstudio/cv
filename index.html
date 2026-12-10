@@ -50,7 +50,7 @@
 <link rel="apple-touch-startup-image" media="(device-width: 440px) and (device-height: 956px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="icons/launch/launch-1320x2868.jpg">
 <link rel="apple-touch-startup-image" media="(device-width: 440px) and (device-height: 956px) and (-webkit-device-pixel-ratio: 3) and (orientation: landscape)" href="icons/launch/launch-2868x1320.jpg">
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="build" content="20261210001500">
+<meta name="build" content="20261210002449">
 <meta name="theme-color" content="#0d1b3d">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -81,15 +81,19 @@ button:focus-visible{outline:4px solid var(--gold);outline-offset:3px}
 /* layout: navy status bar strip on top (iOS status bar when installed), the card full width under it,
    and a black rounded control panel overlapping the bottom edge of the card */
 .sbar{flex:none;height:env(safe-area-inset-top,0px);background:var(--sbar)}
-.stage{--cw:min(100vw,calc((100dvh - env(safe-area-inset-top,0px) - 150px)*1.777));flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;padding-bottom:max(env(safe-area-inset-bottom,0px),16px)}
-.cardwrap{width:var(--cw);flex:none}
-.card{position:relative;width:100%;aspect-ratio:1672/941;overflow:hidden;background:#1a2c5e}
+.stage{--avail:calc(100dvh - env(safe-area-inset-top,0px));--ch:min(calc(100vw * 0.5628),var(--avail));--ph:176px;--gap:max(env(safe-area-inset-bottom,0px),16px);
+  flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;padding-bottom:var(--gap)}
+.cardwrap{width:100%;flex:none}
+.card{position:relative;width:100%;height:var(--ch);overflow:hidden;background:#1a2c5e}
 .card img,.card svg{position:absolute;inset:0;width:100%;height:100%;display:block}
 .card img{object-fit:cover}
 .card .tag{position:absolute;left:12px;top:12px;background:#000;color:var(--gold);padding:2px 12px;border-radius:9px;font-family:Bangers;font-size:19px;z-index:2}
-.panel{position:relative;z-index:3;width:calc(var(--cw) - clamp(24px,6vw,72px));margin-top:-36px;min-height:150px;background:#000;border:5px solid #000;border-radius:24px;
-  padding:16px clamp(14px,2.5vw,28px) 20px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;transition:border-color .25s}
-.panel[data-k=ok]{border-color:#5cc12b}.panel[data-k=to]{border-color:#c8140c}.panel[data-k=risky]{border-color:var(--gold)}
+/* the panel keeps one fixed height for questions and feedback, overlapping the card as much as the screen needs */
+.panel{position:relative;z-index:3;width:calc(100% - clamp(24px,6vw,72px));height:var(--ph);flex:none;
+  margin-top:calc(-1 * max(36px, var(--ch) + var(--ph) + var(--gap) - var(--avail)));
+  background:#000;border-radius:24px;box-shadow:inset 0 0 0 5px #000;
+  padding:14px clamp(14px,2.5vw,28px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;transition:box-shadow .25s}
+.panel[data-k=ok]{box-shadow:inset 0 0 0 5px #5cc12b}.panel[data-k=to]{box-shadow:inset 0 0 0 5px #c8140c}.panel[data-k=risky]{box-shadow:inset 0 0 0 5px var(--gold)}
 .fade{opacity:0;animation:fade .35s forwards}
 .pop{transform-box:fill-box;transform-origin:center;animation:pop .5s cubic-bezier(.3,1.6,.5,1) both}
 .march{animation:march 1s linear infinite}
@@ -98,7 +102,7 @@ button:focus-visible{outline:4px solid var(--gold);outline-offset:3px}
 @keyframes pop{0%{transform:scale(0);opacity:0}100%{transform:scale(1);opacity:1}}
 @keyframes march{to{stroke-dashoffset:-30}}
 @keyframes glow{50%{opacity:.45}}
-@media(max-width:600px){.card .tag{font-size:14.5px;top:5px;left:5px;padding:1px 9px}.panel{margin-top:-20px;border-radius:18px}}
+@media(max-width:700px){.card .tag{font-size:14.5px;top:5px;left:5px;padding:1px 9px}.stage{--ph:250px}.panel{border-radius:18px}}
 @media (max-aspect-ratio:1/1){.stage{justify-content:center}}
 </style>
 <style>
@@ -189,6 +193,15 @@ button:focus-visible{outline:4px solid var(--gold);outline-offset:3px}
 .end .big{font-size:clamp(56px,10vw,96px);line-height:1;margin:0;color:var(--gold)}
 .end h2{font-size:clamp(28px,4vw,40px);margin:8px 0 6px}
 .end p{color:var(--soft);margin:0 0 18px}
+.end{background:#000;border-radius:24px;padding:28px clamp(18px,4vw,48px);margin:auto;max-width:min(92vw,760px)}
+.end .big{font-size:clamp(72px,12vw,128px)}
+.stats{display:flex;justify-content:center;gap:12px;flex-wrap:wrap;margin:6px 0 20px}
+.stat{min-width:120px;border-radius:16px;padding:10px 16px;background:#111;box-shadow:inset 0 0 0 4px var(--c)}
+.stat b{display:block;font-weight:400;font-size:40px;line-height:1;color:var(--c)}
+.stat span{font-size:18px;color:#fff}
+.end .miss button{background:#000;color:#fff;border:4px solid var(--pill);border-radius:999px;padding:6px 18px;min-height:46px;font-size:20px}
+.end .next.ghost{background:#000;border-color:var(--pill);margin-inline-start:10px}
+.end .proto{margin:16px 0 0}
 .miss{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:0 0 22px}
 .miss button{background:var(--panel);border:3px solid var(--bad);border-radius:12px;padding:6px 14px;min-height:44px}
 .proto{margin-top:22px;font-size:13px;color:var(--soft)}
@@ -196,10 +209,11 @@ button:focus-visible{outline:4px solid var(--gold);outline-offset:3px}
   <section class="end" id="end">
     <p class="big" id="endS"></p>
     <h2 id="endT"></h2>
+    <div class="stats" id="stats"></div>
     <p id="endM"></p>
     <div class="miss" id="miss"></div>
     <button class="next" id="again">Play again</button><button class="next ghost" id="homeBtn">Home</button>
-    <p class="proto">Prototype: 10 cards in a 4-out, 1-in set. Two steps per card, 2 points each. Order shuffles on replay.</p>
+    <p class="proto">2 points per card: 1 for the move, 1 for the finish.</p>
   </section>
 </main>
 <script>
@@ -234,6 +248,7 @@ const STEP2=[["pass1"],["pass2"],["pass3"],["pass4"],["hoop","Take it to the hoo
 const $=id=>document.getElementById(id);
 const NS="http://www.w3.org/2000/svg";
 const RM=matchMedia("(prefers-reduced-motion: reduce)").matches;
+let tally={ok:0,risky:0,to:0};
 let order=CARDS.map((_,i)=>i),pos=0,score=0,results=[],step=1,play=null,locked=false,pts=0,mode="game";
 CARDS.forEach(c=>{const im=new Image();im.src=c.img});
 
@@ -356,6 +371,7 @@ function sfx(kind){
 }
 const TITLE={ok:"Nice!",risky:"Risky!",to:"Turnover!"};
 function feedback(kind,msg,note,btn,title){
+  if(mode==="game"&&tally[kind]!==undefined)tally[kind]++;
   $("opts").style.display="none";$("q").style.display="none";$("panel").dataset.k=kind;
   if(mode!=="review")sfx(kind);
   $("fb").className="fb show "+kind;$("fbT").textContent=title||TITLE[kind];$("fbM").textContent=msg;$("fbW").textContent=note||"";$("next").textContent=btn;
@@ -427,6 +443,7 @@ function finish(){
   for(const id of["cardwrap","panel"])$(id).style.display="none";$("fb").className="fb";
   const n=order.length*2;
   $("endS").textContent=`${score}/${n}`;
+  $("stats").innerHTML=[["ok","Nice reads","#5cc12b"],["risky","Risky","#ffd23f"],["to","Turnovers","#ff5a5f"]].map(([k,l,c])=>`<div class="stat" style="--c:${c}"><b>${tally[k]}</b><span>${l}</span></div>`).join("");
   $("endT").textContent=score===n?"Perfect court vision!":score>=n*.7?"Great reads, point guard!":score>=n*.4?"Good work!":"Keep practicing!";
   const missed=results.map((r,i)=>r<2?i:null).filter(i=>i!==null);
   $("endM").textContent=missed.length?"Tap a card to watch the right play:":"You got every step right.";
@@ -450,7 +467,7 @@ $("next").addEventListener("click",()=>{
   if(step===1&&!done)return toStep2();
   pos++;pos<order.length?show():finish();
 });
-$("again").addEventListener("click",()=>{order=shuffle(CARDS.map((_,i)=>i));pos=0;score=0;results=[];show();scrollTo({top:0})});
+$("again").addEventListener("click",()=>{order=shuffle(CARDS.map((_,i)=>i));pos=0;score=0;results=[];tally={ok:0,risky:0,to:0};show();scrollTo({top:0})});
 $("miss").addEventListener("click",e=>{const b=e.target.closest("button");if(b)review(+b.dataset.i)});
 show();
 
@@ -460,14 +477,14 @@ show();
   $("home").classList.add("nosplash");bg.src="images/card01.webp";
   let starting=false;
   $("play").addEventListener("click",async()=>{
-    if(starting)return;starting=true;sfx("ok");
+    if(starting)return;starting=true;pos=0;score=0;results=[];tally={ok:0,risky:0,to:0};sfx("ok");
     const cw=$("cardwrap");cw.style.transition="none";cw.classList.add("dim");void cw.offsetWidth;cw.style.transition="";$("panel").classList.add("wait");show();
     $("home").classList.add("out");await wait(420);$("home").classList.add("hide");
     await wait(500);
     $("cardwrap").classList.remove("dim");await wait(520);
     $("panel").classList.remove("wait");buildIn();starting=false;
   });
-  $("homeBtn").addEventListener("click",()=>{order=shuffle(CARDS.map((_,i)=>i));pos=0;score=0;results=[];$("end").className="end";$("home").classList.remove("hide","out")});
+  $("homeBtn").addEventListener("click",()=>{order=shuffle(CARDS.map((_,i)=>i));pos=0;score=0;results=[];tally={ok:0,risky:0,to:0};$("end").className="end";$("home").classList.remove("hide","out")});
 }
 }
 
