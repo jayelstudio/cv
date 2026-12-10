@@ -50,7 +50,7 @@
 <link rel="apple-touch-startup-image" media="(device-width: 440px) and (device-height: 956px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="icons/launch/launch-1320x2868.jpg">
 <link rel="apple-touch-startup-image" media="(device-width: 440px) and (device-height: 956px) and (-webkit-device-pixel-ratio: 3) and (orientation: landscape)" href="icons/launch/launch-2868x1320.jpg">
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="build" content="20261210212140">
+<meta name="build" content="20261210212845">
 <meta name="theme-color" content="#000000">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -226,6 +226,7 @@ body[data-k=ok]{background:#5cc12b}body[data-k=to]{background:#c8140c}body[data-
 <script>
 {
 const FCL={d:"M836 800 Q790 792 752 766",t:"Fake cross left"},FCR={d:"M836 800 Q882 792 920 766",t:"Fake cross right"},XL={d:"M905 792 Q840 838 772 790",t:"Crossover"};
+const FPR={d:"M840 800 Q930 812 1010 792",t:"Fake pass right"};
 const HOOP=[848,178,58];
 const P=(move,drive,fin,pass,pre)=>({move,drive,fin,pass,pre});
 const STAY=null;
@@ -241,7 +242,7 @@ const CARDS=[
  {id:"t1",o1:"left middle pass2 pass4",o2:"pass1 pass2 hoop shoot",g:"t",plays:[P("left","M800 805 Q650 720 600 610","pass2","M600 610 Q760 520 815 420",FCR)],t:[[820,330,90]],m:[[690,350,60]],ml:"Stayed low",lp:[[600,450]],to1:["middle"],
   r1:{pass2:"Your defender could tip it."}},
  {id:"t2",o1:"left right pass1 shoot",o2:"pass2 pass4 hoop shoot",g:"t",plays:[P("right","M900 805 Q1090 620 1000 430","hoop","M1000 430 Q1030 260 1040 150",FCL)],hoop:[1040,110,55],m:[[480,640,140]],ml:"Your defender",to1:["left"]},
- {id:"t3",o1:"left right pass3 pass4",o2:"pass2 pass3 pass4 shoot",g:"t",plays:[P("pass3",STAY,"pass3","M836 790 Q960 620 1060 480")],t:[[1060,420,90]],m:[[990,410,55]],ml:"Sealed",lp:[[900,330]],to1:["right"]},
+ {id:"t3",o1:"left right pass3 pass4",o2:"pass2 pass3 hoop shoot",g:"t",plays:[P("pass3",STAY,"pass3","M836 790 Q960 620 1060 480",FPR),P("left","M800 805 Q700 760 660 690","pass3","M660 690 Q880 560 1050 480",FCR)],t:[[1060,420,90],[1060,420,90]],m:[[990,410,55]],ml:"Sealed",lp:[[900,330]],to1:["right"]},
  {id:"t4",o1:"middle right pass1 pass3",o2:"pass1 pass3 hoop shoot",g:"t",plays:[P("pass1",STAY,"pass1","M836 790 Q430 620 190 360")],t:[[160,300,95]],m:[[460,600,150],[1000,480,170]],ml:"Trap",to1:["left","middle","right"],toMsg:"You drove into the trap.",crowd:1},
  {id:"t5",o1:"left middle right shoot",o2:"pass2 pass4 hoop shoot",g:"t",plays:[P("middle","M850 800 Q920 680 1060 560","shoot","M1060 560 Q860 260 712 130"),P("right","M850 800 Q920 680 1060 560","shoot","M1060 560 Q860 260 712 130")],hoop:[700,95,50],m:[[900,420,80]],ml:"Sagging off"},
  {id:"i1",o1:"middle right pass2 shoot",o2:"pass2 pass3 hoop shoot",g:"i",plays:[P("middle","M836 800 Q842 600 840 390","hoop","M840 390 Q842 270 840 200")],hoop:[840,160,55],m:[[1600,640,130]],ml:"Beaten",lp:[[1500,470]]},
@@ -335,8 +336,8 @@ async function animMove(c,pl){
   for(const [x,y,r] of c.m)el("circle",{cx:x,cy:y,r,fill:"rgba(255,90,95,.14)",stroke:"#ff5a5f","stroke-width":8,"stroke-dasharray":"18 12",class:"pop march"},svg);
   c.m.forEach(([x,y,r],i)=>{const q=c.lp&&c.lp[i]||[x,y+r+34];label(q[0],q[1],c.ml,"#ff5a5f","#fff")});
   await wait(450);
-  if(!pl.drive){pgTok=null;return}
   if(pl.pre){await stroke(pl.pre.d,"#fff",11,420,null,"aw");const e=endOf(pl.pre.d);label(e[0]+(e[0]<836?-60:60),e[1]-60,pl.pre.t,"#fff","#111",38);await wait(300)}
+  if(!pl.drive){pgTok=null;return}
   el("path",{d:pl.drive,fill:"none",stroke:"rgba(62,224,255,.3)","stroke-width":90,"stroke-linecap":"round",class:"fade glow"},svg);
   const tk=token("pg");pgTok=tk;
   await stroke(pl.drive,"#3ee0ff",16,1100,tk,"ac",75);
