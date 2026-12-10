@@ -11,7 +11,7 @@
 <link rel="apple-touch-icon" sizes="167x167" href="icons/apple-touch-icon-167.png">
 <link rel="apple-touch-icon" sizes="152x152" href="icons/apple-touch-icon-152.png">
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="build" content="20261209234820">
+<meta name="build" content="20261210000103">
 <meta name="theme-color" content="#0d1b3d">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -74,6 +74,33 @@ button:focus-visible{outline:4px solid var(--gold);outline-offset:3px}
 @keyframes glow{50%{opacity:.45}}
 @media(max-width:600px){.card .tag{font-size:14.5px;top:5px;left:5px;padding:1px 9px}}
 </style>
+<style>
+.home{position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;background:#0d1b3d;overflow:hidden}
+.home.hide{display:none}
+.homebg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.home::after{content:"";position:absolute;inset:auto 0 0 0;height:38%;background:linear-gradient(transparent,rgba(8,16,40,.75));pointer-events:none}
+.home.nosplash .homebg{filter:brightness(.5) saturate(.9)}
+.homefall{display:none;position:absolute;top:14%;left:0;right:0;text-align:center;z-index:1}
+.home.nosplash .homefall{display:block}
+.homefall h1{margin:0;font-size:clamp(64px,11vw,150px);line-height:.95;color:#fff;transform:rotate(-3deg);
+  text-shadow:-4px -4px 0 #111,4px -4px 0 #111,-4px 4px 0 #111,4px 4px 0 #111,10px 10px 0 var(--red)}
+.homefall p{margin:18px 0 0;font-size:clamp(22px,2.6vw,34px);color:var(--gold);text-shadow:2px 2px 0 #111}
+.homebot{position:relative;z-index:2;padding:0 16px max(7vh,28px);text-align:center}
+.play{font-family:Bangers,sans-serif;font-size:clamp(44px,5.5vw,72px);letter-spacing:.06em;line-height:1;padding:14px clamp(56px,8vw,110px);
+  background:var(--red);color:#fff;border:5px solid #fff;border-radius:24px;box-shadow:0 9px 0 #8f1219,0 14px 30px rgba(0,0,0,.45);animation:bounce 1.6s ease-in-out infinite}
+.play:active{transform:translateY(5px);box-shadow:0 4px 0 #8f1219}
+.homenote{margin:16px 0 0;font-size:clamp(18px,2vw,24px);color:#fff;text-shadow:2px 2px 0 #111}
+@keyframes bounce{50%{transform:translateY(-6px) scale(1.03)}}
+.end .ghost{background:var(--panel);box-shadow:0 5px 0 #071026;margin-inline-start:10px}
+</style>
+<section class="home" id="home">
+  <img class="homebg" id="homebg" alt="">
+  <div class="homefall"><h1>Court Vision</h1><p>Read the floor. Make the play.</p></div>
+  <div class="homebot">
+    <button class="play" id="play">Play</button>
+    <p class="homenote">10 cards. Pick your move, then make the play.</p>
+  </div>
+</section>
 <main class="stage" id="stage">
   <div class="cardwrap" id="cardwrap">
     <div class="card" id="card">
@@ -142,7 +169,7 @@ button:focus-visible{outline:4px solid var(--gold);outline-offset:3px}
     <h2 id="endT"></h2>
     <p id="endM"></p>
     <div class="miss" id="miss"></div>
-    <button class="next" id="again">Play again</button>
+    <button class="next" id="again">Play again</button><button class="next ghost" id="homeBtn">Home</button>
     <p class="proto">Prototype: 10 cards in a 4-out, 1-in set. Two steps per card, 2 points each. Order shuffles on replay.</p>
   </section>
 </main>
@@ -395,6 +422,15 @@ $("next").addEventListener("click",()=>{
 $("again").addEventListener("click",()=>{order=shuffle(CARDS.map((_,i)=>i));pos=0;score=0;results=[];show();scrollTo({top:0})});
 $("miss").addEventListener("click",e=>{const b=e.target.closest("button");if(b)review(+b.dataset.i)});
 show();
+
+// home screen: uses images/splash.webp when it exists, otherwise a dimmed card with a text title
+{
+  const bg=$("homebg");
+  bg.addEventListener("error",()=>{if(!$("home").classList.contains("nosplash")){$("home").classList.add("nosplash");bg.src="images/card01.webp"}});
+  bg.src="images/splash.webp";
+  $("play").addEventListener("click",()=>{sfx("ok");$("home").classList.add("hide");show()});
+  $("homeBtn").addEventListener("click",()=>{order=shuffle(CARDS.map((_,i)=>i));pos=0;score=0;results=[];$("end").className="end";$("home").classList.remove("hide")});
+}
 }
 
 // Installed app on iPad: when the app opens or comes back to the front, check for a newer build and reload into it.
