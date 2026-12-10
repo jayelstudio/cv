@@ -50,7 +50,7 @@
 <link rel="apple-touch-startup-image" media="(device-width: 440px) and (device-height: 956px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="icons/launch/launch-1320x2868.jpg">
 <link rel="apple-touch-startup-image" media="(device-width: 440px) and (device-height: 956px) and (-webkit-device-pixel-ratio: 3) and (orientation: landscape)" href="icons/launch/launch-2868x1320.jpg">
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="build" content="20261210213642">
+<meta name="build" content="20261210214101">
 <meta name="theme-color" content="#000000">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -246,7 +246,8 @@ const CARDS=[
  {id:"t3",o1:"left right pass3 pass4",o2:"pass2 pass3 hoop shoot",g:"t",plays:[P("pass3",STAY,"pass3","M836 790 Q960 620 1060 480",FPR),P("left","M800 805 Q700 760 660 690","pass3","M660 690 Q880 560 1050 480",FCR)],t:[[1060,420,90],[1060,420,90]],m:[[990,410,55]],ml:"Sealed",lp:[[900,330]],to1:["right"]},
  {id:"t4",o1:"middle right pass1 pass3",o2:"pass1 pass3 hoop shoot",g:"t",plays:[P("right","M900 812 Q1080 795 1240 690","pass3","M1240 690 Q1330 600 1390 525",FKL)],t:[[1410,450,95]],m:[[460,600,150],[1000,480,170]],ml:"Trap",to1:["middle"],toMsg:"You drove into the trap.",crowd:1,
   r1:{pass1:{k:"to",m:"Too far. The trap tipped it."},pass3:{k:"to",m:"The trap was in the way."}},r2:{pass1:{k:"to",m:"Too far. It got picked off."}}},
- {id:"t5",o1:"left middle right shoot",o2:"pass2 pass4 hoop shoot",g:"t",plays:[P("middle","M850 800 Q920 680 1060 560","shoot","M1060 560 Q860 260 712 130"),P("right","M850 800 Q920 680 1060 560","shoot","M1060 560 Q860 260 712 130")],hoop:[700,95,50],m:[[900,420,80]],ml:"Sagging off"},
+ {id:"t5",o1:"left middle right shoot",o2:"pass2 pass4 hoop shoot",g:"t",plays:[P("middle","M846 805 Q838 720 842 625","shoot","M842 625 Q760 300 705 130")],hoop:[700,95,50],m:[[900,420,80]],ml:"Sagging off",
+  r1:{right:"Too close to #3. Keep your space.",left:"The middle was open."}},
  {id:"i1",o1:"middle right pass2 shoot",o2:"pass2 pass3 hoop shoot",g:"i",plays:[P("middle","M836 800 Q842 600 840 390","hoop","M840 390 Q842 270 840 200")],hoop:[840,160,55],m:[[1600,640,130]],ml:"Beaten",lp:[[1500,470]]},
  {id:"i2",o1:"right pass2 pass3 shoot",o2:"pass2 pass3 hoop shoot",g:"i",plays:[P("pass2",STAY,"pass2","M836 790 Q640 560 595 370"),P("right","M880 805 Q1070 660 1000 470","hoop","M1000 470 Q1012 330 1010 215"),P("right","M880 805 Q1070 660 1000 470","pass2","M1000 470 Q780 410 600 360")],
   t:[[580,300,90],null,[575,300,90]],hoop:[1010,170,50],m:[[460,600,150]],ml:"Stepped up",lp:[[460,420]],to1:["left","middle"],toMsg:"He stepped up to stop you."},
