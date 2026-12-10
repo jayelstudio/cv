@@ -50,7 +50,7 @@
 <link rel="apple-touch-startup-image" media="(device-width: 440px) and (device-height: 956px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="icons/launch/launch-1320x2868.jpg">
 <link rel="apple-touch-startup-image" media="(device-width: 440px) and (device-height: 956px) and (-webkit-device-pixel-ratio: 3) and (orientation: landscape)" href="icons/launch/launch-2868x1320.jpg">
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="build" content="20261210210344">
+<meta name="build" content="20261210212140">
 <meta name="theme-color" content="#000000">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -238,7 +238,8 @@ const CARDS=[
  {id:"b4",o1:"left middle right pass3",o2:"pass2 pass3 hoop shoot",g:"b",plays:[P("right","M930 805 Q1160 620 990 440","hoop","M990 440 Q900 300 846 200",FCL)],hoop:[840,170,55],m:[[480,540,130]],ml:"Your defender",to1:["left"]},
  {id:"b5",o1:"left middle right pass1",o2:"pass1 pass2 pass4 hoop",g:"b",plays:[P("left","M790 805 Q600 720 540 600","pass1","M540 600 Q360 540 200 470",FCR),P("right","M880 805 Q1080 720 1150 600","pass4","M1150 600 Q1360 540 1530 470",FCL)],
   t:[[170,440,100],[1550,440,100]],m:[[1440,450,70]],ml:"Turned away"},
- {id:"t1",o1:"left middle pass2 pass4",o2:"pass1 pass2 pass3 shoot",g:"t",plays:[P("pass2",STAY,"pass2","M836 790 Q790 600 820 420")],t:[[820,330,90]],m:[[690,350,60]],ml:"Stayed low",lp:[[600,450]],to1:["middle"]},
+ {id:"t1",o1:"left middle pass2 pass4",o2:"pass1 pass2 hoop shoot",g:"t",plays:[P("left","M800 805 Q650 720 600 610","pass2","M600 610 Q760 520 815 420",FCR)],t:[[820,330,90]],m:[[690,350,60]],ml:"Stayed low",lp:[[600,450]],to1:["middle"],
+  r1:{pass2:"Your defender could tip it."}},
  {id:"t2",o1:"left right pass1 shoot",o2:"pass2 pass4 hoop shoot",g:"t",plays:[P("right","M900 805 Q1090 620 1000 430","hoop","M1000 430 Q1030 260 1040 150",FCL)],hoop:[1040,110,55],m:[[480,640,140]],ml:"Your defender",to1:["left"]},
  {id:"t3",o1:"left right pass3 pass4",o2:"pass2 pass3 pass4 shoot",g:"t",plays:[P("pass3",STAY,"pass3","M836 790 Q960 620 1060 480")],t:[[1060,420,90]],m:[[990,410,55]],ml:"Sealed",lp:[[900,330]],to1:["right"]},
  {id:"t4",o1:"middle right pass1 pass3",o2:"pass1 pass3 hoop shoot",g:"t",plays:[P("pass1",STAY,"pass1","M836 790 Q430 620 190 360")],t:[[160,300,95]],m:[[460,600,150],[1000,480,170]],ml:"Trap",to1:["left","middle","right"],toMsg:"You drove into the trap.",crowd:1},
@@ -451,6 +452,7 @@ function judge1(c,pick){
     const m=one?(pick==="shoot"?"Open shot. Swish!":`#${numOf(pick)} is open.`):pl.fin==="hoop"?"You beat your man.":pl.fin==="shoot"?"Now you have room to shoot.":c.plays.length>1?"Now you're closer.":`Now you're closer to #${numOf(pl.fin)}.`;
     return{kind:"ok",msg:m};
   }
+  if(c.r1&&c.r1[pick])return{kind:"risky",msg:c.r1[pick]};
   if(pick.startsWith("pass"))return{kind:"to",msg:c.g==="b"?"Long passes get stolen.":`#${numOf(pick)} was covered.`};
   if(pick==="shoot"){
     if(c.g!=="i")return{kind:"risky",msg:"Too far. Get closer first."};
