@@ -50,7 +50,7 @@
 <link rel="apple-touch-startup-image" media="(device-width: 440px) and (device-height: 956px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="icons/launch/launch-1320x2868.jpg">
 <link rel="apple-touch-startup-image" media="(device-width: 440px) and (device-height: 956px) and (-webkit-device-pixel-ratio: 3) and (orientation: landscape)" href="icons/launch/launch-2868x1320.jpg">
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="build" content="20261210184120">
+<meta name="build" content="20261210184330">
 <meta name="theme-color" content="#0d1b3d">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -544,7 +544,7 @@ window.__cvTest=i=>{order=[i];pos=0;score=0;results=[];$("home").classList.add("
 // home screen: dimmed card with the text title
 {
   const bg=$("homebg");
-  $("home").classList.add("nosplash");bg.src="images/card01.webp";
+  $("home").classList.add("nosplash");bg.src=CARDS[Math.floor(Math.random()*CARDS.length)].img;
   let starting=false;
   $("play").addEventListener("click",async()=>{
     if(starting)return;starting=true;order=deal();pos=0;score=0;results=[];tally={ok:0,risky:0,to:0};sfx("ok");
