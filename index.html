@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Court Vision Prototype</title>
+<title>HoopStrategy</title>
 <meta name="claude:search" content="A two-step flashcard basketball game prototype for young players. Each card shows a point guard's view from behind half court: first the player picks a dribble move, then a pass to a numbered teammate or a drive to the hoop. Animated arrows and rings draw the play on the card after each answer, with coaching tips and a score at the end.">
 <link rel="icon" href="favicon.ico" sizes="any">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
@@ -50,11 +50,11 @@
 <link rel="apple-touch-startup-image" media="(device-width: 440px) and (device-height: 956px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="icons/launch/launch-1320x2868.jpg">
 <link rel="apple-touch-startup-image" media="(device-width: 440px) and (device-height: 956px) and (-webkit-device-pixel-ratio: 3) and (orientation: landscape)" href="icons/launch/launch-2868x1320.jpg">
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="build" content="20261210210141">
+<meta name="build" content="20261210210344">
 <meta name="theme-color" content="#000000">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Court Vision">
+<meta name="apple-mobile-web-app-title" content="HoopStrategy">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -122,10 +122,12 @@ body[data-k=ok]{background:#5cc12b}body[data-k=to]{background:#c8140c}body[data-
 .homebg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .home::after{content:"";position:absolute;inset:auto 0 0 0;height:38%;background:linear-gradient(transparent,rgba(8,16,40,.75));pointer-events:none}
 .home.nosplash .homebg{filter:brightness(.5) saturate(.9)}
-.homefall{display:none;position:absolute;top:14%;left:0;right:0;text-align:center;z-index:1}
+.homefall{display:none;position:absolute;top:50%;transform:translateY(-50%);left:0;right:0;text-align:center;z-index:1}
 .home.nosplash .homefall{display:block}
-.homefall h1{margin:0;font-size:clamp(64px,11vw,150px);line-height:.95;color:#fff;transform:rotate(-3deg);
-  text-shadow:-4px -4px 0 #111,4px -4px 0 #111,-4px 4px 0 #111,4px 4px 0 #111,10px 10px 0 var(--red)}
+.homefall h1{margin:0;font-size:clamp(64px,11vw,150px);line-height:.95;color:#fff;transform:rotate(-3deg);letter-spacing:.02em;
+  -webkit-text-stroke:3px #111;paint-order:stroke fill;
+  /* stacked extrusion for a 3D block look, then a soft drop shadow */
+  text-shadow:1px 1px 0 #a3121b,2px 2px 0 #a3121b,3px 3px 0 #a3121b,4px 4px 0 #a3121b,5px 5px 0 #a3121b,6px 6px 0 #a3121b,7px 7px 0 #a3121b,8px 8px 0 #a3121b,9px 9px 0 #a3121b,10px 10px 0 #a3121b,11px 11px 0 #a3121b,12px 12px 0 #5c0a0f,14px 16px 18px rgba(0,0,0,.6)}
 .homefall p{margin:18px 0 0;font-size:clamp(22px,2.6vw,34px);color:var(--gold);text-shadow:2px 2px 0 #111}
 .homebot{position:relative;z-index:2;padding:0 16px max(7vh,28px);text-align:center}
 .play{font-family:Bangers,sans-serif;font-size:clamp(44px,5.5vw,72px);letter-spacing:.06em;line-height:1;padding:14px clamp(56px,8vw,110px);
@@ -138,10 +140,9 @@ body[data-k=ok]{background:#5cc12b}body[data-k=to]{background:#c8140c}body[data-
 <div class="sbar" aria-hidden="true"></div>
 <section class="home" id="home">
   <img class="homebg" id="homebg" alt="">
-  <div class="homefall"><h1>Court Vision</h1><p>Read the floor. Make the play.</p></div>
+  <div class="homefall"><h1>HoopStrategy</h1><p>Read the floor. Make the play.</p></div>
   <div class="homebot">
     <button class="play" id="play">Play</button>
-    <p class="homenote">5 cards. Pick your move, then make the play.</p>
   </div>
 </section>
 <main class="stage" id="stage">

@@ -1,6 +1,6 @@
 {
-  "name": "Court Vision",
-  "short_name": "Court Vision",
+  "name": "HoopStrategy",
+  "short_name": "HoopStrategy",
   "description": "Basketball decision-making flashcard game for kids.",
   "start_url": "./",
   "scope": "./",

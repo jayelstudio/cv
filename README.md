@@ -1,4 +1,4 @@
-# Court Vision
+# HoopStrategy
 
 A two-step basketball flashcard game prototype for kids 7 to 10 on iPad. Each card shows the point guard's view of the court. Step 1 picks the move, step 2 picks the finish. Animated overlays show the right play, and wrong picks lead to "Risky" or "Turnover" outcomes.
 
