@@ -50,7 +50,7 @@
 <link rel="apple-touch-startup-image" media="(device-width: 440px) and (device-height: 956px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="icons/launch/launch-1320x2868.jpg">
 <link rel="apple-touch-startup-image" media="(device-width: 440px) and (device-height: 956px) and (-webkit-device-pixel-ratio: 3) and (orientation: landscape)" href="icons/launch/launch-2868x1320.jpg">
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="build" content="20261210182103">
+<meta name="build" content="20261210182941">
 <meta name="theme-color" content="#0d1b3d">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -226,23 +226,23 @@ const P=(move,drive,fin,pass,pre)=>({move,drive,fin,pass,pre});
 const STAY=null;
 // g: group (b = behind half court, t = three point line, i = inside). to1: step 1 picks that are turnovers. crowd: a layup is a turnover.
 const CARDS=[
- {id:"b1",g:"b",plays:[P("right","M880 805 Q1060 720 1140 600","pass3","M1140 600 Q1220 500 1250 440",FCL)],t:[[1250,375,95]],m:[[1030,360,70]],ml:"Watching the ball",
+ {id:"b1",o1:"left middle right pass3",o2:"pass1 pass3 hoop shoot",g:"b",plays:[P("right","M880 805 Q1060 720 1140 600","pass3","M1140 600 Q1220 500 1250 440",FCL)],t:[[1250,375,95]],m:[[1030,360,70]],ml:"Watching the ball",
   img2:"images/b1b.webp",s2:{m:[[994,400,75,"Watching the ball"],[165,735,130,"Beaten"]],t:[1310,430,120],pass:"M1010 760 Q1190 640 1290 500"}},
- {id:"b2",g:"b",plays:[P("right","M880 805 Q1070 720 1120 600","pass4","M1120 600 Q1360 520 1530 440",FCL)],t:[[1550,380,95]],m:[[1250,400,160]],ml:"Double team",lp:[[1010,560]]},
- {id:"b3",g:"b",plays:[P("left","M790 805 Q600 720 560 600","pass1","M560 600 Q360 520 200 460",FCR)],t:[[170,420,100]],m:[[510,420,150]],ml:"Double team",lp:[[330,580]]},
- {id:"b4",g:"b",plays:[P("right","M930 805 Q1160 620 990 440","hoop","M990 440 Q900 300 846 200",FCL)],hoop:[840,170,55],m:[[480,540,130]],ml:"Your defender",to1:["left"]},
- {id:"b5",g:"b",plays:[P("left","M790 805 Q600 720 540 600","pass1","M540 600 Q360 540 200 470",FCR),P("right","M880 805 Q1080 720 1150 600","pass4","M1150 600 Q1360 540 1530 470",FCL)],
+ {id:"b2",o1:"left middle right pass4",o2:"pass3 pass4 hoop shoot",g:"b",plays:[P("right","M880 805 Q1070 720 1120 600","pass4","M1120 600 Q1360 520 1530 440",FCL)],t:[[1550,380,95]],m:[[1250,400,160]],ml:"Double team",lp:[[1010,560]]},
+ {id:"b3",o1:"left middle right pass1",o2:"pass1 pass2 hoop shoot",g:"b",plays:[P("left","M790 805 Q600 720 560 600","pass1","M560 600 Q360 520 200 460",FCR)],t:[[170,420,100]],m:[[510,420,150]],ml:"Double team",lp:[[330,580]]},
+ {id:"b4",o1:"left middle right pass3",o2:"pass2 pass3 hoop shoot",g:"b",plays:[P("right","M930 805 Q1160 620 990 440","hoop","M990 440 Q900 300 846 200",FCL)],hoop:[840,170,55],m:[[480,540,130]],ml:"Your defender",to1:["left"]},
+ {id:"b5",o1:"left middle right pass1",o2:"pass1 pass2 pass4 hoop",g:"b",plays:[P("left","M790 805 Q600 720 540 600","pass1","M540 600 Q360 540 200 470",FCR),P("right","M880 805 Q1080 720 1150 600","pass4","M1150 600 Q1360 540 1530 470",FCL)],
   t:[[170,440,100],[1550,440,100]],m:[[1440,450,70]],ml:"Turned away"},
- {id:"t1",g:"t",plays:[P("here",STAY,"pass2","M836 790 Q790 600 820 420")],t:[[820,330,90]],m:[[690,350,60]],ml:"Stayed low",lp:[[600,450]],to1:["middle"]},
- {id:"t2",g:"t",plays:[P("right","M900 805 Q1090 620 1000 430","hoop","M1000 430 Q1030 260 1040 150",FCL)],hoop:[1040,110,55],m:[[480,640,140]],ml:"Your defender",to1:["left"]},
- {id:"t3",g:"t",plays:[P("here",STAY,"pass3","M836 790 Q960 620 1060 480")],t:[[1060,420,90]],m:[[990,410,55]],ml:"Sealed",lp:[[900,330]],to1:["right"]},
- {id:"t4",g:"t",plays:[P("here",STAY,"pass1","M836 790 Q430 620 190 360")],t:[[160,300,95]],m:[[460,600,150],[1000,480,170]],ml:"Trap",to1:["left","middle","right"],toMsg:"You drove into the trap.",crowd:1},
- {id:"t5",g:"t",plays:[P("middle","M850 800 Q920 680 1060 560","shoot","M1060 560 Q860 260 712 130"),P("right","M850 800 Q920 680 1060 560","shoot","M1060 560 Q860 260 712 130")],hoop:[700,95,50],m:[[900,420,80]],ml:"Sagging off"},
- {id:"i1",g:"i",plays:[P("middle","M836 800 Q842 600 840 390","hoop","M840 390 Q842 270 840 200")],hoop:[840,160,55],m:[[1600,640,130]],ml:"Beaten",lp:[[1500,470]]},
- {id:"i2",g:"i",plays:[P("here",STAY,"pass2","M836 790 Q640 560 595 370")],t:[[580,300,90]],m:[[460,600,150]],ml:"Stepped up",lp:[[460,420]],to1:["left","middle"],toMsg:"He stepped up to stop you."},
- {id:"i3",g:"i",plays:[P("middle","M836 800 Q820 600 830 390","hoop","M830 390 Q830 260 822 190")],hoop:[822,150,55],m:[[1220,480,150]],ml:"Jumped too early",to1:["left"],toMsg:"Two defenders were there."},
- {id:"i4",g:"i",plays:[P("here",STAY,"shoot","M836 760 Q600 300 470 175")],hoop:[460,140,55],m:[[300,520,110]],ml:"Sagging off",to1:["left","middle","right"],toMsg:"The paint is crowded.",crowd:1},
- {id:"i5",g:"i",plays:[P("here",STAY,"pass4","M836 790 Q1250 700 1560 470")],t:[[1580,400,95]],m:[[1120,500,220]],ml:"Collapsed",lp:[[1120,250]],to1:["left","middle","right"],toMsg:"Two defenders walled you off.",crowd:1}
+ {id:"t1",o1:"left middle pass2 pass4",o2:"pass1 pass2 pass3 shoot",g:"t",plays:[P("pass2",STAY,"pass2","M836 790 Q790 600 820 420")],t:[[820,330,90]],m:[[690,350,60]],ml:"Stayed low",lp:[[600,450]],to1:["middle"]},
+ {id:"t2",o1:"left right pass1 shoot",o2:"pass2 pass4 hoop shoot",g:"t",plays:[P("right","M900 805 Q1090 620 1000 430","hoop","M1000 430 Q1030 260 1040 150",FCL)],hoop:[1040,110,55],m:[[480,640,140]],ml:"Your defender",to1:["left"]},
+ {id:"t3",o1:"left right pass3 pass4",o2:"pass2 pass3 pass4 shoot",g:"t",plays:[P("pass3",STAY,"pass3","M836 790 Q960 620 1060 480")],t:[[1060,420,90]],m:[[990,410,55]],ml:"Sealed",lp:[[900,330]],to1:["right"]},
+ {id:"t4",o1:"middle right pass1 pass3",o2:"pass1 pass3 hoop shoot",g:"t",plays:[P("pass1",STAY,"pass1","M836 790 Q430 620 190 360")],t:[[160,300,95]],m:[[460,600,150],[1000,480,170]],ml:"Trap",to1:["left","middle","right"],toMsg:"You drove into the trap.",crowd:1},
+ {id:"t5",o1:"left middle right shoot",o2:"pass2 pass4 hoop shoot",g:"t",plays:[P("middle","M850 800 Q920 680 1060 560","shoot","M1060 560 Q860 260 712 130"),P("right","M850 800 Q920 680 1060 560","shoot","M1060 560 Q860 260 712 130")],hoop:[700,95,50],m:[[900,420,80]],ml:"Sagging off"},
+ {id:"i1",o1:"middle right pass2 shoot",o2:"pass2 pass3 hoop shoot",g:"i",plays:[P("middle","M836 800 Q842 600 840 390","hoop","M840 390 Q842 270 840 200")],hoop:[840,160,55],m:[[1600,640,130]],ml:"Beaten",lp:[[1500,470]]},
+ {id:"i2",o1:"left pass2 pass3 shoot",o2:"pass2 pass3 hoop shoot",g:"i",plays:[P("pass2",STAY,"pass2","M836 790 Q640 560 595 370")],t:[[580,300,90]],m:[[460,600,150]],ml:"Stepped up",lp:[[460,420]],to1:["left","middle"],toMsg:"He stepped up to stop you."},
+ {id:"i3",o1:"left middle pass4 shoot",o2:"pass2 pass3 hoop shoot",g:"i",plays:[P("middle","M836 800 Q820 600 830 390","hoop","M830 390 Q830 260 822 190")],hoop:[822,150,55],m:[[1220,480,150]],ml:"Jumped too early",to1:["left"],toMsg:"Two defenders were there."},
+ {id:"i4",o1:"middle pass1 pass4 shoot",o2:"pass1 pass4 hoop shoot",g:"i",plays:[P("shoot",STAY,"shoot","M836 760 Q600 300 470 175")],hoop:[460,140,55],m:[[300,520,110]],ml:"Sagging off",to1:["left","middle","right"],toMsg:"The paint is crowded.",crowd:1},
+ {id:"i5",o1:"middle pass2 pass4 shoot",o2:"pass2 pass4 hoop shoot",g:"i",plays:[P("pass4",STAY,"pass4","M836 790 Q1250 700 1560 470")],t:[[1580,400,95]],m:[[1120,500,220]],ml:"Collapsed",lp:[[1120,250]],to1:["left","middle","right"],toMsg:"Two defenders walled you off.",crowd:1}
 ].map(c=>({...c,img:`images/${c.id}.webp`}));
 const tgtOf=(c,pl)=>pl.fin==="hoop"||pl.fin==="shoot"?(c.hoop||HOOP):c.t[c.plays.indexOf(pl)]||c.t[0];
 const isShot=f=>f==="hoop"||f==="shoot";
@@ -261,7 +261,8 @@ const ICON={
  here:'<svg viewBox="0 0 30 30"><circle cx="8" cy="22" r="5" fill="none" stroke="currentColor" stroke-width="3"/><path d="M13 18 L26 6 M26 6 h-7 M26 6 v7" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/></svg>',
  hoop:'<svg viewBox="0 0 30 30"><rect x="6" y="3" width="18" height="10" rx="1.5" fill="none" stroke="currentColor" stroke-width="2.5"/><path d="M8 14 H22 M9.5 14 l2 11 M20.5 14 l-2 11 M12 25 h6 M15 14 v11" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg>'
 };
-const STEP1=[["left","Drive left"],["middle","Drive middle"],["right","Drive right"],["here","Stay here"]];
+const STEP1=[["left","Drive left"],["middle","Drive middle"],["right","Drive right"],["pass1"],["pass2"],["pass3"],["pass4"],["hoop","Layup"],["shoot","Shoot"]];
+const pick4=(list,keys)=>list.filter(o=>keys.split(" ").includes(o[0]));
 const STEP2=[["pass1"],["pass2"],["pass3"],["pass4"],["hoop","Layup"],["shoot","Shoot"]];
 
 const $=id=>document.getElementById(id);
@@ -278,7 +279,7 @@ const endOf=d=>{const n=nums(d);return[n[n.length-2],n[n.length-1]]};
 const _pp=document.createElementNS("http://www.w3.org/2000/svg","path");
 function pointAt(d,t,back=0){_pp.setAttribute("d",d);$("ov").appendChild(_pp);const L=_pp.getTotalLength(),q=_pp.getPointAtLength(Math.max(0,L*t-back));_pp.remove();return[q.x,q.y]}
 const fin=f=>f==="hoop"?"take it in for a layup":f==="shoot"?"shoot":"pass to #"+f.slice(4);
-const moveName=m=>({left:"drive left",right:"drive right",middle:"drive middle",here:"stay here"})[m];
+const moveName=m=>({left:"drive left",right:"drive right",middle:"drive middle"})[m]||fin(m);
 
 function el(tag,attrs,parent){const e=document.createElementNS(NS,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);parent.appendChild(e);return e}
 function label(x,y,text,fill,color,size=29){
@@ -327,13 +328,13 @@ async function animMove(c,pl){
   for(const [x,y,r] of c.m)el("circle",{cx:x,cy:y,r,fill:"rgba(255,90,95,.14)",stroke:"#ff5a5f","stroke-width":8,"stroke-dasharray":"18 12",class:"pop march"},svg);
   c.m.forEach(([x,y,r],i)=>{const q=c.lp&&c.lp[i]||[x,y+r+34];label(q[0],q[1],c.ml,"#ff5a5f","#fff")});
   await wait(450);
-  if(!pl.drive){pgTok=null;label(836,700,"Stay here","#3ee0ff","#111",30);return}
+  if(!pl.drive){pgTok=null;return}
   if(pl.pre){await stroke(pl.pre.d,"#fff",11,420,null,"aw");const e=endOf(pl.pre.d);label(e[0]+(e[0]<836?-60:60),e[1]-60,pl.pre.t,"#fff","#111",38);await wait(300)}
   el("path",{d:pl.drive,fill:"none",stroke:"rgba(62,224,255,.3)","stroke-width":90,"stroke-linecap":"round",class:"fade glow"},svg);
-  pgTok=token("pg");
-  await stroke(pl.drive,"#3ee0ff",16,1100,pgTok,"ac",75);
+  const tk=token("pg");pgTok=tk;
+  await stroke(pl.drive,"#3ee0ff",16,1100,tk,"ac",75);
   const mid=pointAt(pl.drive,.45);label(mid[0]+(mid[0]<836?-70:70),mid[1]+10,"Dribble","#3ee0ff","#111",30);
-  svg.appendChild(pgTok);
+  if(pgTok===tk)svg.appendChild(tk);
 }
 // cards with a second image: crossfade to the step 2 view, then draw the play on it
 async function toImg2(c){
@@ -416,7 +417,7 @@ function feedback(kind,msg,note,btn,title){
 }
 const numOf=f=>f.slice(4);
 const lastBtn=()=>pos===order.length-1?"See my score":"Next card";
-const playText=pl=>(pl.pre?pl.pre.t+", ":"")+moveName(pl.move)+", then "+fin(pl.fin)+".";
+const playText=pl=>pl.drive?(pl.pre?pl.pre.t+", ":"")+moveName(pl.move)+", then "+fin(pl.fin)+".":fin(pl.fin)+".";
 
 // camera: after a correct first move, push in so the point guard's new spot sits low and centered
 let ok1=false;
@@ -434,19 +435,23 @@ function show(){
   $("tag").textContent=`Card ${pos+1} of ${order.length}`;
   resetOverlay();$("fb").className="fb";$("end").className="end";
   for(const id of["cardwrap","panel","q","opts"])$(id).style.display="";
-  $("q").innerHTML='<span class="stp">Step 1:</span> '+({b:"You are behind half court.",t:"You are at the three point line.",i:"You are inside the three point line."})[c.g]+' What is your first move?';$("q").style.display="";$("panel").dataset.k="";qIn();
-  buttons(STEP1);stepTabs();dots();
+  $("q").innerHTML='<span class="stp">Step 1:</span> '+({b:"You are behind half court.",t:"You are at the three point line.",i:"You are inside the three point line."})[c.g]+' What is your play?';$("q").style.display="";$("panel").dataset.k="";qIn();
+  buttons(pick4(STEP1,c.o1));stepTabs();dots();
 }
 // step 1 result: ok, risky (keep playing), or turnover (card ends, step 2 skipped)
 function judge1(c,pick){
-  const pl=c.plays[0];
+  const pl=c.plays[0],one=!pl.drive;
   if(c.plays.some(p=>p.move===pick)){
-    const m=pick==="here"?"Good. The play is right here.":pl.fin==="hoop"?"You beat your man.":pl.fin==="shoot"?"Now you have room to shoot.":c.plays.length>1?"Now you're closer.":`Now you're closer to #${numOf(pl.fin)}.`;
+    const m=one?(pick==="shoot"?"Open shot. Swish!":`#${numOf(pick)} is open.`):pl.fin==="hoop"?"You beat your man.":pl.fin==="shoot"?"Now you have room to shoot.":c.plays.length>1?"Now you're closer.":`Now you're closer to #${numOf(pl.fin)}.`;
     return{kind:"ok",msg:m};
   }
+  if(pick.startsWith("pass"))return{kind:"to",msg:c.g==="b"?"Long passes get stolen.":`#${numOf(pick)} was covered.`};
+  if(pick==="shoot"){
+    if(c.g!=="i")return{kind:"risky",msg:"Too far. Get closer first."};
+    return{kind:"risky",msg:pl.fin.startsWith("pass")?`#${numOf(pl.fin)} was open.`:"The lane was open. Get a layup."};
+  }
   if((c.to1||[]).includes(pick))return{kind:"to",msg:c.toMsg||"Your defender was there."};
-  if(pick==="here")return{kind:"risky",msg:c.g==="b"?"Get closer first.":"Attack the open space."};
-  if(pl.move==="here")return{kind:"risky",msg:"Stay put. The play is right here."};
+  if(one)return{kind:"risky",msg:pl.fin==="shoot"?"You had an open shot.":`#${numOf(pl.fin)} was open. Pass it.`};
   if(pick==="middle")return{kind:"risky",msg:c.plays.length>1?"Pick a side.":"The open side is the other way."};
   return{kind:"risky",msg:pl.fin.startsWith("pass")?`#${numOf(pl.fin)} is on the other side.`:"The open side is the other way."};
 }
@@ -468,7 +473,12 @@ async function answer1(pick){
   const c=CARDS[order[pos]],j=judge1(c,pick);ok1=j.kind==="ok";
   play=c.plays.find(p=>p.move===pick)||c.plays[0];
   mark(c.plays.map(p=>p.move),pick);$("next").disabled=true;
-  if(j.kind==="to"){
+  if(!c.plays[0].drive){
+    const p2=j.kind==="ok"?2:0;score+=p2;done=true;results.push(p2);stepTabs();dots();
+    feedback(j.kind,j.msg,j.kind==="ok"?"":"Watch the right play.",lastBtn());
+    if(j.kind==="to")await stamp();
+    await animMove(c,play);await wait(200);await animFinish(c,play);
+  }else if(j.kind==="to"){
     done=true;results.push(0);stepTabs();dots();
     feedback("to",j.msg,"Watch the right play.",lastBtn());
     await stamp();await animMove(c,play);await wait(250);await animFinish(c,play);
@@ -493,8 +503,8 @@ function toStep2(){
   const cc=CARDS[order[pos]];
   if(cc.img2)toImg2(cc);else if(ok1&&play){if(play.drive)zoomTo(...endOf(play.drive));else{const t=tgtOf(cc,play);zoomTo((836+t[0])/2,(800+t[1])/2,1.3)}}
   step=2;locked=false;stepTabs();$("fb").className="fb";$("opts").style.display="";
-  $("q").innerHTML='<span class="stp">Step 2:</span> '+(play&&play.drive?"You are closer now.":"You stayed in your spot.")+' What is the play?';$("q").style.display="";$("panel").dataset.k="";qIn();
-  buttons(STEP2);
+  $("q").innerHTML='<span class="stp">Step 2:</span> You are closer now. What is the play?';$("q").style.display="";$("panel").dataset.k="";qIn();
+  buttons(STEP2.filter(o=>CARDS[order[pos]].o2.split(" ").includes(o[0])));
 }
 function finish(){
   for(const id of["cardwrap","panel"])$(id).style.display="none";$("fb").className="fb";
