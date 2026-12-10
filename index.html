@@ -50,7 +50,7 @@
 <link rel="apple-touch-startup-image" media="(device-width: 440px) and (device-height: 956px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="icons/launch/launch-1320x2868.jpg">
 <link rel="apple-touch-startup-image" media="(device-width: 440px) and (device-height: 956px) and (-webkit-device-pixel-ratio: 3) and (orientation: landscape)" href="icons/launch/launch-2868x1320.jpg">
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="build" content="20261210202407">
+<meta name="build" content="20261210205920">
 <meta name="theme-color" content="#000000">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -93,8 +93,13 @@ button:focus-visible{outline:4px solid var(--gold);outline-offset:3px}
 /* the panel keeps one fixed height for questions and feedback, overlapping the card as much as the screen needs */
 .panel{position:fixed;z-index:3;left:0;right:0;bottom:0;margin:0 auto;width:calc(100% - clamp(24px,6vw,72px));height:calc(var(--ph) + env(safe-area-inset-bottom,0px));padding-bottom:calc(10px + env(safe-area-inset-bottom,0px)) !important;
   background:#000;border-radius:24px 24px 0 0;box-shadow:inset 0 0 0 5px #000;
-  padding:10px clamp(14px,2.5vw,28px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;transition:box-shadow .25s}
-.panel[data-k=ok]{box-shadow:inset 0 0 0 5px #5cc12b}.panel[data-k=to]{box-shadow:inset 0 0 0 5px #c8140c}.panel[data-k=risky]{box-shadow:inset 0 0 0 5px var(--gold)}
+  padding:10px clamp(14px,2.5vw,28px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;transition:box-shadow .25s,background-color .3s}
+/* result colors fill the bar and the page behind the card; dark text on green and yellow, white on red */
+body{transition:background-color .3s}
+body[data-k=ok]{background:#5cc12b}body[data-k=to]{background:#c8140c}body[data-k=risky]{background:var(--gold)}
+.panel[data-k=ok]{background:#5cc12b;box-shadow:none}.panel[data-k=to]{background:#c8140c;box-shadow:none}.panel[data-k=risky]{background:var(--gold);box-shadow:none}
+.panel[data-k=ok] .fbl,.panel[data-k=risky] .fbl,.panel[data-k=ok] .call,.panel[data-k=risky] .call{color:#111}
+.panel[data-k=to] .call{color:#fff}
 .fade{opacity:0;animation:fade .35s forwards}
 .pop{transform-box:fill-box;transform-origin:center;animation:pop .5s cubic-bezier(.3,1.6,.5,1) both}
 .march{animation:march 1s linear infinite}
@@ -413,7 +418,7 @@ function sfx(kind){
 const TITLE={ok:"Nice!",risky:"Risky!",to:"Turnover!"};
 function feedback(kind,msg,note,btn,title){
   if(mode==="game"&&tally[kind]!==undefined)tally[kind]++;
-  $("opts").style.display="none";$("q").style.display="none";$("panel").dataset.k=kind;
+  $("opts").style.display="none";$("q").style.display="none";$("panel").dataset.k=kind;document.body.dataset.k=kind;
   if(mode!=="review")sfx(kind);
   $("fb").className="fb show "+kind;$("fbT").textContent=title||TITLE[kind];$("fbM").textContent=msg;$("fbW").textContent=note||"";$("next").textContent=btn;
 }
@@ -437,7 +442,7 @@ function show(){
   $("tag").textContent=`Card ${pos+1} of ${order.length}`;
   resetOverlay();$("fb").className="fb";$("end").className="end";
   for(const id of["cardwrap","panel","q","opts"])$(id).style.display="";
-  $("q").innerHTML='<span class="stp">Step 1:</span> '+({b:"You are behind half court.",t:"You are at the three point line.",i:"You are inside the three point line."})[c.g]+' What is your play?';$("q").style.display="";$("panel").dataset.k="";qIn();
+  $("q").innerHTML='<span class="stp">Step 1:</span> '+({b:"You are behind half court.",t:"You are at the three point line.",i:"You are inside the three point line."})[c.g]+' What is your play?';$("q").style.display="";$("panel").dataset.k="";document.body.dataset.k="";qIn();
   buttons(pick4(STEP1,c.o1));stepTabs();dots();
 }
 // step 1 result: ok, risky (keep playing), or turnover (card ends, step 2 skipped)
@@ -537,10 +542,11 @@ function toStep2(){
   const cc=CARDS[order[pos]];
   if(cc.img2)toImg2(cc);else if(ok1&&play){if(play.drive)zoomTo(...endOf(play.drive));else{const t=tgtOf(cc,play);zoomTo((836+t[0])/2,(800+t[1])/2,1.3)}}
   step=2;locked=false;stepTabs();$("fb").className="fb";$("opts").style.display="";
-  $("q").innerHTML='<span class="stp">Step 2:</span> You are closer now. What is the play?';$("q").style.display="";$("panel").dataset.k="";qIn();
+  $("q").innerHTML='<span class="stp">Step 2:</span> You are closer now. What is the play?';$("q").style.display="";$("panel").dataset.k="";document.body.dataset.k="";qIn();
   buttons(STEP2.filter(o=>CARDS[order[pos]].o2.split(" ").includes(o[0])));
 }
 function finish(){
+  document.body.dataset.k="";$("panel").dataset.k="";
   for(const id of["cardwrap","panel"])$(id).style.display="none";$("fb").className="fb";
   const n=order.length*2;
   $("endS").textContent=`${score}/${n}`;
