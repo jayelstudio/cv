@@ -50,7 +50,7 @@
 <link rel="apple-touch-startup-image" media="(device-width: 440px) and (device-height: 956px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="icons/launch/launch-1320x2868.jpg">
 <link rel="apple-touch-startup-image" media="(device-width: 440px) and (device-height: 956px) and (-webkit-device-pixel-ratio: 3) and (orientation: landscape)" href="icons/launch/launch-2868x1320.jpg">
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="build" content="20261211015731">
+<meta name="build" content="20261211020916">
 <meta name="theme-color" content="#000000">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -107,7 +107,7 @@ body[data-k=ok]{background:#5cc12b}body[data-k=to]{background:#c8140c}body[data-
 @keyframes march{to{stroke-dashoffset:-30}}
 @keyframes glow{50%{opacity:.45}}
 @media(max-width:700px){.card .tag{font-size:14.5px;top:25px;left:5px;padding:1px 9px}.stage{--ph:180px}.panel{border-radius:18px 18px 0 0}}
-@media (max-aspect-ratio:1/1){.stage{justify-content:center;padding-bottom:calc(var(--ph) + var(--gap))}}
+@media (max-aspect-ratio:1/1){.stage{justify-content:flex-start;padding-bottom:calc(var(--ph) + var(--gap))}}
 </style>
 <style>
 .home{position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;background:#0d1b3d;overflow:hidden}
@@ -152,13 +152,13 @@ body[data-k=ok]{background:#5cc12b}body[data-k=to]{background:#c8140c}body[data-
         <img id="img" alt="">
         <svg id="ov" viewBox="0 0 1672 941" preserveAspectRatio="xMidYMid slice" aria-hidden="true"></svg>
       </div>
-      <div class="tag" id="tag">Card 1</div>
     </div>
   </div>
 
 <style>
 .q{margin:0;font-size:clamp(16.7px,2.06vw,27.3px);line-height:1.1;text-align:center;text-wrap:balance;color:#fff}
 .q .stp{color:var(--gold)}
+.q .num{display:inline-block;background:#14275a;color:var(--gold);padding:2px 12px;border-radius:9px;margin-inline-end:14px;font-size:.85em;vertical-align:.08em}
 .botm{display:contents}
 .row{display:flex;flex-wrap:wrap;justify-content:center;gap:12px clamp(10px,1.6vw,20px)}
 .opt,.next{min-height:46px;min-width:clamp(130px,14.5vw,180px);padding:6px 26px;border-radius:999px;background:var(--pill);border:0;color:#fff;
@@ -430,6 +430,7 @@ function feedback(kind,msg,note,btn,title){
   $("fb").className="fb show "+kind;$("fbT").textContent=title||TITLE[kind];$("fbM").textContent=msg;$("fbW").textContent=note||"";$("next").textContent=btn;
 }
 const numOf=f=>f.slice(4);
+const numTag=()=>`<span class="num">${pos+1} of ${order.length}</span>`;
 const lastBtn=()=>pos===order.length-1?"See my score":"Next card";
 const playText=pl=>pl.drive?(pl.pre?pl.pre.t+", ":"")+moveName(pl.move)+", then "+fin(pl.fin)+".":fin(pl.fin)+".";
 
@@ -446,10 +447,9 @@ function show(){
   pgTok=null;camReset();ok1=false;$("cam").style.opacity="1";$("img").dataset.v="1";
   const c=CARDS[order[pos]];mode="game";step=1;pts=0;play=null;locked=false;done=false;
   $("img").src=c.img;$("img").alt=`Card ${pos+1}: point guard view of the court with teammates numbered 1 to 4`;
-  $("tag").textContent=`Card ${pos+1} of ${order.length}`;
   resetOverlay();$("fb").className="fb";$("end").className="end";
   for(const id of["cardwrap","panel","q","opts"])$(id).style.display="";
-  $("q").innerHTML='<span class="stp">Step 1:</span> '+({b:"You are behind half court.",t:"You are at the three point line.",i:"You are inside the three point line."})[c.g]+' What is your play?';$("q").style.display="";$("panel").dataset.k="";document.body.dataset.k="";qIn();
+  $("q").innerHTML=numTag()+'<span class="stp">Step 1:</span> What\'s your play?';$("q").style.display="";$("panel").dataset.k="";document.body.dataset.k="";qIn();
   buttons(pick4(STEP1,c.o1));stepTabs();dots();
 }
 // step 1 result: ok, risky (keep playing), or turnover (card ends, step 2 skipped)
@@ -551,7 +551,7 @@ function toStep2(){
   const cc=CARDS[order[pos]];
   if(cc.img2)toImg2(cc);else if(ok1&&play){if(play.drive)zoomTo(...endOf(play.drive));else{const t=tgtOf(cc,play);zoomTo((836+t[0])/2,(800+t[1])/2,1.3)}}
   step=2;locked=false;stepTabs();$("fb").className="fb";$("opts").style.display="";
-  $("q").innerHTML='<span class="stp">Step 2:</span> You are closer now. What is the play?';$("q").style.display="";$("panel").dataset.k="";document.body.dataset.k="";qIn();
+  $("q").innerHTML=numTag()+'<span class="stp">Step 2:</span> You are closer now. What is the play?';$("q").style.display="";$("panel").dataset.k="";document.body.dataset.k="";qIn();
   buttons(STEP2.filter(o=>CARDS[order[pos]].o2.split(" ").includes(o[0])));
 }
 function finish(){
@@ -570,7 +570,7 @@ async function review(i){
   camReset();$("cam").style.opacity="1";$("img").dataset.v="1";
   const c=CARDS[order[i]];mode="review";
   $("end").className="end";for(const id of["cardwrap","panel"])$(id).style.display="";$("q").style.display="none";
-  $("img").src=c.img;$("tag").textContent=`Card ${i+1} replay`;resetOverlay();
+  $("img").src=c.img;resetOverlay();
   play=c.plays[0];
   const t=playText(play);feedback("ok",t.charAt(0).toUpperCase()+t.slice(1),"","Back to score","The right play");
   $("next").disabled=true;
