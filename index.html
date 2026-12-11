@@ -50,7 +50,7 @@
 <link rel="apple-touch-startup-image" media="(device-width: 440px) and (device-height: 956px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="icons/launch/launch-1320x2868.jpg">
 <link rel="apple-touch-startup-image" media="(device-width: 440px) and (device-height: 956px) and (-webkit-device-pixel-ratio: 3) and (orientation: landscape)" href="icons/launch/launch-2868x1320.jpg">
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="build" content="20261211190428">
+<meta name="build" content="20261211191101">
 <meta name="theme-color" content="#000000">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -224,6 +224,8 @@ body[data-k=ok]{background:#5cc12b}body[data-k=to]{background:#c8140c}body[data-
 .end .miss button{background:#000;color:#fff;border:4px solid var(--pill);border-radius:999px;padding:6px 18px;min-height:46px;font-size:20px}
 .end .next.ghost{background:#000;border-color:var(--pill);margin-inline-start:10px}
 .end .proto{margin:16px 0 0}
+.end .trophy{display:block;height:250px;width:auto;margin:0 auto 10px}.end .trophy[hidden]{display:none}
+@media (max-height:700px){.end .trophy{height:min(250px,26vh)}}
 .end .big,.stat b{font-family:"Open Sans",system-ui,sans-serif;font-weight:800;letter-spacing:0}
 .end .next.endhome{background:#14275a;border-color:#fff;display:inline-flex;align-items:center;gap:12px;margin:0}
 .end .endhome svg{width:1em;height:1em;flex:none}
@@ -232,6 +234,7 @@ body[data-k=ok]{background:#5cc12b}body[data-k=to]{background:#c8140c}body[data-
 .proto{margin-top:22px;font-size:13px;color:var(--soft)}
 </style>
   <section class="end" id="end">
+    <img class="trophy" id="trophy" src="images/trophy.webp" alt="Trophy for a perfect score" hidden>
     <p class="big" id="endS"></p>
     <h2 id="endT"></h2>
     <div class="stats" id="stats"></div>
@@ -683,7 +686,7 @@ function finish(){
   document.body.dataset.k="";$("panel").dataset.k="";
   for(const id of["cardwrap","panel"])$(id).style.display="none";$("fb").className="fb";
   const n=order.length*2;
-  $("endS").textContent=`${score}/${n}`;
+  $("endS").textContent=`${score}/${n}`;$("trophy").hidden=score!==n;
   $("stats").innerHTML=[["ok","Nice reads","#5cc12b"],["risky","Risky","#ffd23f"],["to","Turnovers","#ff5a5f"]].map(([k,l,c])=>`<div class="stat" style="--c:${c}"><b>${tally[k]}</b><span>${l}</span></div>`).join("");
   $("endT").textContent=score===n?"Perfect court vision!":score>=n*.7?"Good work!":score>=n*.4?"Good work!":"Keep practicing!";
   $("end").className="end show";mode="end";dots();
