@@ -50,7 +50,7 @@
 <link rel="apple-touch-startup-image" media="(device-width: 440px) and (device-height: 956px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="icons/launch/launch-1320x2868.jpg">
 <link rel="apple-touch-startup-image" media="(device-width: 440px) and (device-height: 956px) and (-webkit-device-pixel-ratio: 3) and (orientation: landscape)" href="icons/launch/launch-2868x1320.jpg">
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="build" content="20261211182649">
+<meta name="build" content="20261211182837">
 <meta name="theme-color" content="#000000">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -88,6 +88,7 @@ button:focus-visible{outline:4px solid var(--gold);outline-offset:3px}
 .card{position:relative;width:100%;height:var(--ch);overflow:hidden;background:#1a2c5e}
 .card img,.card svg{position:absolute;inset:0;width:100%;height:100%;display:block}
 .card img{object-fit:cover}
+.card img.xf{opacity:0;transition:opacity .45s ease;z-index:1;pointer-events:none}.card img.xf.in{opacity:1}
 .cam{position:absolute;inset:0;transform-origin:0 0;transition:transform .9s cubic-bezier(.3,.7,.2,1);will-change:transform}
 .card .tag{position:absolute;left:12px;top:32px;background:#000;color:var(--gold);padding:2px 12px;border-radius:9px;font-family:Bangers;font-size:19px;z-index:2}
 /* the panel keeps one fixed height for questions and feedback, overlapping the card as much as the screen needs */
@@ -450,9 +451,15 @@ const img2Of=(c,pl)=>Array.isArray(c.img2)?c.img2[pIx(c,pl)]:c.img2;
 const s2Of=(c,pl)=>Array.isArray(c.s2)?c.s2[pIx(c,pl)]:c.s2;
 async function toImg2(c){
   if(!c.img2||$("img").dataset.v==="2")return;
-  const cam=$("cam");cam.style.transition="opacity .35s ease";cam.style.opacity="0";await wait(360);
-  camReset();$("img").src=img2Of(c,play);$("img").dataset.v="2";resetOverlay();pgTok=null;
-  cam.style.transition="opacity .35s ease";cam.style.opacity="1";await wait(360);cam.style.transition="";
+  // true cross-fade: the step 2 image fades in on top of step 1, then takes its place
+  const src=img2Of(c,play),pre=new Image();pre.src=src;try{await pre.decode()}catch(e){}
+  const card=$("card"),ov=$("ov"),x=document.createElement("img");x.src=src;x.alt="";x.className="xf";card.appendChild(x);
+  ov.style.transition="opacity .3s ease";ov.style.opacity="0";
+  void x.offsetWidth;x.classList.add("in");
+  await wait(480);
+  camReset();$("img").src=src;$("img").dataset.v="2";try{await $("img").decode()}catch(e){}
+  resetOverlay();pgTok=null;ov.style.transition="none";ov.style.opacity="";void ov.offsetWidth;ov.style.transition="";
+  x.remove();
 }
 async function animFinish2(c){
   const svg=$("ov"),S=s2Of(c,play),shot=isShot(play.fin),s=[836,770],e=[S.t[0],S.t[1]];
