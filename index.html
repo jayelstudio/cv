@@ -50,7 +50,7 @@
 <link rel="apple-touch-startup-image" media="(device-width: 440px) and (device-height: 956px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="icons/launch/launch-1320x2868.jpg">
 <link rel="apple-touch-startup-image" media="(device-width: 440px) and (device-height: 956px) and (-webkit-device-pixel-ratio: 3) and (orientation: landscape)" href="icons/launch/launch-2868x1320.jpg">
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="build" content="20261211172742">
+<meta name="build" content="20261211174557">
 <meta name="theme-color" content="#000000">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -58,7 +58,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Bangers&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Bangers&family=Playpen+Sans:wght@700&display=swap" rel="stylesheet">
 <style>
 /* VOICE: playful youth-coach, loud but tidy, like a scoreboard over a gym floor
    IDEA: a coach's clipboard of game film: freeze the play, then mark it up
@@ -222,6 +222,9 @@ body[data-k=ok]{background:#5cc12b}body[data-k=to]{background:#c8140c}body[data-
 .end .miss button{background:#000;color:#fff;border:4px solid var(--pill);border-radius:999px;padding:6px 18px;min-height:46px;font-size:20px}
 .end .next.ghost{background:#000;border-color:var(--pill);margin-inline-start:10px}
 .end .proto{margin:16px 0 0}
+.end .big,.stat b{font-family:"Playpen Sans",Bangers,sans-serif;font-weight:700;letter-spacing:0}
+.end .next.endhome{background:#14275a;border-color:#fff;display:inline-flex;align-items:center;gap:12px;margin:0}
+.end .endhome svg{width:1em;height:1em;flex:none}
 .miss{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:0 0 22px}
 .miss button{background:var(--panel);border:3px solid var(--bad);border-radius:12px;padding:6px 14px;min-height:44px}
 .proto{margin-top:22px;font-size:13px;color:var(--soft)}
@@ -230,9 +233,7 @@ body[data-k=ok]{background:#5cc12b}body[data-k=to]{background:#c8140c}body[data-
     <p class="big" id="endS"></p>
     <h2 id="endT"></h2>
     <div class="stats" id="stats"></div>
-    <p id="endM"></p>
-    <div class="miss" id="miss"></div>
-    <button class="next" id="again">Play again</button><button class="next ghost" id="homeBtn">Home</button>
+    <button class="next endhome" id="homeBtn"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v10h13V10"/><path d="M10 20v-5.5h4V20"/></svg>Home</button>
     <p class="proto">2 points per card: 1 for the move, 1 for the finish.</p>
   </section>
   <div class="court" id="court" role="dialog" aria-modal="true" aria-label="Court view">
@@ -628,10 +629,7 @@ function finish(){
   const n=order.length*2;
   $("endS").textContent=`${score}/${n}`;
   $("stats").innerHTML=[["ok","Nice reads","#5cc12b"],["risky","Risky","#ffd23f"],["to","Turnovers","#ff5a5f"]].map(([k,l,c])=>`<div class="stat" style="--c:${c}"><b>${tally[k]}</b><span>${l}</span></div>`).join("");
-  $("endT").textContent=score===n?"Perfect court vision!":score>=n*.7?"Great reads, point guard!":score>=n*.4?"Good work!":"Keep practicing!";
-  const missed=results.map((r,i)=>r<2?i:null).filter(i=>i!==null);
-  $("endM").textContent=missed.length?"Tap a card to watch the right play:":"You got every step right.";
-  $("miss").innerHTML=missed.map(i=>`<button data-i="${i}">Card ${i+1}</button>`).join("");
+  $("endT").textContent=score===n?"Perfect court vision!":score>=n*.7?"Good work!":score>=n*.4?"Good work!":"Keep practicing!";
   $("end").className="end show";mode="end";dots();
 }
 async function review(i){
@@ -656,8 +654,6 @@ $("next").addEventListener("click",()=>{
   if(step===1&&!done)return toStep2();
   pos++;pos<order.length?show():finish();
 });
-$("again").addEventListener("click",()=>{order=deal();pos=0;score=0;results=[];tally={ok:0,risky:0,to:0};show();scrollTo({top:0})});
-$("miss").addEventListener("click",e=>{const b=e.target.closest("button");if(b)review(+b.dataset.i)});
 order=deal();show();
 window.__cvTest=i=>{order=[i];pos=0;score=0;results=[];$("home").classList.add("hide");show()};
 
