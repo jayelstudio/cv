@@ -50,7 +50,7 @@
 <link rel="apple-touch-startup-image" media="(device-width: 440px) and (device-height: 956px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="icons/launch/launch-1320x2868.jpg">
 <link rel="apple-touch-startup-image" media="(device-width: 440px) and (device-height: 956px) and (-webkit-device-pixel-ratio: 3) and (orientation: landscape)" href="icons/launch/launch-2868x1320.jpg">
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="build" content="20261211184948">
+<meta name="build" content="20261211185852">
 <meta name="theme-color" content="#000000">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -291,7 +291,7 @@ const CARDS=[
  {id:"i3",o1:"left middle pass4 shoot",o2:"pass2 pass3 hoop shoot",g:"i",plays:[P("middle","M836 800 Q820 600 830 390","hoop","M830 390 Q830 260 822 190",PF)],hoop:[822,150,55],m:[[1220,480,150]],ml:"Jumped too early",to1:["left"],toMsg:"Your teammate is in the way.",
   img2:"images/i3b.webp",s2:{m:[[1570,790,140,"Jumped too early"]],t:[856,145,62],pass:"M836 760 Q850 460 855 190"}},
  {id:"i4",o1:"middle right pass4 shoot",o2:"pass1 pass4 hoop shoot",g:"i",plays:[P("shoot",STAY,"shoot","M836 760 Q600 300 470 175"),P("middle","M836 800 Q830 700 820 600","shoot","M820 600 Q560 260 470 175"),P("right","M880 805 Q980 760 1030 640","shoot","M1030 640 Q680 250 470 175")],hoop:[460,140,55],m:[[300,520,110]],ml:"Sagging off",
-  img2:[null,"images/i4m.webp","images/i4r.webp"],s2:[null,{m:[[200,540,110,"Sagging off"]],t:[445,165,60],pass:"M836 700 Q560 150 460 210",pl:[700,120],tl:[300,250]},{m:[[180,480,100,"Sagging off"]],t:[315,190,55],pass:"M836 700 Q500 150 330 230",pl:[640,110],tl:[170,290]}]},
+  img2:[null,"images/i4m.webp","images/i4m.webp"],s2:[null,{m:[[200,540,110,"Sagging off"]],t:[445,165,60],pass:"M836 700 Q560 150 460 210",pl:[700,120],tl:[300,250]},{m:[[200,540,110,"Sagging off"]],t:[445,165,60],pass:"M836 700 Q560 150 460 210",pl:[700,120],tl:[300,250]}]},
  {id:"i5",o1:"right pass2 pass3 shoot",o2:"pass2 pass3 hoop shoot",g:"i",plays:[P("pass3",STAY,"pass3","M836 770 Q1010 560 1078 335")],t:[[1085,300,95]],hoop:[840,95,50],m:[[690,480,170]],ml:"Help defender",lp:[[690,250]],
   okm:{pass3:"#3 is open. His defender left to stop you."},r1:{right:"#3 was open. Pass it first.",shoot:"#3 was open under the basket."}},
 ].map(c=>({...c,img:`images/${c.id}.webp`}));
@@ -328,8 +328,8 @@ const TD2={
  t3:[null,{p:[190,280],t:[[40,80],[150,240],[305,90],[460,70]],d:[[70,85],[175,235],[290,60],[435,70],[225,302]]}],
  t4:{p:[310,290],t:[[60,150],[160,170],[380,230],[455,90]],d:[[190,170],[430,95],[270,322],[240,305]]},
  i2:{p:[250,195],t:[[55,130],[175,170],[345,120],[440,90]],d:[[90,135],[320,115],[415,90],[215,222]]},
- i4:[null,{p:[160,200],t:[[395,182],[380,255],[360,318],[300,82]],d:[[398,210],[382,282],[365,345],[302,110],[200,70]]},
-       {p:[125,250],t:[[395,182],[380,255],[360,318],[300,82]],d:[[398,210],[382,282],[365,345],[302,110],[200,70]]}],
+ i4:[null,{p:[160,190],t:[[395,182],[380,255],[360,318],[300,82]],d:[[398,210],[382,282],[365,345],[302,110],[200,70]]},
+       {p:[188,222],t:[[395,182],[380,255],[360,318],[300,82]],d:[[398,210],[382,282],[365,345],[302,110],[200,70]]}],
  b5:[{p:[170,300],t:[[85,235],[215,195],[365,160],[450,170]],d:[[245,200],[390,160],[430,182],[205,322]]},
      {p:[330,300],t:[[60,195],[150,170],[255,195],[445,225]],d:[[85,200],[170,172],[285,195],[395,250],[300,328]]}],
 };
@@ -343,7 +343,7 @@ function drawCourt(c){
   for(const [id,col] of [["cg","#ffd23f"],["cc","#3ee0ff"]]){const mk=E("marker",{id,viewBox:"0 0 10 10",refX:5,refY:5,markerWidth:4,markerHeight:4,orient:"auto",markerUnits:"strokeWidth"},defs);E("path",{d:"M0 0 L10 5 L0 10 z",fill:col,stroke:"#111","stroke-width":1},mk)}
   const L={fill:"none",stroke:"#fff","stroke-width":3};
   E("rect",{x:0,y:0,width:500,height:H,fill:"#d9a35b"});
-  E("rect",{x:190,y:0,width:120,height:190,fill:"#2f5fb8",...L});
+  E("rect",{x:190,y:0,width:120,height:190,...L,fill:"#c48a45"});
   E("circle",{cx:250,cy:190,r:60,...L});
   E("path",{d:"M50 0 V52 A200 200 0 0 0 450 52 V0",...L});
   if(deep){E("line",{x1:0,y1:470,x2:500,y2:470,...L});E("circle",{cx:250,cy:470,r:60,...L})}
@@ -351,16 +351,17 @@ function drawCourt(c){
   E("line",{x1:220,y1:38,x2:280,y2:38,stroke:"#000","stroke-width":6});
   E("circle",{cx:250,cy:52,r:10,fill:"none",stroke:"#000","stroke-width":4});
   // court areas, under the players
-  const area=(x,y,t,rot=0,anchor="middle")=>{const tx=E("text",{x,y,"text-anchor":anchor,"font-family":"Bangers, sans-serif","font-size":15,"letter-spacing":1,fill:"#6b4515",stroke:"#fff","stroke-width":3.5,"paint-order":"stroke","stroke-linejoin":"round",opacity:.95,transform:rot?`rotate(${rot} ${x} ${y})`:""});tx.textContent=t};
-  area(250,128,"Paint");area(250,195,"Free throw");
+  // labels that sit on a line keep a white outline so the line doesn't cut through them
+  const area=(x,y,t,line=false)=>{const tx=E("text",{x,y,"text-anchor":"middle","font-family":"Bangers, sans-serif","font-size":15,"letter-spacing":1,fill:"#6b4515",...(line?{stroke:"#fff","stroke-width":3.5,"paint-order":"stroke","stroke-linejoin":"round"}:{})});tx.textContent=t};
+  area(250,128,"Paint");area(250,195,"Free throw",true);
   area(163,207,"Elbow");area(337,207,"Elbow");
   area(170,72,"Block");area(330,72,"Block");
   area(26,30,"Corner");area(474,30,"Corner");
   area(62,222,"Wing");area(438,222,"Wing");
   area(250,276,"Top of the key");
-  area(385,205,"3PT");
-  area(150,5,"Baseline");
-  if(deep)area(430,475,"Half court");
+  area(385,205,"3PT",true);
+  area(150,5,"Baseline",true);
+  if(deep)area(430,475,"Half court",true);
   const P0=td.p,HP=[250,52],lab=(x,y,t,bg,fg,sz=17)=>{const w=t.length*sz*.58+18;x=Math.max(w/2+2,Math.min(498-w/2,x));const g=E("g",{});E("rect",{x:x-w/2,y:y-sz*.75,width:w,height:sz*1.5,rx:sz*.75,fill:bg,stroke:"#111","stroke-width":2.5},g);E("text",{x,y:y+sz*.36,"text-anchor":"middle","font-family":"Bangers, sans-serif","font-size":sz,fill:fg},g).textContent=t};
   const curve=(a,b,bend)=>{const mx=(a[0]+b[0])/2,my=(a[1]+b[1])/2,dx=b[0]-a[0],dy=b[1]-a[1],l=Math.hypot(dx,dy)||1;return`M${a[0]} ${a[1]} Q${mx-dy/l*bend} ${my+dx/l*bend} ${b[0]} ${b[1]}`};
   const shrink=(a,b,k)=>{const dx=b[0]-a[0],dy=b[1]-a[1],l=Math.hypot(dx,dy)||1;return[b[0]-dx/l*k,b[1]-dy/l*k]};
