@@ -50,7 +50,7 @@
 <link rel="apple-touch-startup-image" media="(device-width: 440px) and (device-height: 956px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="icons/launch/launch-1320x2868.jpg">
 <link rel="apple-touch-startup-image" media="(device-width: 440px) and (device-height: 956px) and (-webkit-device-pixel-ratio: 3) and (orientation: landscape)" href="icons/launch/launch-2868x1320.jpg">
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="build" content="20261211182232">
+<meta name="build" content="20261211182342">
 <meta name="theme-color" content="#000000">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -157,7 +157,7 @@ body[data-k=ok]{background:#5cc12b}body[data-k=to]{background:#c8140c}body[data-
 .q{margin:0;font-size:clamp(16.7px,2.06vw,27.3px);line-height:1.1;text-align:center;text-wrap:balance;color:#fff}
 .q .stp{color:var(--gold)}
 .q{position:relative;align-self:stretch;padding-inline:clamp(130px,14vw,170px)}
-.q .vc{position:absolute;right:calc(20px - clamp(24px,6vw,72px) / 2 - clamp(14px,2.5vw,28px));top:50%;transform:translateY(-50%);background:#000;color:#fff;border:3px solid var(--gold);border-radius:999px;padding:4px 16px;min-height:44px;font-size:.8em;letter-spacing:.05em;white-space:nowrap}
+.q .vc{position:absolute;right:calc(20px - clamp(24px,6vw,72px) / 2 - clamp(14px,2.5vw,28px));top:50%;transform:translateY(-50%);background:#000;color:#fff;border:0;border-radius:999px;padding:4px 16px;min-height:44px;font-size:.8em;letter-spacing:.05em;white-space:nowrap}
 .q .vc:active{transform:translateY(-50%) scale(.96)}
 .court{position:fixed;inset:0;z-index:30;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.45)}
 .court.show{display:flex;animation:fade .25s forwards;opacity:0}
@@ -168,7 +168,8 @@ body[data-k=ok]{background:#5cc12b}body[data-k=to]{background:#c8140c}body[data-
 .cleg i{display:inline-block;width:16px;height:16px;border-radius:50%;vertical-align:-2px;margin-inline-end:6px;border:2px solid #fff}
 .cleg b{display:inline-block;width:26px;height:5px;vertical-align:4px;margin-inline-end:6px;font-weight:400}
 .cclose{position:absolute;top:10px;right:12px;background:#000;color:#fff;border:3px solid #fff;border-radius:999px;padding:4px 16px;min-height:44px;font-size:clamp(16px,1.7vw,20px)}
-.q .hm{position:absolute;left:calc(20px - clamp(24px,6vw,72px) / 2 - clamp(14px,2.5vw,28px));top:calc(50% + 24px);width:48px;height:48px;display:grid;place-items:center;background:#000;border:3px solid #fff;border-radius:50%;padding:0}
+.q .hm{position:absolute;left:calc(30px - clamp(24px,6vw,72px) / 2 - clamp(14px,2.5vw,28px));top:calc(50% + 24px);width:48px;height:48px;display:grid;place-items:center;background:#000;border:0;border-radius:50%;padding:0}
+@media (hover:hover){.q .vc:hover,.q .hm:hover{background:#14275a}}
 .q .hm svg{width:24px;height:24px}
 .q .hm:active{transform:scale(.94)}
 .q .num{position:absolute;left:calc(20px - clamp(24px,6vw,72px) / 2 - clamp(14px,2.5vw,28px));top:50%;transform:translateY(-50%);background:#000;color:var(--gold);padding:2px 12px;border-radius:9px;font-size:.85em;white-space:nowrap}
@@ -526,7 +527,7 @@ function feedback(kind,msg,note,btn,title){
   $("fb").className="fb show "+kind;$("fbT").textContent=title||TITLE[kind];$("fbM").textContent=msg;$("fbW").textContent=note||"";$("next").textContent=btn;
 }
 const numOf=f=>f.slice(4);
-const numTag=()=>`<span class="num">${pos+1} of ${order.length}</span><button class="hm" type="button" aria-label="Quit to home"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v10h13V10"/><path d="M10 20v-5.5h4V20"/></svg></button><button class="vc" type="button">View court</button>`;
+const numTag=()=>`<span class="num">${pos+1} of ${order.length}</span><button class="hm" type="button" aria-label="Quit to home"><svg viewBox="0 0 24 24" fill="none" stroke="#9aa3b5" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v10h13V10"/><path d="M10 20v-5.5h4V20"/></svg></button><button class="vc" type="button">View court</button>`;
 const lastBtn=()=>pos===order.length-1?"See my score":"Next card";
 const playText=pl=>pl.drive?(pl.pre?pl.pre.t+", ":"")+moveName(pl.move)+", then "+fin(pl.fin)+".":fin(pl.fin)+".";
 
