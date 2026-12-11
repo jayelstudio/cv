@@ -50,7 +50,7 @@
 <link rel="apple-touch-startup-image" media="(device-width: 440px) and (device-height: 956px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="icons/launch/launch-1320x2868.jpg">
 <link rel="apple-touch-startup-image" media="(device-width: 440px) and (device-height: 956px) and (-webkit-device-pixel-ratio: 3) and (orientation: landscape)" href="icons/launch/launch-2868x1320.jpg">
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="build" content="20261211175512">
+<meta name="build" content="20261211181319">
 <meta name="theme-color" content="#000000">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -258,11 +258,15 @@ const STAY=null;
 const CARDS=[
  {id:"b1",o1:"left middle right pass3",o2:"pass1 pass3 hoop shoot",g:"b",plays:[P("right","M880 805 Q1060 720 1140 600","pass3","M1140 600 Q1220 500 1250 440",FCL)],t:[[1250,375,95]],m:[[1030,360,70]],ml:"Watching the ball",
   img2:"images/b1b.webp",s2:{m:[[994,400,75,"Watching the ball"],[165,735,130,"Beaten"]],t:[1310,430,120],pass:"M1010 760 Q1190 640 1290 500"}},
- {id:"b2",o1:"left middle right pass4",o2:"pass3 pass4 hoop shoot",g:"b",plays:[P("right","M880 805 Q1070 720 1120 600","pass4","M1120 600 Q1390 610 1535 450",FCL)],t:[[1550,380,95]],m:[[1250,400,160]],ml:"Double team",lp:[[1010,560]]},
- {id:"b3",o1:"left middle right pass1",o2:"pass1 pass2 hoop shoot",g:"b",plays:[P("left","M790 805 Q600 720 560 600","pass1","M560 600 Q360 520 200 460",FCR)],t:[[170,420,100]],m:[[510,420,150]],ml:"Double team",lp:[[330,580]]},
- {id:"b4",o1:"left middle right pass3",o2:"pass2 pass3 hoop shoot",g:"b",plays:[P("right","M930 805 Q1160 620 990 440","hoop","M990 440 Q900 300 846 200",FCL),P("middle","M846 805 Q856 640 846 450","hoop","M846 450 Q846 320 846 200")],hoop:[840,170,55],m:[[480,540,130]],ml:"Your defender",to1:["left"]},
+ {id:"b2",o1:"left middle right pass4",o2:"pass3 pass4 hoop shoot",g:"b",plays:[P("right","M880 805 Q1070 720 1120 600","pass4","M1120 600 Q1390 610 1535 450",FCL)],t:[[1550,380,95]],m:[[1250,400,160]],ml:"Double team",lp:[[1010,560]],
+  img2:"images/b2b.webp",s2:{m:[[655,455,200,"Double team"],[165,760,130,"Beaten"]],t:[1470,410,120],pass:"M1000 760 Q1300 700 1450 530"}},
+ {id:"b3",o1:"left middle right pass1",o2:"pass1 pass2 hoop shoot",g:"b",plays:[P("left","M790 805 Q600 720 560 600","pass1","M560 600 Q360 520 200 460",FCR)],t:[[170,420,100]],m:[[510,420,150]],ml:"Double team",lp:[[330,580]],
+  img2:"images/b3b.webp",s2:{m:[[1010,455,205,"Double team"],[1520,760,130,"Beaten"]],t:[205,430,125],pass:"M690 760 Q400 690 240 545"}},
+ {id:"b4",o1:"left middle right pass3",o2:"pass2 pass3 hoop shoot",g:"b",plays:[P("right","M930 805 Q1160 620 990 440","hoop","M990 440 Q900 300 846 200",FCL),P("middle","M846 805 Q856 640 846 450","hoop","M846 450 Q846 320 846 200")],hoop:[840,170,55],m:[[480,540,130]],ml:"Your defender",to1:["left"],
+  img2:"images/b4b.webp",s2:{m:[[140,720,130,"Beaten"]],t:[840,180,60],pass:"M836 770 Q842 470 840 215"}},
  {id:"b5",o1:"left middle right pass1",o2:"pass1 pass2 pass4 hoop",g:"b",plays:[P("left","M790 805 Q600 720 540 600","pass1","M540 600 Q360 540 200 470",FCR),P("right","M880 805 Q1080 720 1150 600","pass4","M1150 600 Q1360 540 1530 470",FCL)],
-  t:[[170,440,100],[1550,440,100]],m:[[1440,450,70]],ml:"Turned away"},
+  t:[[170,440,100],[1550,440,100]],m:[[1440,450,70]],ml:"Turned away",
+  img2:["images/b5b.webp","images/b5c.webp"],s2:[{m:[[1520,720,130,"Beaten"]],t:[215,425,125],pass:"M690 760 Q420 690 250 545"},{m:[[1130,490,125,"Turned away"],[165,760,130,"Beaten"]],t:[1470,410,120],pass:"M1000 760 Q1300 700 1450 530",pl:[1360,760]}]},
  {id:"t1",o1:"left middle pass2 pass4",o2:"pass1 pass2 hoop shoot",g:"t",plays:[P("left","M800 805 Q650 720 600 610","pass2","M600 610 Q760 520 815 420",FCR)],t:[[820,330,90]],m:[[690,350,60]],ml:"Stayed low",lp:[[600,450]],to1:["middle"],
   r1:{pass2:"Your defender could tip it."}},
  {id:"t2",o1:"left right pass1 shoot",o2:"pass2 pass4 hoop shoot",g:"t",plays:[P("right","M900 805 Q1090 620 1000 430","hoop","M1000 430 Q1030 260 1040 150",FCL)],hoop:[1040,110,55],m:[[480,640,140]],ml:"Your defender",to1:["left"]},
@@ -299,9 +303,18 @@ const TD={
  i4:{p:[125,205],t:[[395,182],[380,255],[360,318],[300,82]],d:[[398,210],[382,282],[365,345],[302,110],[200,70]],e:[null,null,null]},
  i5:{p:[250,235],t:[[60,170],[165,140],[305,100],[450,150]],d:[[95,175],[200,140],[410,150],[245,212]],e:[null]},
 };
+// step 2 court layouts for cards with a step 2 image (B5 has one per play)
+const TD2={
+ b1:{p:[330,320],t:[[60,200],[150,190],[390,215],[455,205]],d:[[90,205],[175,192],[300,212],[430,210],[300,345]]},
+ b2:{p:[330,300],t:[[60,200],[140,170],[265,195],[440,230]],d:[[85,210],[165,175],[230,188],[300,192],[300,330]]},
+ b3:{p:[165,300],t:[[90,230],[250,195],[370,150],[450,170]],d:[[215,190],[285,195],[395,155],[430,172],[200,322]]},
+ b4:{p:[250,228],t:[[55,140],[165,175],[335,175],[450,140]],d:[[85,145],[195,178],[358,178],[420,145],[175,255]]},
+ b5:[{p:[170,300],t:[[85,235],[215,195],[365,160],[450,170]],d:[[245,200],[390,160],[430,182],[205,322]]},
+     {p:[330,300],t:[[60,195],[150,170],[255,195],[445,225]],d:[[85,200],[170,172],[285,195],[395,250],[300,328]]}],
+};
 const tgtOf=(c,pl)=>pl.fin==="hoop"||pl.fin==="shoot"?(c.hoop||HOOP):c.t[c.plays.indexOf(pl)]||c.t[0];
 function drawCourt(c){
-  const td=TD[c.id],svg=$("csvg");if(!td)return;
+  const v2=step===2&&$("img").dataset.v==="2"&&TD2[c.id],td=v2?(Array.isArray(v2)?v2[pIx(c,play)]:v2):TD[c.id],svg=$("csvg");if(!td)return;
   const deep=c.g==="b",H=deep?590:Math.max(365,...td.t.map(q=>q[1]+30),...td.d.map(q=>q[1]+26),td.p[1]+60);
   svg.setAttribute("viewBox",`-12 -12 524 ${H+12}`);svg.innerHTML="";
   const E=(tag,a,p=svg)=>el(tag,a,p);
@@ -353,7 +366,7 @@ const NS="http://www.w3.org/2000/svg";
 const RM=matchMedia("(prefers-reduced-motion: reduce)").matches;
 let tally={ok:0,risky:0,to:0};
 let order=[],pos=0,score=0,results=[],step=1,play=null,locked=false,pts=0,mode="game";
-CARDS.forEach(c=>{for(const u of[c.img,c.img2])if(u){const im=new Image();im.src=u}});
+CARDS.forEach(c=>{for(const u of[c.img].concat(c.img2||[]))if(u){const im=new Image();im.src=u}});
 
 const wait=ms=>new Promise(r=>setTimeout(r,RM?0:ms));
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
@@ -420,21 +433,24 @@ async function animMove(c,pl){
   if(pgTok===tk)svg.appendChild(tk);
 }
 // cards with a second image: crossfade to the step 2 view, then draw the play on it
+const pIx=(c,pl)=>Math.max(0,c.plays.indexOf(pl||c.plays[0]));
+const img2Of=(c,pl)=>Array.isArray(c.img2)?c.img2[pIx(c,pl)]:c.img2;
+const s2Of=(c,pl)=>Array.isArray(c.s2)?c.s2[pIx(c,pl)]:c.s2;
 async function toImg2(c){
   if(!c.img2||$("img").dataset.v==="2")return;
   const cam=$("cam");cam.style.transition="opacity .35s ease";cam.style.opacity="0";await wait(360);
-  camReset();$("img").src=c.img2;$("img").dataset.v="2";resetOverlay();pgTok=null;
+  camReset();$("img").src=img2Of(c,play);$("img").dataset.v="2";resetOverlay();pgTok=null;
   cam.style.transition="opacity .35s ease";cam.style.opacity="1";await wait(360);cam.style.transition="";
 }
 async function animFinish2(c){
-  const svg=$("ov"),S=c.s2,s=[836,770],e=[S.t[0],S.t[1]];
+  const svg=$("ov"),S=s2Of(c,play),shot=isShot(play.fin),s=[836,770],e=[S.t[0],S.t[1]];
   for(const [x,y,r,t] of S.m){el("circle",{cx:x,cy:y,r,fill:"rgba(255,90,95,.14)",stroke:"#ff5a5f","stroke-width":8,"stroke-dasharray":"18 12",class:"pop march"},svg);label(x,Math.min(y+r+34,900),t,"#ff5a5f","#fff")}
   el("line",{x1:s[0],y1:s[1],x2:e[0],y2:e[1],stroke:"#fff","stroke-width":5,"stroke-dasharray":"4 16","stroke-linecap":"round",class:"fade march"},svg);
   await wait(450);
   const ball=token("ball");await stroke(S.pass,"#ffd23f",14,650,ball,"ag");ball.remove();
-  {const m=pointAt(S.pass,.45);label(m[0]-70,m[1]-40,"Pass","#ffd23f","#111",28)}
+  {const m=S.pl?[S.pl[0],S.pl[1]+40]:pointAt(S.pass,.45);label(m[0]+(S.pl?0:shot?110:-70),m[1]-40,shot?"Layup":"Pass","#ffd23f","#111",28)}
   el("circle",{cx:e[0],cy:e[1],r:S.t[2],fill:"rgba(255,210,63,.18)",stroke:"#ffd23f","stroke-width":10,class:"pop"},svg);
-  label(e[0],e[1]+S.t[2]+34,"OPEN!","#ffd23f","#111");
+  label(e[0],e[1]+S.t[2]+34,shot?"Score!":"OPEN!","#ffd23f","#111");
 }
 async function animFinish(c,pl){
   if(c.img2){await toImg2(c);return animFinish2(c)}
@@ -571,6 +587,7 @@ function alsoText(c){
   return a.length?" Also good: "+a.join(" or ")+".":"";
 }
 async function ghosts(c){
+  if($("img").dataset.v==="2")return; // step 2 image: the other plays were drawn for the step 1 view
   for(const [k,p] of altPlays(c)){
     await wait(350);
     const svg=$("ov"),g=el("g",{class:"fade"},svg);
