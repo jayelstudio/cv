@@ -50,7 +50,7 @@
 <link rel="apple-touch-startup-image" media="(device-width: 440px) and (device-height: 956px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="icons/launch/launch-1320x2868.jpg">
 <link rel="apple-touch-startup-image" media="(device-width: 440px) and (device-height: 956px) and (-webkit-device-pixel-ratio: 3) and (orientation: landscape)" href="icons/launch/launch-2868x1320.jpg">
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="build" content="20261211182342">
+<meta name="build" content="20261211182649">
 <meta name="theme-color" content="#000000">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -58,7 +58,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Bangers&family=Open+Sans:wght@800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Bangers&family=Open+Sans:wght@700;800&display=swap" rel="stylesheet">
 <style>
 /* VOICE: playful youth-coach, loud but tidy, like a scoreboard over a gym floor
    IDEA: a coach's clipboard of game film: freeze the play, then mark it up
@@ -338,17 +338,17 @@ function drawCourt(c){
   area(26,30,"Corner");area(474,30,"Corner");
   area(62,222,"Wing");area(438,222,"Wing");
   area(250,276,"Top of the key");
-  area(407,205,"3-point line",-45);
-  area(150,18,"Baseline");
-  if(deep)area(440,492,"Half court");
+  area(391,198,"3-point line");
+  area(150,5,"Baseline");
+  if(deep)area(430,475,"Half court");
   const P0=td.p,HP=[250,52],lab=(x,y,t,bg,fg,sz=17)=>{const w=t.length*sz*.58+18;x=Math.max(w/2+2,Math.min(498-w/2,x));const g=E("g",{});E("rect",{x:x-w/2,y:y-sz*.75,width:w,height:sz*1.5,rx:sz*.75,fill:bg,stroke:"#111","stroke-width":2.5},g);E("text",{x,y:y+sz*.36,"text-anchor":"middle","font-family":"Bangers, sans-serif","font-size":sz,fill:fg},g).textContent=t};
   const curve=(a,b,bend)=>{const mx=(a[0]+b[0])/2,my=(a[1]+b[1])/2,dx=b[0]-a[0],dy=b[1]-a[1],l=Math.hypot(dx,dy)||1;return`M${a[0]} ${a[1]} Q${mx-dy/l*bend} ${my+dx/l*bend} ${b[0]} ${b[1]}`};
   const shrink=(a,b,k)=>{const dx=b[0]-a[0],dy=b[1]-a[1],l=Math.hypot(dx,dy)||1;return[b[0]-dx/l*k,b[1]-dy/l*k]};
-  for(const [x,y] of td.d){E("circle",{cx:x,cy:y,r:13,fill:"#e2323c",stroke:"#111","stroke-width":3})}
-  td.t.forEach(([x,y],i)=>{E("circle",{cx:x,cy:y,r:17,fill:"#1c2f6e",stroke:"#fff","stroke-width":3});E("text",{x,y:y+7,"text-anchor":"middle","font-family":"Bangers, sans-serif","font-size":21,fill:"#fff"}).textContent=i+1});
-  E("circle",{cx:P0[0],cy:P0[1],r:19,fill:"#1c2f6e",stroke:"#ffd23f","stroke-width":4});
-  E("circle",{cx:P0[0]+14,cy:P0[1]-13,r:8,fill:"#f08a24",stroke:"#111","stroke-width":2.5});
-  lab(P0[0],P0[1]+38,"You","#ffd23f","#111");
+  for(const [x,y] of td.d){E("circle",{cx:x,cy:y,r:9,fill:"#e2323c",stroke:"#111","stroke-width":2.5})}
+  td.t.forEach(([x,y],i)=>{E("circle",{cx:x,cy:y,r:12,fill:"#1c2f6e",stroke:"#fff","stroke-width":2.5});E("text",{x,y:y+5.2,"text-anchor":"middle","font-family":"Open Sans, sans-serif","font-weight":700,"font-size":14,fill:"#fff"}).textContent=i+1});
+  E("circle",{cx:P0[0],cy:P0[1],r:13,fill:"#1c2f6e",stroke:"#ffd23f","stroke-width":3});
+  E("circle",{cx:P0[0]+10,cy:P0[1]-9,r:5.5,fill:"#f08a24",stroke:"#111","stroke-width":2});
+  lab(P0[0],P0[1]+27,"You","#ffd23f","#111",13);
 }
 let goHome=()=>{};
 function openCourt(){drawCourt(CARDS[order[pos]]);$("court").classList.add("show");$("cclose").focus({preventScroll:true})}
