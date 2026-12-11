@@ -50,7 +50,7 @@
 <link rel="apple-touch-startup-image" media="(device-width: 440px) and (device-height: 956px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="icons/launch/launch-1320x2868.jpg">
 <link rel="apple-touch-startup-image" media="(device-width: 440px) and (device-height: 956px) and (-webkit-device-pixel-ratio: 3) and (orientation: landscape)" href="icons/launch/launch-2868x1320.jpg">
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="build" content="20261211192341">
+<meta name="build" content="20261211192741">
 <meta name="theme-color" content="#000000">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -279,9 +279,9 @@ const CARDS=[
   img2:"images/t2b.webp",s2:{m:[[110,780,140,"Beaten"]],t:[835,130,62],pass:"M836 760 Q842 460 835 175"}},
  {id:"t3",o1:"left right pass3 pass4",o2:"pass2 pass3 hoop shoot",g:"t",plays:[P("pass3",STAY,"pass3","M836 790 Q960 620 1060 480",FPR),P("left","M800 805 Q700 760 660 690","pass3","M660 690 Q880 560 1050 480",FCR)],t:[[1060,420,90],[1060,420,90]],m:[[990,410,55]],ml:"Sealed",lp:[[900,330]],to1:["right"],
   img2:[null,"images/t3b.webp"],s2:[null,{m:[[1010,450,75,"Sealed",[930,320]],[1580,800,130,"Beaten"]],t:[1120,420,100],pass:"M840 760 Q1000 620 1090 510",pl:[860,600]}]},
- {id:"t4",o1:"middle right pass1 pass3",o2:"pass1 pass3 hoop shoot",g:"t",plays:[P("right","M900 812 Q1080 795 1240 690","pass3","M1240 690 Q1330 600 1390 525",FKL)],t:[[1410,450,95]],m:[[460,600,150],[1000,480,170]],ml:"Trap",to1:["middle"],toMsg:"You drove into the trap.",crowd:1,
+ {id:"t4",o1:"middle right pass1 pass3",o2:"pass1 pass3 hoop shoot",g:"t",plays:[P("right","M900 812 Q1080 795 1240 690","pass3","M1240 690 Q1330 600 1390 525",FKL),P("right","M900 812 Q1080 795 1240 690","hoop","M1240 690 Q1180 380 1084 150",FKL)],t:[[1410,450,95],null],hoop:[1084,111,50],m:[[460,600,150],[1000,480,170]],ml:"Trap",to1:["middle"],toMsg:"You drove into the trap.",
   r1:{pass1:{k:"to",m:"Too far. The trap tipped it."},pass3:{k:"to",m:"The trap was in the way."}},r2:{pass1:{k:"to",m:"Too far. It got picked off."}},
-  img2:"images/t4b.webp",s2:{m:[],t:[1300,520,150],pass:"M960 760 Q1150 700 1250 640",pl:[1020,640]}},
+  img2:"images/t4b.webp",s2:[{m:[],t:[1300,520,150],pass:"M960 760 Q1150 700 1250 640",pl:[1020,640]},{m:[],t:[1022,95,55],pass:"M900 740 Q1000 420 1020 140",pl:[1130,420]}]},
  {id:"t5",o1:"left middle right shoot",o2:"pass2 pass4 hoop shoot",g:"t",plays:[P("middle","M846 805 Q838 720 842 625","shoot","M842 625 Q760 300 705 130")],hoop:[700,95,50],m:[[900,420,80]],ml:"Sagging off",
   r1:{right:"Too close to #3. Keep your space.",left:"The middle was open."},
   img2:"images/t5b.webp",s2:{m:[[832,450,95,"Sagging off"]],t:[838,115,60],pass:"M900 690 Q1130 230 845 160",pl:[1110,360]}},
