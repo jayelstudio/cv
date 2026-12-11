@@ -50,7 +50,7 @@
 <link rel="apple-touch-startup-image" media="(device-width: 440px) and (device-height: 956px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="icons/launch/launch-1320x2868.jpg">
 <link rel="apple-touch-startup-image" media="(device-width: 440px) and (device-height: 956px) and (-webkit-device-pixel-ratio: 3) and (orientation: landscape)" href="icons/launch/launch-2868x1320.jpg">
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="build" content="20261211181319">
+<meta name="build" content="20261211182232">
 <meta name="theme-color" content="#000000">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -329,6 +329,17 @@ function drawCourt(c){
   E("rect",{x:0,y:0,width:500,height:H,...L,"stroke-width":4});
   E("line",{x1:220,y1:38,x2:280,y2:38,stroke:"#000","stroke-width":6});
   E("circle",{cx:250,cy:52,r:10,fill:"none",stroke:"#000","stroke-width":4});
+  // court areas, under the players
+  const area=(x,y,t,rot=0,anchor="middle")=>{const tx=E("text",{x,y,"text-anchor":anchor,"font-family":"Bangers, sans-serif","font-size":15,"letter-spacing":1,fill:"#fff",stroke:"#6b4515","stroke-width":3.5,"paint-order":"stroke","stroke-linejoin":"round",opacity:.95,transform:rot?`rotate(${rot} ${x} ${y})`:""});tx.textContent=t};
+  area(250,128,"Paint");area(250,184,"Free throw line");
+  area(163,207,"Elbow");area(337,207,"Elbow");
+  area(170,72,"Block");area(330,72,"Block");
+  area(26,30,"Corner");area(474,30,"Corner");
+  area(62,222,"Wing");area(438,222,"Wing");
+  area(250,276,"Top of the key");
+  area(407,205,"3-point line",-45);
+  area(150,18,"Baseline");
+  if(deep)area(440,492,"Half court");
   const P0=td.p,HP=[250,52],lab=(x,y,t,bg,fg,sz=17)=>{const w=t.length*sz*.58+18;x=Math.max(w/2+2,Math.min(498-w/2,x));const g=E("g",{});E("rect",{x:x-w/2,y:y-sz*.75,width:w,height:sz*1.5,rx:sz*.75,fill:bg,stroke:"#111","stroke-width":2.5},g);E("text",{x,y:y+sz*.36,"text-anchor":"middle","font-family":"Bangers, sans-serif","font-size":sz,fill:fg},g).textContent=t};
   const curve=(a,b,bend)=>{const mx=(a[0]+b[0])/2,my=(a[1]+b[1])/2,dx=b[0]-a[0],dy=b[1]-a[1],l=Math.hypot(dx,dy)||1;return`M${a[0]} ${a[1]} Q${mx-dy/l*bend} ${my+dx/l*bend} ${b[0]} ${b[1]}`};
   const shrink=(a,b,k)=>{const dx=b[0]-a[0],dy=b[1]-a[1],l=Math.hypot(dx,dy)||1;return[b[0]-dx/l*k,b[1]-dy/l*k]};
