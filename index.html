@@ -50,7 +50,7 @@
 <link rel="apple-touch-startup-image" media="(device-width: 440px) and (device-height: 956px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="icons/launch/launch-1320x2868.jpg">
 <link rel="apple-touch-startup-image" media="(device-width: 440px) and (device-height: 956px) and (-webkit-device-pixel-ratio: 3) and (orientation: landscape)" href="icons/launch/launch-2868x1320.jpg">
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="build" content="20261211023152">
+<meta name="build" content="20261211170450">
 <meta name="theme-color" content="#000000">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -110,7 +110,7 @@ body[data-k=ok]{background:#5cc12b}body[data-k=to]{background:#c8140c}body[data-
 @media (max-aspect-ratio:1/1){.stage{justify-content:flex-start;padding-bottom:calc(var(--ph) + var(--gap))}}
 </style>
 <style>
-.home{position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;background:#0d1b3d;overflow:hidden}
+.home{position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;justify-content:center;align-items:center;background:#14275a;overflow:hidden}
 .home.hide{display:none}
 .home{transition:opacity .4s ease}.home.out{opacity:0;pointer-events:none}
 .cardwrap{transition:opacity .5s ease}.cardwrap.dim{opacity:0}
@@ -119,17 +119,13 @@ body[data-k=ok]{background:#5cc12b}body[data-k=to]{background:#c8140c}body[data-
 @keyframes qin{from{opacity:0;transform:translateY(12px) scale(.96)}}
 .opt.bin{animation:bin .42s cubic-bezier(.2,.8,.3,1) both;animation-delay:calc(var(--i)*90ms + 300ms)}
 @keyframes bin{from{opacity:0;transform:translateY(26px)}}
-.homebg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-.home::after{content:"";position:absolute;inset:auto 0 0 0;height:38%;background:linear-gradient(transparent,rgba(8,16,40,.75));pointer-events:none}
-.home.nosplash .homebg{filter:brightness(.5) saturate(.9)}
-.homefall{display:none;position:absolute;top:50%;transform:translateY(-50%);left:0;right:0;text-align:center;z-index:1}
-.home.nosplash .homefall{display:block}
-.homefall h1{margin:0;font-size:clamp(64px,11vw,150px);line-height:.95;color:#fff;transform:rotate(-3deg);letter-spacing:.02em;
-  -webkit-text-stroke:3px #111;paint-order:stroke fill;
-  /* stacked extrusion for a 3D block look, then a soft drop shadow */
-  text-shadow:1px 1px 0 #a3121b,2px 2px 0 #a3121b,3px 3px 0 #a3121b,4px 4px 0 #a3121b,5px 5px 0 #a3121b,6px 6px 0 #a3121b,7px 7px 0 #a3121b,8px 8px 0 #a3121b,9px 9px 0 #a3121b,10px 10px 0 #a3121b,11px 11px 0 #a3121b,12px 12px 0 #5c0a0f,14px 16px 18px rgba(0,0,0,.6)}
+.homebg{display:none}
+.homefall{text-align:center}
+/* same lockup as the launch screen: STRATEGY spans 62% of the short side */
+.homefall h1{margin:0;font-size:18.6vmin;line-height:.84;letter-spacing:0;color:#fff;font-weight:400}
+.homefall h1 span{display:block}
 .homefall p{margin:18px 0 0;font-size:clamp(22px,2.6vw,34px);color:var(--gold);text-shadow:2px 2px 0 #111}
-.homebot{position:relative;z-index:2;padding:0 16px max(7vh,28px);text-align:center}
+.homebot{margin-top:30px;padding:0 16px;text-align:center}
 .play{font-family:Bangers,sans-serif;font-size:clamp(44px,5.5vw,72px);letter-spacing:.06em;line-height:1;padding:14px clamp(56px,8vw,110px);
   background:var(--red);color:#fff;border:5px solid #fff;border-radius:24px;box-shadow:0 9px 0 #8f1219,0 14px 30px rgba(0,0,0,.45);animation:bounce 1.6s ease-in-out infinite}
 .play:active{transform:translateY(5px);box-shadow:0 4px 0 #8f1219}
@@ -140,7 +136,7 @@ body[data-k=ok]{background:#5cc12b}body[data-k=to]{background:#c8140c}body[data-
 <div class="sbar" aria-hidden="true"></div>
 <section class="home" id="home">
   <img class="homebg" id="homebg" alt="">
-  <div class="homefall"><h1>HoopStrategy</h1><p>Read the floor. Make the play.</p></div>
+  <div class="homefall"><h1 aria-label="HoopStrategy" style="text-transform:uppercase"><span>Hoop</span><span>Strategy</span></h1><p>Read the floor. Make the play.</p></div>
   <div class="homebot">
     <button class="play" id="play">Play</button>
   </div>
@@ -676,10 +672,8 @@ $("miss").addEventListener("click",e=>{const b=e.target.closest("button");if(b)r
 order=deal();show();
 window.__cvTest=i=>{order=[i];pos=0;score=0;results=[];$("home").classList.add("hide");show()};
 
-// home screen: dimmed card with the text title
+// home screen: the launch-screen lockup on navy, byline, Play
 {
-  const bg=$("homebg");
-  $("home").classList.add("nosplash");bg.src=CARDS[Math.floor(Math.random()*CARDS.length)].img;
   let starting=false;
   $("play").addEventListener("click",async()=>{
     if(starting)return;starting=true;order=deal();pos=0;score=0;results=[];tally={ok:0,risky:0,to:0};sfx("ok");
