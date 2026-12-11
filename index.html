@@ -50,7 +50,7 @@
 <link rel="apple-touch-startup-image" media="(device-width: 440px) and (device-height: 956px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="icons/launch/launch-1320x2868.jpg">
 <link rel="apple-touch-startup-image" media="(device-width: 440px) and (device-height: 956px) and (-webkit-device-pixel-ratio: 3) and (orientation: landscape)" href="icons/launch/launch-2868x1320.jpg">
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="build" content="20261211183515">
+<meta name="build" content="20261211183619">
 <meta name="theme-color" content="#000000">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -662,7 +662,7 @@ async function answer2(pick){
 }
 function toStep2(){
   const cc=CARDS[order[pos]];
-  if(cc.img2)toImg2(cc);else if(ok1&&play){if(play.drive)zoomTo(...endOf(play.drive));else{const t=tgtOf(cc,play);zoomTo((836+t[0])/2,(800+t[1])/2,1.3)}}
+  if(cc.img2)toImg2(cc); // no zoom: cards without a step 2 image keep the step 1 view
   step=2;locked=false;stepTabs();$("fb").className="fb";$("opts").style.display="";
   $("q").innerHTML=numTag()+'<span class="stp">Step 2:</span> You are closer now. What is the play?';$("q").style.display="";$("panel").dataset.k="";document.body.dataset.k="";qIn();
   buttons(STEP2.filter(o=>CARDS[order[pos]].o2.split(" ").includes(o[0])));
