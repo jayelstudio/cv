@@ -50,7 +50,7 @@
 <link rel="apple-touch-startup-image" media="(device-width: 440px) and (device-height: 956px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="icons/launch/launch-1320x2868.jpg">
 <link rel="apple-touch-startup-image" media="(device-width: 440px) and (device-height: 956px) and (-webkit-device-pixel-ratio: 3) and (orientation: landscape)" href="icons/launch/launch-2868x1320.jpg">
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="build" content="20261211182837">
+<meta name="build" content="20261211183304">
 <meta name="theme-color" content="#000000">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -271,17 +271,21 @@ const CARDS=[
   img2:["images/b5b.webp","images/b5c.webp"],s2:[{m:[[1520,720,130,"Beaten"]],t:[215,425,125],pass:"M690 760 Q420 690 250 545"},{m:[[1130,490,125,"Turned away"],[165,760,130,"Beaten"]],t:[1470,410,120],pass:"M1000 760 Q1300 700 1450 530",pl:[1360,760]}]},
  {id:"t1",o1:"left middle pass2 pass4",o2:"pass1 pass2 hoop shoot",g:"t",plays:[P("left","M800 805 Q650 720 600 610","pass2","M600 610 Q760 520 815 420",FCR)],t:[[820,330,90]],m:[[690,350,60]],ml:"Stayed low",lp:[[600,450]],to1:["middle"],
   r1:{pass2:"Your defender could tip it."}},
- {id:"t2",o1:"left right pass1 shoot",o2:"pass2 pass4 hoop shoot",g:"t",plays:[P("right","M900 805 Q1090 620 1000 430","hoop","M1000 430 Q1030 260 1040 150",FCL)],hoop:[1040,110,55],m:[[480,640,140]],ml:"Your defender",to1:["left"]},
+ {id:"t2",o1:"left right pass1 shoot",o2:"pass2 pass4 hoop shoot",g:"t",plays:[P("right","M900 805 Q1090 620 1000 430","hoop","M1000 430 Q1030 260 1040 150",FCL)],hoop:[1040,110,55],m:[[480,640,140]],ml:"Your defender",to1:["left"],
+  img2:"images/t2b.webp",s2:{m:[[110,780,140,"Beaten"]],t:[835,130,62],pass:"M836 760 Q842 460 835 175"}},
  {id:"t3",o1:"left right pass3 pass4",o2:"pass2 pass3 hoop shoot",g:"t",plays:[P("pass3",STAY,"pass3","M836 790 Q960 620 1060 480",FPR),P("left","M800 805 Q700 760 660 690","pass3","M660 690 Q880 560 1050 480",FCR)],t:[[1060,420,90],[1060,420,90]],m:[[990,410,55]],ml:"Sealed",lp:[[900,330]],to1:["right"]},
  {id:"t4",o1:"middle right pass1 pass3",o2:"pass1 pass3 hoop shoot",g:"t",plays:[P("right","M900 812 Q1080 795 1240 690","pass3","M1240 690 Q1330 600 1390 525",FKL)],t:[[1410,450,95]],m:[[460,600,150],[1000,480,170]],ml:"Trap",to1:["middle"],toMsg:"You drove into the trap.",crowd:1,
   r1:{pass1:{k:"to",m:"Too far. The trap tipped it."},pass3:{k:"to",m:"The trap was in the way."}},r2:{pass1:{k:"to",m:"Too far. It got picked off."}}},
  {id:"t5",o1:"left middle right shoot",o2:"pass2 pass4 hoop shoot",g:"t",plays:[P("middle","M846 805 Q838 720 842 625","shoot","M842 625 Q760 300 705 130")],hoop:[700,95,50],m:[[900,420,80]],ml:"Sagging off",
-  r1:{right:"Too close to #3. Keep your space.",left:"The middle was open."}},
- {id:"i1",o1:"middle right pass2 shoot",o2:"pass2 pass3 hoop shoot",g:"i",plays:[P("middle","M836 800 Q842 600 840 390","hoop","M840 390 Q842 270 840 200")],hoop:[840,160,55],m:[[1600,640,130]],ml:"Beaten",lp:[[1500,470]],r1:{right:"Your defender is there."}},
+  r1:{right:"Too close to #3. Keep your space.",left:"The middle was open."},
+  img2:"images/t5b.webp",s2:{m:[[832,450,95,"Sagging off"]],t:[838,115,60],pass:"M900 690 Q1130 230 845 160",pl:[1110,360]}},
+ {id:"i1",o1:"middle right pass2 shoot",o2:"pass2 pass3 hoop shoot",g:"i",plays:[P("middle","M836 800 Q842 600 840 390","hoop","M840 390 Q842 270 840 200")],hoop:[840,160,55],m:[[1600,640,130]],ml:"Beaten",lp:[[1500,470]],r1:{right:"Your defender is there."},
+  img2:"images/i1b.webp",s2:{m:[[1590,790,140,"Beaten"]],t:[835,135,62],pass:"M836 760 Q840 450 835 180"}},
  {id:"i2",o1:"middle right pass2 shoot",o2:"pass2 pass3 hoop shoot",g:"i",plays:[P("middle","M840 805 Q850 680 850 525","pass2","M850 525 Q700 420 600 365"),P("middle","M840 805 Q850 680 850 525","shoot","M850 525 Q960 300 1008 205"),P("middle","M840 805 Q850 680 850 525","hoop","M850 525 Q1000 380 1008 215")],
   t:[[575,300,90],null,null],hoop:[1010,170,50],m:[[460,600,150]],ml:"Stepped up",lp:[[460,420]],
   r1:{pass2:{k:"to",m:"His hand was in the passing lane."},right:"The middle was open.",shoot:"Too far. Drive the middle first."}},
- {id:"i3",o1:"left middle pass4 shoot",o2:"pass2 pass3 hoop shoot",g:"i",plays:[P("middle","M836 800 Q820 600 830 390","hoop","M830 390 Q830 260 822 190",PF)],hoop:[822,150,55],m:[[1220,480,150]],ml:"Jumped too early",to1:["left"],toMsg:"Your teammate is in the way."},
+ {id:"i3",o1:"left middle pass4 shoot",o2:"pass2 pass3 hoop shoot",g:"i",plays:[P("middle","M836 800 Q820 600 830 390","hoop","M830 390 Q830 260 822 190",PF)],hoop:[822,150,55],m:[[1220,480,150]],ml:"Jumped too early",to1:["left"],toMsg:"Your teammate is in the way.",
+  img2:"images/i3b.webp",s2:{m:[[1570,790,140,"Jumped too early"]],t:[856,145,62],pass:"M836 760 Q850 460 855 190"}},
  {id:"i4",o1:"middle right pass4 shoot",o2:"pass1 pass4 hoop shoot",g:"i",plays:[P("shoot",STAY,"shoot","M836 760 Q600 300 470 175"),P("middle","M836 800 Q830 700 820 600","shoot","M820 600 Q560 260 470 175"),P("right","M880 805 Q980 760 1030 640","shoot","M1030 640 Q680 250 470 175")],hoop:[460,140,55],m:[[300,520,110]],ml:"Sagging off"},
  {id:"i5",o1:"right pass2 pass3 shoot",o2:"pass2 pass3 hoop shoot",g:"i",plays:[P("pass3",STAY,"pass3","M836 770 Q1010 560 1078 335")],t:[[1085,300,95]],hoop:[840,95,50],m:[[690,480,170]],ml:"Help defender",lp:[[690,250]],
   okm:{pass3:"#3 is open. His defender left to stop you."},r1:{right:"#3 was open. Pass it first.",shoot:"#3 was open under the basket."}},
@@ -311,6 +315,10 @@ const TD2={
  b2:{p:[330,300],t:[[60,200],[140,170],[265,195],[440,230]],d:[[85,210],[165,175],[230,188],[300,192],[300,330]]},
  b3:{p:[165,300],t:[[90,230],[250,195],[370,150],[450,170]],d:[[215,190],[285,195],[395,155],[430,172],[200,322]]},
  b4:{p:[250,228],t:[[55,140],[165,175],[335,175],[450,140]],d:[[85,145],[195,178],[358,178],[420,145],[175,255]]},
+ t2:{p:[250,215],t:[[45,60],[145,100],[330,140],[455,70]],d:[[75,62],[170,100],[355,135],[430,72],[195,240]]},
+ t5:{p:[250,215],t:[[50,90],[150,120],[360,150],[455,80]],d:[[80,92],[180,118],[330,145],[430,82],[250,110]]},
+ i1:{p:[250,130],t:[[40,70],[150,90],[360,110],[460,60]],d:[[70,72],[185,88],[325,105],[430,62],[290,165]]},
+ i3:{p:[250,215],t:[[40,90],[175,205],[170,60],[460,80]],d:[[70,95],[205,180],[200,62],[430,82],[300,232]]},
  b5:[{p:[170,300],t:[[85,235],[215,195],[365,160],[450,170]],d:[[245,200],[390,160],[430,182],[205,322]]},
      {p:[330,300],t:[[60,195],[150,170],[255,195],[445,225]],d:[[85,200],[170,172],[285,195],[395,250],[300,328]]}],
 };
@@ -467,7 +475,7 @@ async function animFinish2(c){
   el("line",{x1:s[0],y1:s[1],x2:e[0],y2:e[1],stroke:"#fff","stroke-width":5,"stroke-dasharray":"4 16","stroke-linecap":"round",class:"fade march"},svg);
   await wait(450);
   const ball=token("ball");await stroke(S.pass,"#ffd23f",14,650,ball,"ag");ball.remove();
-  {const m=S.pl?[S.pl[0],S.pl[1]+40]:pointAt(S.pass,.45);label(m[0]+(S.pl?0:shot?110:-70),m[1]-40,shot?"Layup":"Pass","#ffd23f","#111",28)}
+  {const m=S.pl?[S.pl[0],S.pl[1]+40]:pointAt(S.pass,.45);label(m[0]+(S.pl?0:shot?110:-70),m[1]-40,play.fin==="hoop"?"Layup":shot?"Shot":"Pass","#ffd23f","#111",28)}
   el("circle",{cx:e[0],cy:e[1],r:S.t[2],fill:"rgba(255,210,63,.18)",stroke:"#ffd23f","stroke-width":10,class:"pop"},svg);
   label(e[0],e[1]+S.t[2]+34,shot?"Score!":"OPEN!","#ffd23f","#111");
 }
