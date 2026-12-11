@@ -50,7 +50,7 @@
 <link rel="apple-touch-startup-image" media="(device-width: 440px) and (device-height: 956px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="icons/launch/launch-1320x2868.jpg">
 <link rel="apple-touch-startup-image" media="(device-width: 440px) and (device-height: 956px) and (-webkit-device-pixel-ratio: 3) and (orientation: landscape)" href="icons/launch/launch-2868x1320.jpg">
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="build" content="20261210231208">
+<meta name="build" content="20261211012739">
 <meta name="theme-color" content="#000000">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -254,7 +254,8 @@ const CARDS=[
   r1:{pass2:{k:"to",m:"His hand was in the passing lane."},right:"The middle was open.",shoot:"Too far. Drive the middle first."}},
  {id:"i3",o1:"left middle pass4 shoot",o2:"pass2 pass3 hoop shoot",g:"i",plays:[P("middle","M836 800 Q820 600 830 390","hoop","M830 390 Q830 260 822 190")],hoop:[822,150,55],m:[[1220,480,150]],ml:"Jumped too early",to1:["left"],toMsg:"Two defenders were there."},
  {id:"i4",o1:"middle right pass4 shoot",o2:"pass1 pass4 hoop shoot",g:"i",plays:[P("shoot",STAY,"shoot","M836 760 Q600 300 470 175"),P("middle","M836 800 Q830 700 820 600","shoot","M820 600 Q560 260 470 175"),P("right","M880 805 Q980 760 1030 640","shoot","M1030 640 Q680 250 470 175")],hoop:[460,140,55],m:[[300,520,110]],ml:"Sagging off"},
- {id:"i5",o1:"middle pass2 pass4 shoot",o2:"pass2 pass4 hoop shoot",g:"i",plays:[P("pass4",STAY,"pass4","M836 790 Q1250 700 1560 470")],t:[[1580,400,95]],m:[[1120,500,220]],ml:"Collapsed",lp:[[1120,250]],to1:["left","middle","right"],toMsg:"Two defenders walled you off.",crowd:1}
+ {id:"i5",o1:"middle pass2 pass3 shoot",o2:"pass2 pass3 hoop shoot",g:"i",plays:[P("pass3",STAY,"pass3","M836 770 Q1010 560 1078 335")],t:[[1085,300,95]],hoop:[840,95,50],m:[[690,480,170]],ml:"Help defender",lp:[[690,250]],
+  okm:{pass3:"#3 is open. His defender left to stop you."},r1:{middle:{k:"to",m:"The help defender was there."},shoot:"#3 was open under the basket."}},
 ].map(c=>({...c,img:`images/${c.id}.webp`}));
 const tgtOf=(c,pl)=>pl.fin==="hoop"||pl.fin==="shoot"?(c.hoop||HOOP):c.t[c.plays.indexOf(pl)]||c.t[0];
 const isShot=f=>f==="hoop"||f==="shoot";
@@ -454,7 +455,7 @@ function show(){
 function judge1(c,pick){
   const hit=c.plays.find(p=>p.move===pick),pl=c.plays[0],one=!(hit||pl).drive;
   if(hit){const pl=hit;
-    const m=one?(pick==="shoot"?"Open shot. Swish!":`#${numOf(pick)} is open.`):pl.fin==="hoop"?"You beat your man.":pl.fin==="shoot"?"Now you have room to shoot.":c.plays.length>1?"Now you're closer.":`Now you're closer to #${numOf(pl.fin)}.`;
+    const m=(c.okm&&c.okm[pick])||(one?(pick==="shoot"?"Open shot. Swish!":`#${numOf(pick)} is open.`):pl.fin==="hoop"?"You beat your man.":pl.fin==="shoot"?"Now you have room to shoot.":c.plays.length>1?"Now you're closer.":`Now you're closer to #${numOf(pl.fin)}.`);
     return{kind:"ok",msg:m};
   }
   if(c.r1&&c.r1[pick]){const v=c.r1[pick];return typeof v==="string"?{kind:"risky",msg:v}:{kind:v.k,msg:v.m}}
