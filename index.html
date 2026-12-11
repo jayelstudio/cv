@@ -50,7 +50,7 @@
 <link rel="apple-touch-startup-image" media="(device-width: 440px) and (device-height: 956px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="icons/launch/launch-1320x2868.jpg">
 <link rel="apple-touch-startup-image" media="(device-width: 440px) and (device-height: 956px) and (-webkit-device-pixel-ratio: 3) and (orientation: landscape)" href="icons/launch/launch-2868x1320.jpg">
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="build" content="20261211191101">
+<meta name="build" content="20261211191742">
 <meta name="theme-color" content="#000000">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -378,12 +378,10 @@ let goHome=()=>{};
 function openCourt(){drawCourt(CARDS[order[pos]]);$("court").classList.add("show");$("cclose").focus({preventScroll:true})}
 function closeCourt(){$("court").classList.remove("show")}
 const isShot=f=>f==="hoop"||f==="shoot";
-// a game: 5 cards, at least one from each group, in random order
+// review build: all 15 cards in order, B then T then I
 function deal(){
-  const ids=CARDS.map((_,i)=>i),pick=[];
-  for(const g of["b","t","i"]){const pool=shuffle(ids.filter(i=>CARDS[i].g===g));pick.push(pool[0])}
-  pick.push(...shuffle(ids.filter(i=>!pick.includes(i))).slice(0,2));
-  return shuffle(pick);
+  const ord={b:0,t:1,i:2};
+  return CARDS.map((c,i)=>i).sort((a,b)=>ord[CARDS[a].g]-ord[CARDS[b].g]||CARDS[a].id.localeCompare(CARDS[b].id));
 }
 
 const ICON={
