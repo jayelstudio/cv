@@ -50,7 +50,7 @@
 <link rel="apple-touch-startup-image" media="(device-width: 440px) and (device-height: 956px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="icons/launch/launch-1320x2868.jpg">
 <link rel="apple-touch-startup-image" media="(device-width: 440px) and (device-height: 956px) and (-webkit-device-pixel-ratio: 3) and (orientation: landscape)" href="icons/launch/launch-2868x1320.jpg">
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="build" content="20261211170450">
+<meta name="build" content="20261211172742">
 <meta name="theme-color" content="#000000">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -119,7 +119,9 @@ body[data-k=ok]{background:#5cc12b}body[data-k=to]{background:#c8140c}body[data-
 @keyframes qin{from{opacity:0;transform:translateY(12px) scale(.96)}}
 .opt.bin{animation:bin .42s cubic-bezier(.2,.8,.3,1) both;animation-delay:calc(var(--i)*90ms + 300ms)}
 @keyframes bin{from{opacity:0;transform:translateY(26px)}}
-.homebg{display:none}
+.homebg{position:absolute;inset:-24px;width:calc(100% + 48px);height:calc(100% + 48px);object-fit:cover;filter:blur(6px)}
+.home::after{content:"";position:absolute;inset:0;background:rgba(20,39,90,.7);pointer-events:none}
+.homefall,.homebot{position:relative;z-index:1}
 .homefall{text-align:center}
 /* same lockup as the launch screen: STRATEGY spans 62% of the short side */
 .homefall h1{margin:0;font-size:18.6vmin;line-height:.84;letter-spacing:0;color:#fff;font-weight:400}
@@ -166,6 +168,9 @@ body[data-k=ok]{background:#5cc12b}body[data-k=to]{background:#c8140c}body[data-
 .cleg i{display:inline-block;width:16px;height:16px;border-radius:50%;vertical-align:-2px;margin-inline-end:6px;border:2px solid #fff}
 .cleg b{display:inline-block;width:26px;height:5px;vertical-align:4px;margin-inline-end:6px;font-weight:400}
 .cclose{position:absolute;top:10px;right:12px;background:#000;color:#fff;border:3px solid #fff;border-radius:999px;padding:4px 16px;min-height:44px;font-size:clamp(16px,1.7vw,20px)}
+.q .hm{position:absolute;left:calc(20px - clamp(24px,6vw,72px) / 2 - clamp(14px,2.5vw,28px));top:calc(50% + 24px);width:48px;height:48px;display:grid;place-items:center;background:#000;border:3px solid #fff;border-radius:50%;padding:0}
+.q .hm svg{width:24px;height:24px}
+.q .hm:active{transform:scale(.94)}
 .q .num{position:absolute;left:calc(20px - clamp(24px,6vw,72px) / 2 - clamp(14px,2.5vw,28px));top:50%;transform:translateY(-50%);background:#000;color:var(--gold);padding:2px 12px;border-radius:9px;font-size:.85em;white-space:nowrap}
 .botm{display:contents}
 .row{display:flex;flex-wrap:wrap;justify-content:center;gap:12px clamp(10px,1.6vw,20px)}
@@ -232,9 +237,9 @@ body[data-k=ok]{background:#5cc12b}body[data-k=to]{background:#c8140c}body[data-
   </section>
   <div class="court" id="court" role="dialog" aria-modal="true" aria-label="Court view">
     <div class="cbox">
-      <h3>The right play</h3>
+      <h3>The court</h3>
       <svg id="csvg" preserveAspectRatio="xMidYMid meet" aria-hidden="true"></svg>
-      <div class="cleg"><span><i style="background:#1c2f6e;border-color:#ffd23f"></i>You</span><span><i style="background:#1c2f6e"></i>Teammates</span><span><i style="background:#e2323c;border-color:#111"></i>Defenders</span><span><b style="background:#3ee0ff"></b>Dribble</span><span><b style="background:#ffd23f"></b>Pass or shot</span></div>
+      <div class="cleg"><span><i style="background:#1c2f6e"></i>Offense</span><span><i style="background:#e2323c;border-color:#111"></i>Defense</span></div>
       <button class="cclose" id="cclose">Close</button>
     </div>
   </div>
@@ -308,34 +313,18 @@ function drawCourt(c){
   E("path",{d:"M50 0 V52 A200 200 0 0 0 450 52 V0",...L});
   if(deep){E("line",{x1:0,y1:470,x2:500,y2:470,...L});E("circle",{cx:250,cy:470,r:60,...L})}
   E("rect",{x:0,y:0,width:500,height:H,...L,"stroke-width":4});
-  E("line",{x1:220,y1:38,x2:280,y2:38,stroke:"#fff","stroke-width":5});
-  E("circle",{cx:250,cy:52,r:10,fill:"none",stroke:"#f08a24","stroke-width":4});
+  E("line",{x1:220,y1:38,x2:280,y2:38,stroke:"#000","stroke-width":6});
+  E("circle",{cx:250,cy:52,r:10,fill:"none",stroke:"#000","stroke-width":4});
   const P0=td.p,HP=[250,52],lab=(x,y,t,bg,fg,sz=17)=>{const w=t.length*sz*.58+18;x=Math.max(w/2+2,Math.min(498-w/2,x));const g=E("g",{});E("rect",{x:x-w/2,y:y-sz*.75,width:w,height:sz*1.5,rx:sz*.75,fill:bg,stroke:"#111","stroke-width":2.5},g);E("text",{x,y:y+sz*.36,"text-anchor":"middle","font-family":"Bangers, sans-serif","font-size":sz,fill:fg},g).textContent=t};
   const curve=(a,b,bend)=>{const mx=(a[0]+b[0])/2,my=(a[1]+b[1])/2,dx=b[0]-a[0],dy=b[1]-a[1],l=Math.hypot(dx,dy)||1;return`M${a[0]} ${a[1]} Q${mx-dy/l*bend} ${my+dx/l*bend} ${b[0]} ${b[1]}`};
   const shrink=(a,b,k)=>{const dx=b[0]-a[0],dy=b[1]-a[1],l=Math.hypot(dx,dy)||1;return[b[0]-dx/l*k,b[1]-dy/l*k]};
-  const tg=new Map();
-  // the right plays, under the players
-  c.plays.forEach((pl,i)=>{
-    const e=td.e[i],from=e||P0,tgt=isShot(pl.fin)?HP:td.t[+pl.fin.slice(4)-1];
-    if(e){E("path",{d:curve(P0,shrink(P0,e,4),e[0]<P0[0]?-18:e[0]>P0[0]?18:0),fill:"none",stroke:"#111","stroke-width":13,"stroke-linecap":"round"});
-      E("path",{d:curve(P0,shrink(P0,e,4),e[0]<P0[0]?-18:e[0]>P0[0]?18:0),fill:"none",stroke:"#3ee0ff","stroke-width":7,"stroke-linecap":"round","marker-end":"url(#cc)"})}
-    const end=shrink(from,tgt,isShot(pl.fin)?14:24);
-    E("path",{d:curve(from,end,12),fill:"none",stroke:"#111","stroke-width":11,"stroke-linecap":"round"});
-    E("path",{d:curve(from,end,12),fill:"none",stroke:"#ffd23f","stroke-width":6,"stroke-dasharray":"12 9","stroke-linecap":"round","marker-end":"url(#cg)"});
-    if(e)E("circle",{cx:e[0],cy:e[1],r:9,fill:"#3ee0ff",stroke:"#111","stroke-width":2.5});
-    {const k=tgt.join(),o=tg.get(k);tg.set(k,[tgt,o&&o[1]!==pl.fin?"both":pl.fin])}
-  });
-  for(const [,[t,f]] of tg)E("circle",{cx:t[0],cy:t[1],r:30,fill:"rgba(255,210,63,.25)",stroke:"#ffd23f","stroke-width":5});
   for(const [x,y] of td.d){E("circle",{cx:x,cy:y,r:13,fill:"#e2323c",stroke:"#111","stroke-width":3})}
   td.t.forEach(([x,y],i)=>{E("circle",{cx:x,cy:y,r:17,fill:"#1c2f6e",stroke:"#fff","stroke-width":3});E("text",{x,y:y+7,"text-anchor":"middle","font-family":"Bangers, sans-serif","font-size":21,fill:"#fff"}).textContent=i+1});
   E("circle",{cx:P0[0],cy:P0[1],r:19,fill:"#1c2f6e",stroke:"#ffd23f","stroke-width":4});
   E("circle",{cx:P0[0]+14,cy:P0[1]-13,r:8,fill:"#f08a24",stroke:"#111","stroke-width":2.5});
   lab(P0[0],P0[1]+38,"You","#ffd23f","#111");
-  for(const [,[t,f]] of tg)lab(t[0],t[1]+(t[1]<70?50:-46),f==="both"?"Shot or layup":f==="hoop"?"Layup":f==="shoot"?"Shot":"Open!","#ffd23f","#111");
-  const fakes=[...new Set(c.plays.filter(p=>p.pre).map(p=>p.pre.t))];
-  fakes.forEach((t,i)=>{const lf=/left/i.test(t)&&!/right/i.test(t);lab(P0[0]+(lf?-1:1)*(t.length*5+40),P0[1]+2+(fakes.length>1?(i?16:-16):0),t,"#fff","#111",16)});
-  if(c.plays.length>1)$("court").querySelector("h3").textContent="The right plays";else $("court").querySelector("h3").textContent="The right play";
 }
+let goHome=()=>{};
 function openCourt(){drawCourt(CARDS[order[pos]]);$("court").classList.add("show");$("cclose").focus({preventScroll:true})}
 function closeCourt(){$("court").classList.remove("show")}
 const isShot=f=>f==="hoop"||f==="shoot";
@@ -509,7 +498,7 @@ function feedback(kind,msg,note,btn,title){
   $("fb").className="fb show "+kind;$("fbT").textContent=title||TITLE[kind];$("fbM").textContent=msg;$("fbW").textContent=note||"";$("next").textContent=btn;
 }
 const numOf=f=>f.slice(4);
-const numTag=()=>`<span class="num">${pos+1} of ${order.length}</span><button class="vc" type="button">View court</button>`;
+const numTag=()=>`<span class="num">${pos+1} of ${order.length}</span><button class="hm" type="button" aria-label="Quit to home"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v10h13V10"/><path d="M10 20v-5.5h4V20"/></svg></button><button class="vc" type="button">View court</button>`;
 const lastBtn=()=>pos===order.length-1?"See my score":"Next card";
 const playText=pl=>pl.drive?(pl.pre?pl.pre.t+", ":"")+moveName(pl.move)+", then "+fin(pl.fin)+".":fin(pl.fin)+".";
 
@@ -657,7 +646,7 @@ async function review(i){
   $("next").disabled=false;
 }
 
-$("q").addEventListener("click",e=>{if(e.target.closest(".vc"))openCourt()});
+$("q").addEventListener("click",e=>{if(e.target.closest(".vc"))openCourt();else if(e.target.closest(".hm"))goHome()});
 $("cclose").addEventListener("click",closeCourt);
 $("court").addEventListener("click",e=>{if(e.target.id==="court")closeCourt()});
 addEventListener("keydown",e=>{if(e.key==="Escape")closeCourt()});
@@ -672,8 +661,9 @@ $("miss").addEventListener("click",e=>{const b=e.target.closest("button");if(b)r
 order=deal();show();
 window.__cvTest=i=>{order=[i];pos=0;score=0;results=[];$("home").classList.add("hide");show()};
 
-// home screen: the launch-screen lockup on navy, byline, Play
+// home screen: random card, blurred under a navy overlay, with the launch lockup, byline and Play
 {
+  $("homebg").src=CARDS[Math.floor(Math.random()*CARDS.length)].img;
   let starting=false;
   $("play").addEventListener("click",async()=>{
     if(starting)return;starting=true;order=deal();pos=0;score=0;results=[];tally={ok:0,risky:0,to:0};sfx("ok");
@@ -683,7 +673,8 @@ window.__cvTest=i=>{order=[i];pos=0;score=0;results=[];$("home").classList.add("
     $("cardwrap").classList.remove("dim");await wait(520);
     $("panel").classList.remove("wait");buildIn();starting=false;
   });
-  $("homeBtn").addEventListener("click",()=>{order=deal();pos=0;score=0;results=[];tally={ok:0,risky:0,to:0};$("end").className="end";$("home").classList.remove("hide","out")});
+  goHome=()=>{closeCourt();resetOverlay();order=deal();pos=0;score=0;results=[];tally={ok:0,risky:0,to:0};$("end").className="end";$("homebg").src=CARDS[Math.floor(Math.random()*CARDS.length)].img;$("home").classList.remove("hide","out")};
+  $("homeBtn").addEventListener("click",goHome);
 }
 }
 
