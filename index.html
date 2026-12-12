@@ -50,7 +50,7 @@
 <link rel="apple-touch-startup-image" media="(device-width: 440px) and (device-height: 956px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="icons/launch/launch-1320x2868.jpg">
 <link rel="apple-touch-startup-image" media="(device-width: 440px) and (device-height: 956px) and (-webkit-device-pixel-ratio: 3) and (orientation: landscape)" href="icons/launch/launch-2868x1320.jpg">
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="build" content="20261212094411">
+<meta name="build" content="20261212094621">
 <meta name="theme-color" content="#000000">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -539,14 +539,23 @@ function whistle(t0,dur){
 // iOS ignores audio.volume, so the level runs through a Web Audio gain node.
 // Browsers only allow sound after a tap, so it starts on the first touch.
 const MUSIC_HI=1,MUSIC_LO=.075;let musicGain=null,musicLevel=MUSIC_HI;
+let musicBegun=false;
 function musicStart(){
   const a=$("bgm");
   try{
     AC=AC||new (window.AudioContext||window.webkitAudioContext)();
-    if(!musicGain){musicGain=AC.createGain();musicGain.gain.value=musicLevel;AC.createMediaElementSource(a).connect(musicGain).connect(AC.destination)}
+    if(!musicGain){musicGain=AC.createGain();musicGain.gain.value=0;AC.createMediaElementSource(a).connect(musicGain).connect(AC.destination)}
     if(AC.state==="suspended")AC.resume();
-  }catch(e){a.volume=musicLevel}
-  if(a.paused)a.play().catch(()=>{});
+  }catch(e){}
+  if(musicBegun){if(a.paused&&!document.hidden)a.play().catch(()=>{});return}
+  musicBegun=true;
+  // unlock playback inside the tap, then start 1 s later and fade in over 2 s
+  a.play().then(()=>{a.pause();a.currentTime=0}).catch(()=>{});
+  setTimeout(()=>{
+    a.currentTime=0;a.play().catch(()=>{musicBegun=false});
+    if(musicGain){const g=musicGain.gain,t=AC.currentTime;g.cancelScheduledValues(t);g.setValueAtTime(0,t);g.linearRampToValueAtTime(musicLevel,t+2)}
+    else{a.volume=0;let k=0;const iv=setInterval(()=>{k++;a.volume=Math.min(musicLevel,musicLevel*k/20);if(k>=20)clearInterval(iv)},100)}
+  },1000);
 }
 function musicTo(level,sec=.8){
   musicLevel=level;
