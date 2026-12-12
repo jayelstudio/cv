@@ -50,7 +50,7 @@
 <link rel="apple-touch-startup-image" media="(device-width: 440px) and (device-height: 956px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="icons/launch/launch-1320x2868.jpg">
 <link rel="apple-touch-startup-image" media="(device-width: 440px) and (device-height: 956px) and (-webkit-device-pixel-ratio: 3) and (orientation: landscape)" href="icons/launch/launch-2868x1320.jpg">
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="build" content="20261212090011">
+<meta name="build" content="20261212094411">
 <meta name="theme-color" content="#000000">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -538,7 +538,7 @@ function whistle(t0,dur){
 // soundtrack: loops, full volume on the start screen, low during play.
 // iOS ignores audio.volume, so the level runs through a Web Audio gain node.
 // Browsers only allow sound after a tap, so it starts on the first touch.
-const MUSIC_HI=1,MUSIC_LO=.15;let musicGain=null,musicLevel=MUSIC_HI;
+const MUSIC_HI=1,MUSIC_LO=.075;let musicGain=null,musicLevel=MUSIC_HI;
 function musicStart(){
   const a=$("bgm");
   try{
