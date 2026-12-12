@@ -50,7 +50,7 @@
 <link rel="apple-touch-startup-image" media="(device-width: 440px) and (device-height: 956px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="icons/launch/launch-1320x2868.jpg">
 <link rel="apple-touch-startup-image" media="(device-width: 440px) and (device-height: 956px) and (-webkit-device-pixel-ratio: 3) and (orientation: landscape)" href="icons/launch/launch-2868x1320.jpg">
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="build" content="20261211195157">
+<meta name="build" content="20261212090011">
 <meta name="theme-color" content="#000000">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -249,6 +249,7 @@ body[data-k=ok]{background:#5cc12b}body[data-k=to]{background:#c8140c}body[data-
       <button class="cclose" id="cclose">Close</button>
     </div>
   </div>
+<audio id="bgm" src="audio/soundtrack.mp3" loop preload="auto"></audio>
 </main>
 <script>
 {
@@ -534,6 +535,28 @@ function whistle(t0,dur){
   g.gain.setValueAtTime(0.0001,t0);g.gain.exponentialRampToValueAtTime(0.18,t0+0.02);g.gain.setValueAtTime(0.18,t0+dur-0.04);g.gain.exponentialRampToValueAtTime(0.0001,t0+dur);
   o.connect(g).connect(AC.destination);o.start(t0);lfo.start(t0);o.stop(t0+dur+0.02);lfo.stop(t0+dur+0.02);
 }
+// soundtrack: loops, full volume on the start screen, low during play.
+// iOS ignores audio.volume, so the level runs through a Web Audio gain node.
+// Browsers only allow sound after a tap, so it starts on the first touch.
+const MUSIC_HI=1,MUSIC_LO=.15;let musicGain=null,musicLevel=MUSIC_HI;
+function musicStart(){
+  const a=$("bgm");
+  try{
+    AC=AC||new (window.AudioContext||window.webkitAudioContext)();
+    if(!musicGain){musicGain=AC.createGain();musicGain.gain.value=musicLevel;AC.createMediaElementSource(a).connect(musicGain).connect(AC.destination)}
+    if(AC.state==="suspended")AC.resume();
+  }catch(e){a.volume=musicLevel}
+  if(a.paused)a.play().catch(()=>{});
+}
+function musicTo(level,sec=.8){
+  musicLevel=level;
+  if(musicGain){const g=musicGain.gain,t=AC.currentTime;g.cancelScheduledValues(t);g.setValueAtTime(g.value,t);g.linearRampToValueAtTime(level,t+sec)}
+  else $("bgm").volume=level;
+}
+window.__music=()=>[!$("bgm").paused,musicGain?+musicGain.gain.value.toFixed(2):null,$("bgm").loop];
+addEventListener("pointerdown",musicStart,{capture:true});
+addEventListener("keydown",musicStart,{capture:true});
+document.addEventListener("visibilitychange",()=>{const a=$("bgm");if(document.hidden)a.pause();else if(musicGain)a.play().catch(()=>{})});
 function sfx(kind){
   if(muted)return;
   try{
@@ -717,14 +740,14 @@ window.__cvTest=i=>{order=[i];pos=0;score=0;results=[];$("home").classList.add("
   $("homebg").src=CARDS[Math.floor(Math.random()*CARDS.length)].img;
   let starting=false;
   $("play").addEventListener("click",async()=>{
-    if(starting)return;starting=true;order=deal();pos=0;score=0;results=[];tally={ok:0,risky:0,to:0};sfx("ok");
+    if(starting)return;starting=true;musicStart();musicTo(MUSIC_LO);order=deal();pos=0;score=0;results=[];tally={ok:0,risky:0,to:0};sfx("ok");
     const cw=$("cardwrap");cw.style.transition="none";cw.classList.add("dim");void cw.offsetWidth;cw.style.transition="";$("panel").classList.add("wait");show();
     $("home").classList.add("out");await wait(420);$("home").classList.add("hide");
     await wait(500);
     $("cardwrap").classList.remove("dim");await wait(520);
     $("panel").classList.remove("wait");buildIn();starting=false;
   });
-  goHome=()=>{closeCourt();resetOverlay();order=deal();pos=0;score=0;results=[];tally={ok:0,risky:0,to:0};$("end").className="end";$("homebg").src=CARDS[Math.floor(Math.random()*CARDS.length)].img;$("home").classList.remove("hide","out")};
+  goHome=()=>{closeCourt();resetOverlay();order=deal();pos=0;score=0;results=[];tally={ok:0,risky:0,to:0};$("end").className="end";$("homebg").src=CARDS[Math.floor(Math.random()*CARDS.length)].img;$("home").classList.remove("hide","out");musicTo(MUSIC_HI)};
   $("homeBtn").addEventListener("click",goHome);
 }
 }
