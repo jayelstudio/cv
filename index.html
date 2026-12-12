@@ -50,7 +50,7 @@
 <link rel="apple-touch-startup-image" media="(device-width: 440px) and (device-height: 956px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="icons/launch/launch-1320x2868.jpg">
 <link rel="apple-touch-startup-image" media="(device-width: 440px) and (device-height: 956px) and (-webkit-device-pixel-ratio: 3) and (orientation: landscape)" href="icons/launch/launch-2868x1320.jpg">
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="build" content="20261212095150">
+<meta name="build" content="20261212095959">
 <meta name="theme-color" content="#000000">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -547,6 +547,7 @@ function musicStart(){
     if(!musicGain){musicGain=AC.createGain();musicGain.gain.value=0;AC.createMediaElementSource(a).connect(musicGain).connect(AC.destination)}
     if(AC.state==="suspended")AC.resume();
   }catch(e){}
+  for(const k in SFX_URL)sfxBuf(k);
   if(musicBegun){if(a.paused&&!document.hidden)a.play().catch(()=>{});return}
   musicBegun=true;
   // play right away at volume 0, hold 2 s, then fade in over 4 s
@@ -563,12 +564,23 @@ window.__music=()=>[!$("bgm").paused,musicGain?+musicGain.gain.value.toFixed(2):
 addEventListener("pointerdown",musicStart,{capture:true});
 addEventListener("keydown",musicStart,{capture:true});
 document.addEventListener("visibilitychange",()=>{const a=$("bgm");if(document.hidden)a.pause();else if(musicGain)a.play().catch(()=>{})});
+// recorded sounds for right and turnover; risky stays synthesized
+const SFX_URL={ok:"audio/correct.mp3",to:"audio/incorrect.mp3"},SFX_RAW={},SFX_BUF={};
+for(const k in SFX_URL)fetch(SFX_URL[k]).then(r=>r.arrayBuffer()).then(b=>{SFX_RAW[k]=b}).catch(()=>{});
+function sfxBuf(k){
+  if(SFX_BUF[k]||!SFX_RAW[k]||!AC)return SFX_BUF[k];
+  const raw=SFX_RAW[k];SFX_RAW[k]=null;
+  AC.decodeAudioData(raw,b=>{SFX_BUF[k]=b},()=>{});
+  return null;
+}
 function sfx(kind){
   if(muted)return;
   try{
     AC=AC||new (window.AudioContext||window.webkitAudioContext)();
     if(AC.state==="suspended")AC.resume();
-    const t=AC.currentTime+0.02;
+    for(const k in SFX_URL)sfxBuf(k);
+    const t=AC.currentTime+0.02,buf=SFX_BUF[kind];
+    if(buf){const src=AC.createBufferSource();src.buffer=buf;src.connect(AC.destination);src.start(t);return}
     if(kind==="ok"){tone(523,523,t,.14,"triangle",.32);tone(659,659,t+.1,.14,"triangle",.32);tone(784,784,t+.2,.3,"triangle",.34);tone(1568,1568,t+.2,.25,"sine",.08)}
     else if(kind==="risky"){tone(440,330,t,.22,"sine",.3);tone(370,277,t+.2,.3,"sine",.28)}
     else if(kind==="to"){whistle(t,.22);whistle(t+.3,.45);tone(150,90,t+.05,.5,"sawtooth",.06)}
