@@ -1,0 +1,644 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Playbook">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>HoopStrategy Playbook</title>
+<link rel="icon" href="favicon.ico" sizes="any">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bangers&family=Open+Sans:wght@700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#000;--pill:#33478f;--panel:#14275a;--line:#2a4285;--ink:#fff;--soft:#b9c6ea;--red:#e2323c;--gold:#ffd23f;--cyan:#3ee0ff;--good:#2fd07a;--ball:#ff8a1f;
+--st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px);--sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px)}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;background:var(--bg);color:var(--ink);font-family:"Open Sans",system-ui,sans-serif;font-weight:700}
+body{overscroll-behavior:none;touch-action:manipulation}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+a{color:inherit;text-decoration:none}
+.disp{font-family:Bangers,"Comic Sans MS",sans-serif;font-weight:400;letter-spacing:.03em}
+
+/* HOME */
+#home{min-height:100%;padding:calc(var(--st) + 28px) calc(var(--sr) + 28px) calc(var(--sb) + 40px) calc(var(--sl) + 28px);max-width:1280px;margin:0 auto}
+.top{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin-bottom:28px}
+.eyebrow{color:var(--gold);font-size:15px;letter-spacing:.14em;text-transform:uppercase}
+.title{font-size:clamp(56px,9vw,92px);line-height:.9;margin-top:4px;text-shadow:0 4px 0 var(--pill)}
+.sub{color:var(--soft);font-size:17px;margin-top:10px}
+.gamebtn{flex:none;background:var(--pill);border:2px solid var(--line);border-radius:999px;padding:12px 20px;font-size:16px;white-space:nowrap}
+.gamebtn:active{transform:scale(.96)}
+.sec{margin-top:34px}
+.sechead{display:flex;align-items:center;gap:12px;margin-bottom:16px}
+.sechead h2{font-size:44px;line-height:1}
+.sechead .bar{width:10px;height:36px;border-radius:5px}
+.sechead .n{color:var(--soft);font-size:15px;margin-left:auto}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:18px}
+.card{display:flex;flex-direction:column;background:var(--panel);border:2px solid var(--line);border-radius:20px;overflow:hidden;text-align:left;transition:transform .15s,border-color .15s}
+.card:hover{border-color:var(--soft)}
+.card:active{transform:scale(.97)}
+.thumb{background:#0b1838;aspect-ratio:16/11;display:flex;align-items:center;justify-content:center;padding:10px}
+.thumb svg{width:100%;height:100%;display:block}
+.cbody{padding:14px 16px 18px}
+.cname{font-size:30px;line-height:1}
+.csum{color:var(--soft);font-size:14.5px;line-height:1.4;margin-top:8px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.chip{font-size:12px;letter-spacing:.06em;text-transform:uppercase;padding:5px 10px;border-radius:999px;background:var(--pill)}
+.chip.o{background:var(--gold);color:#1a1a1a}.chip.d{background:var(--red)}
+
+/* PLAY VIEW */
+#play{position:fixed;inset:0;display:none;flex-direction:column;background:var(--bg)}
+#play.on{display:flex}
+.pbar{flex:none;display:flex;align-items:center;gap:14px;padding:calc(var(--st) + 12px) calc(var(--sr) + 18px) 10px calc(var(--sl) + 18px);border-bottom:2px solid var(--panel)}
+.back{flex:none;width:52px;height:52px;border-radius:50%;background:var(--pill);display:flex;align-items:center;justify-content:center}
+.back svg{width:26px;height:26px}
+.ptitle{font-size:clamp(32px,4.4vw,46px);line-height:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pbar .chips{margin:0 0 0 auto;flex:none}
+.pmain{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 380px}
+.courtwrap{position:relative;min-width:0;min-height:0;padding:14px}
+#court{width:100%;height:100%;display:block}
+.side{min-height:0;overflow:auto;border-left:2px solid var(--panel);padding:18px 20px calc(var(--sb) + 20px);display:flex;flex-direction:column;gap:18px}
+.capbox{background:var(--panel);border:2px solid var(--line);border-radius:18px;padding:16px 18px}
+.capstep{color:var(--gold);font-size:13px;letter-spacing:.12em;text-transform:uppercase}
+.captext{font-size:21px;line-height:1.3;margin-top:6px;min-height:2.6em}
+.ctrls{display:flex;align-items:center;justify-content:center;gap:10px}
+.cb{width:52px;height:52px;border-radius:50%;background:var(--pill);display:flex;align-items:center;justify-content:center;flex:none}
+.cb svg{width:24px;height:24px}
+.cb.big{width:68px;height:68px;background:var(--gold);color:#111}
+.cb.big svg{width:30px;height:30px}
+.cb:active{transform:scale(.92)}
+.speed{font-size:15px;width:52px}
+.scrub{width:100%;accent-color:var(--gold);height:28px}
+.steps{list-style:none;display:flex;flex-direction:column;gap:6px}
+.steps button{width:100%;display:flex;gap:12px;align-items:flex-start;text-align:left;padding:10px 12px;border-radius:14px;font-size:15px;line-height:1.35;color:var(--soft);border:2px solid transparent}
+.steps .num{flex:none;width:26px;height:26px;border-radius:50%;background:var(--pill);color:var(--ink);font-size:13px;display:flex;align-items:center;justify-content:center;margin-top:-1px}
+.steps button.on{background:var(--panel);border-color:var(--line);color:var(--ink)}
+.steps button.on .num{background:var(--gold);color:#111}
+.steps button.done .num{background:var(--line)}
+.h3{font-size:24px;color:var(--gold)}
+.keys{list-style:none;display:flex;flex-direction:column;gap:8px;margin-top:8px}
+.keys li{font-size:15px;line-height:1.4;color:var(--soft);padding-left:20px;position:relative}
+.keys li:before{content:"";position:absolute;left:3px;top:.55em;width:8px;height:8px;border-radius:50%;background:var(--gold)}
+.legend{display:grid;grid-template-columns:1fr 1fr;gap:8px 12px;font-size:13px;color:var(--soft)}
+.legend div{display:flex;align-items:center;gap:8px}
+.legend svg{width:40px;height:18px;flex:none}
+
+@media (orientation:portrait),(max-width:900px){
+ .pmain{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) auto}
+ .courtwrap{padding:10px 14px}
+ .side{border-left:0;border-top:2px solid var(--panel);max-height:44vh;padding-top:14px}
+ .full .side{max-height:36vh}
+}
+@media (max-width:600px){
+ .pbar .chips{display:none}
+ .captext{font-size:18px}
+}
+</style>
+</head>
+<body>
+
+<main id="home">
+ <div class="top">
+  <div>
+   <div class="eyebrow">HoopStrategy</div>
+   <h1 class="title disp">Playbook</h1>
+   <p class="sub">Tap a play to watch it happen on the court.</p>
+  </div>
+  <a class="gamebtn" href="./">Play the game ›</a>
+ </div>
+ <section class="sec">
+  <div class="sechead"><span class="bar" style="background:var(--gold)"></span><h2 class="disp">Offense</h2><span class="n" id="nO"></span></div>
+  <div class="grid" id="gO"></div>
+ </section>
+ <section class="sec">
+  <div class="sechead"><span class="bar" style="background:var(--red)"></span><h2 class="disp">Defense</h2><span class="n" id="nD"></span></div>
+  <div class="grid" id="gD"></div>
+ </section>
+</main>
+
+<div id="play">
+ <header class="pbar">
+  <button class="back" id="back" aria-label="All plays"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
+  <h1 class="ptitle disp" id="ptitle"></h1>
+  <div class="chips" id="pchips"></div>
+ </header>
+ <div class="pmain">
+  <div class="courtwrap"><svg id="court" preserveAspectRatio="xMidYMid meet"></svg></div>
+  <aside class="side">
+   <div class="capbox"><div class="capstep" id="capstep"></div><div class="captext" id="captext"></div></div>
+   <div>
+    <div class="ctrls">
+     <button class="cb" id="bRestart" aria-label="Restart"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 1 0 2.5-5.8"/><path d="M4 4v5h5"/></svg></button>
+     <button class="cb" id="bPrev" aria-label="Previous step"><svg viewBox="0 0 24 24" fill="#fff"><path d="M6 5h2.5v14H6z"/><path d="M19 5v14L9 12z"/></svg></button>
+     <button class="cb big" id="bPlay" aria-label="Play"></button>
+     <button class="cb" id="bNext" aria-label="Next step"><svg viewBox="0 0 24 24" fill="#fff"><path d="M15.5 5H18v14h-2.5z"/><path d="M5 5v14l10-7z"/></svg></button>
+     <button class="cb speed" id="bSpeed" aria-label="Speed">1x</button>
+    </div>
+    <input class="scrub" id="scrub" type="range" min="0" max="1000" value="0" aria-label="Timeline">
+   </div>
+   <ol class="steps" id="steps"></ol>
+   <div><div class="h3 disp">Key points</div><ul class="keys" id="keys"></ul></div>
+   <div class="legend" id="legend"></div>
+  </aside>
+ </div>
+</div>
+
+<script>
+/* ============================================================
+   PLAY DATA
+   Coordinates are in feet. x: 0 to 50 across the court.
+   y: 0 is the baseline under the hoop the offense attacks, 94 is the far baseline.
+   Hoop centers: (25, 5.25) and (25, 88.75).
+   o / d keys are player numbers. A value is [x, y] or [x, y, cx, cy] where
+   (cx, cy) bends the path (curved cut). ball: 3 = offense 3, "x3" = red 3.
+   d:"man" plays auto-guard each player; step.d overrides, step.match swaps who guards who.
+   ============================================================ */
+const FIVE_OUT={1:[25,27],2:[9.5,20.5],3:[40.5,20.5],4:[3.5,5],5:[46.5,5]};
+const Z_TOP={1:[20.5,23],2:[29.5,23],3:[38,11],4:[12,11],5:[25,8.5]};
+const Z_RW ={1:[27,19.5],2:[37.5,18.6],3:[42.3,11],4:[19.5,10],5:[30,7.5]};
+const Z_RC ={1:[28,17],2:[38,15.5],3:[43.5,7],4:[21,10],5:[34.5,6.5]};
+const Z_LW ={1:[13,18.5],2:[23,19.5],3:[30,8],4:[8,11.5],5:[19.5,10]};
+
+const PLAYS=[
+/* ---------- OFFENSE ---------- */
+{id:"pick-and-roll",name:"Pick and Roll",side:"offense",court:"half",level:"Beginner",d:"man",
+ summary:"A big sets a screen for the ball handler, then rolls to the hoop.",
+ keys:["The screener stands still and wide, like a wall.","Wait for the screen, then dribble shoulder to shoulder past it.","The roller keeps a hand up, ready for the pass."],
+ steps:[
+ {cap:"1 has the ball at the top. 5 waits near the hoop.",o:{1:[25,28],2:[9.5,20.5],3:[40.5,20.5],4:[3.5,5],5:[32,9]},ball:1},
+ {cap:"5 runs up and sets a screen next to 1's defender.",o:{5:[28.6,25.2]},screens:[5]},
+ {cap:"1 dribbles off the screen. 5 rolls to the hoop.",o:{1:[35,18,33,24],5:[28,10,31,18]},d:{1:[30.5,25],5:[33.4,15.4]}},
+ {cap:"Red 5 jumps out to stop 1, so 1 passes to the rolling 5.",ball:5,o:{5:[27,8]},d:{1:[32.5,21],5:[33.4,15]}},
+ {cap:"5 finishes the layup. Two points!",shot:true,o:{5:[26,6.6]},d:{5:[30,10],1:[31,17]}}
+ ]},
+{id:"give-and-go",name:"Give and Go",side:"offense",court:"half",level:"Beginner",d:"man",
+ summary:"Pass to a teammate, cut to the hoop, and get the ball right back.",
+ keys:["Give: make a crisp pass, then move right away.","Fake one way before you cut the other way.","Cut in front of your defender with your hand up."],
+ steps:[
+ {cap:"1 has the ball at the top of the key.",o:{1:[25,28],2:[9.5,20.5],3:[40.5,20.5],4:[3.5,5],5:[46.5,5]},ball:1},
+ {cap:"Give! 1 passes to 2 on the wing.",ball:2},
+ {cap:"1 takes a step away to fool the defender.",o:{1:[29.5,25]}},
+ {cap:"Go! 1 cuts hard to the hoop.",o:{1:[21,10,25,19]},d:{1:[25.5,18]}},
+ {cap:"2 passes the ball right back to 1.",ball:1,o:{1:[22.5,7.5]},d:{1:[25,13]}},
+ {cap:"Layup! Two points.",shot:true}
+ ]},
+{id:"backdoor-cut",name:"Backdoor Cut",side:"offense",court:"half",level:"Beginner",d:"man",
+ summary:"When your defender plays too close, cut behind them to the hoop.",
+ keys:["Watch your defender. If they block the pass, go backdoor.","Plant your outside foot and explode to the hoop.","Passer: use a bounce pass so the defender cannot reach it."],
+ steps:[
+ {cap:"2 is on the wing. Red 2 is standing in the passing lane.",o:{1:[25,28],2:[40.5,20.5],3:[9.5,20.5],4:[3.5,5],5:[17,8]},ball:1,d:{2:[37.5,22]}},
+ {cap:"2 steps up like they want the ball. Red 2 follows.",o:{2:[38.5,23.5]},d:{2:[35.2,24.4]}},
+ {cap:"2 plants a foot and cuts behind the defender!",o:{2:[30,9,39,14]},d:{2:[35,20]}},
+ {cap:"1 throws a bounce pass to 2.",ball:2,o:{2:[28,7.5]},d:{2:[33,13]}},
+ {cap:"Layup! Two points.",shot:true}
+ ]},
+{id:"motion",name:"Pass, Cut, Fill",side:"offense",court:"half",level:"Beginner",d:"man",
+ summary:"Five players spread out. Pass, cut to the hoop, and fill the open spot.",
+ keys:["After you pass, always cut.","When a spot opens up, fill it.","Keep the floor spread. Do not bunch up."],
+ steps:[
+ {cap:"Everyone spreads out. Five players, five spots.",o:FIVE_OUT,ball:1},
+ {cap:"Pass! 1 passes to 3 on the wing.",ball:3},
+ {cap:"Cut! 1 runs to the hoop looking for the ball.",o:{1:[25,9,27,18]}},
+ {cap:"Fill! 2 moves to the top, 4 moves to the wing, 1 fills the corner.",o:{2:[25,27],4:[9.5,20.5],1:[3.5,5,13,7]}},
+ {cap:"3 passes to 2 at the top.",ball:2},
+ {cap:"3 cuts to the hoop. 5 fills the wing.",o:{3:[25,9,32,16],5:[40.5,20.5]}},
+ {cap:"3 fills the open corner. Pass, cut, fill, and keep it moving!",o:{3:[46.5,5,37,7]}}
+ ]},
+{id:"horns",name:"Horns",side:"offense",court:"half",level:"Intermediate",d:"man",
+ summary:"Two bigs at the elbows give the guard a screen and two options.",
+ keys:["The bigs line up at the elbows, like two horns.","One big rolls to the hoop, the other pops out for a shot.","The guard reads the defense and picks the open player."],
+ steps:[
+ {cap:"Horns set: 4 and 5 stand at the elbows. Shooters wait in the corners.",o:{1:[25,29],4:[19,19.5],5:[31,19.5],2:[3.5,5],3:[46.5,5]},ball:1},
+ {cap:"5 steps up to set a screen for 1.",o:{5:[28.6,26.4]},screens:[5]},
+ {cap:"1 drives off the screen. 5 rolls to the hoop and 4 pops out to the top.",o:{1:[35.5,18,33,25],5:[29,9,31,17],4:[23,27]},d:{1:[31,25],5:[33.6,15.4],4:[24,13]}},
+ {cap:"The defense covers 5, so 1 passes to 4 at the top.",ball:4,d:{1:[33,21],5:[33.8,15],4:[23.5,18.5]}},
+ {cap:"4 shoots the three. Splash!",shot:true,d:{4:[23.2,23.5]}}
+ ]},
+{id:"fast-break",name:"Fast Break",side:"offense",court:"full",level:"Intermediate",d:"explicit",
+ summary:"Grab the rebound and race the other way before the defense gets back.",
+ keys:["Rebound, outlet pass, go!","Ball goes to the middle. Runners stay wide.","3 on 2: make the defense pick someone, then pass to the open player."],
+ steps:[
+ {cap:"Red team misses a shot. 5 grabs the rebound.",o:{5:[23,86],1:[9,80],2:[41,76],3:[15,79],4:[30,83]},d:{1:[24,64],2:[33,68],3:[27,83],4:[20,89],5:[28,90]},ball:5},
+ {cap:"5 throws the outlet pass to 1. Everyone starts running.",ball:1,o:{1:[7,74],2:[43,64],3:[13,70]},d:{1:[25,52],2:[30,58],3:[25,78],4:[21,84],5:[27,85]},dur:1.4},
+ {cap:"1 dribbles to the middle. 2 and 3 sprint wide.",o:{1:[25,50,14,61],2:[44,36],3:[6,38],4:[24,72],5:[22,80]},d:{1:[25,24],2:[26,12],3:[27,64],4:[23,72],5:[28,78]},dur:1.9},
+ {cap:"1 stops at the top. 2 and 3 cut to the hoop.",o:{1:[25,28],2:[39,11,45,20],3:[11,11,5,20],4:[22,50],5:[27,60]},d:{1:[25,22.5],2:[27,9],3:[28,44],4:[24,54],5:[29,62]},dur:1.7},
+ {cap:"3 on 2! 1 passes to 2.",ball:2,o:{2:[38,10],4:[22,40],5:[27,50]},d:{2:[35,9],1:[26,15],3:[28,36],4:[24,46],5:[29,54]}},
+ {cap:"Red 2 jumps out, so 2 passes across to 3.",ball:3,o:{3:[21,7.5,13,9],4:[22,32],5:[27,42]},d:{1:[24.5,12],2:[36,9.5],3:[27,28],4:[24,38],5:[29,46]}},
+ {cap:"Layup! That is a fast break.",shot:true,o:{3:[22.5,6]},d:{1:[24.5,10]}}
+ ]},
+{id:"box-inbound",name:"Box Inbound",side:"offense",court:"half",level:"Intermediate",d:"man",
+ summary:"Four players in a box under the hoop. A screen springs a cutter free.",
+ keys:["Line up in a box: two on the blocks, two on the elbows.","The inbounder slaps the ball to start the play.","The screener holds still. The cutter runs right off their shoulder."],
+ steps:[
+ {cap:"3 inbounds the ball. Everyone else lines up in a box.",o:{3:[33,-2],4:[19,8.5],5:[31,8.5],1:[19,19.5],2:[31,19.5]},ball:3},
+ {cap:"4 runs up and screens 1's defender. 2 runs to the corner.",o:{4:[20,12.6],2:[44.5,5,40,14]},screens:[4],d:{1:[19.5,16.2]}},
+ {cap:"1 curls around the screen to the hoop.",o:{1:[23.5,6.5,12,13]},d:{1:[19.5,16]}},
+ {cap:"3 passes it in to 1.",ball:1,o:{1:[24,6]},d:{1:[21,11]}},
+ {cap:"Layup! Two points.",shot:true}
+ ]},
+
+/* ---------- DEFENSE ---------- */
+{id:"man-help",name:"Man-to-Man Help",side:"defense",court:"half",level:"Beginner",d:"man",
+ summary:"Guard your player, but slide toward the ball so you can help.",
+ keys:["Stay between your player and the hoop.","When the ball moves, everyone moves.","Far from the ball? Stand near the paint, ready to help."],
+ steps:[
+ {cap:"Man-to-man: each red player guards one player. Ball at the top.",o:{1:[25,27],2:[9.5,20.5],3:[40.5,20.5],4:[17,8],5:[46.5,5]},ball:1},
+ {cap:"Pass to the wing. Every defender shifts toward the ball.",ball:3},
+ {cap:"Pass to the corner. Shift again. Helpers sink toward the paint.",ball:5},
+ {cap:"5 drives baseline. Red 4 slides over to stop the drive!",o:{5:[37.5,4]},d:{5:[41.5,7.5],4:[34,6]}},
+ {cap:"5 passes back out. Everyone runs back to their player.",ball:3,o:{5:[45,6]}}
+ ]},
+{id:"switch",name:"Switch the Screen",side:"defense",court:"half",level:"Intermediate",d:"man",
+ summary:"When a screen comes, two defenders trade players so nobody is left open.",
+ keys:["Talk! Yell \"Screen!\" so your teammate knows.","Yell \"Switch!\" and trade players right away.","After the switch, stay with your new player."],
+ steps:[
+ {cap:"1 has the ball. Red 1 is guarding 1.",o:{1:[25,28],2:[9.5,20.5],3:[40.5,20.5],4:[3.5,5],5:[32,9]},ball:1},
+ {cap:"5 comes up to set a screen. Red 5 follows and yells \"Screen!\"",o:{5:[28.6,25.2]},screens:[5],d:{5:[31,22]}},
+ {cap:"Switch! Red 5 takes 1 and red 1 takes 5.",o:{1:[35,18,33,24],5:[28,10,31,18]},match:{1:5,5:1}},
+ {cap:"1 has nowhere to go and passes to 3. Everyone is still guarded.",ball:3}
+ ]},
+{id:"zone-23",name:"2-3 Zone",side:"defense",court:"half",level:"Intermediate",d:"explicit",
+ summary:"Two defenders up top, three down low. Guard an area, not a player.",
+ keys:["Hands up high to block passing lanes.","Slide as a team every time the ball moves.","Whoever is closest to the ball guards it."],
+ steps:[
+ {cap:"2-3 zone: two red players up top, three down low.",o:{1:[25,28],2:[9.5,20.5],3:[40.5,20.5],4:[46.5,5],5:[16.5,7]},ball:1,d:Z_TOP},
+ {cap:"Pass to the wing. The whole zone slides together.",ball:3,d:Z_RW},
+ {cap:"Pass to the corner. Red 3 runs out and red 5 slides over.",ball:4,d:Z_RC},
+ {cap:"Pass back to the wing. Everyone slides back.",ball:3,d:Z_RW},
+ {cap:"Pass to the top. Back to the start.",ball:1,d:Z_TOP},
+ {cap:"Pass to the other wing. Same moves, other side.",ball:2,d:Z_LW}
+ ]},
+{id:"press",name:"Full-Court Press",side:"defense",court:"full",level:"Advanced",d:"explicit",
+ summary:"Guard the whole court. Trap the ball near the sideline and steal bad passes.",
+ keys:["Let the ball come in, then trap near the sideline or corner.","Two players trap. The other three guard the closest passing lanes.","League rule: only press in the 2nd and 4th periods, and not when you are way ahead."],
+ steps:[
+ {cap:"Gold must inbound under their own hoop. Red guards the whole court.",o:{4:[25,96.5],1:[14,82],2:[36,82],3:[25,62],5:[25,36]},d:{5:[25,91],1:[16,78.5],2:[34,78.5],3:[25,66],4:[25,32]},ball:4},
+ {cap:"Let the ball come in to the corner.",ball:1,o:{1:[11,85,12,82]},d:{1:[13,80],5:[21,90]}},
+ {cap:"Trap! Red 5 and red 1 trap 1 by the sideline. Everyone else guards a passing lane.",o:{4:[22,91],2:[38,74],3:[15,64]},d:{5:[14.5,86.5],1:[11,81.4],2:[26,74],3:[18.5,68],4:[23,44]}},
+ {cap:"Trapped, 1 throws a lob. Red 3 jumps in front. Steal!",ball:"x3",o:{3:[13,61]},d:{3:[15.5,69]}},
+ {cap:"Red 3 races to the other hoop.",o:{3:[19,73],1:[14,80]},d:{3:[23.5,85,20,80]}},
+ {cap:"Layup! The press worked.",shot:true}
+ ]},
+{id:"get-back",name:"Get Back",side:"defense",court:"full",level:"Beginner",d:"explicit",
+ summary:"When the other team gets the ball, sprint back and protect the hoop.",
+ keys:["Shot goes up? Guards start running back.","First one back protects the hoop. Second one back stops the ball.","Then everyone finds their player."],
+ steps:[
+ {cap:"Red's shot misses. Gold gets the rebound. Time to get back!",o:{5:[24,86],4:[18,82],1:[10,77],2:[40,75],3:[31,80]},d:{5:[27,89],4:[20,85.5],1:[24,70],2:[36,71],3:[34,84]},ball:5},
+ {cap:"5 throws the outlet. Red's guards sprint back right away.",ball:1,o:{1:[8,72],2:[42,60],3:[32,68]},d:{1:[25,50],2:[34,56],3:[32,78],4:[21,80],5:[27,84]}},
+ {cap:"Red 1 gets back first and protects the hoop. Red 2 stops the ball.",o:{1:[20,50,12,60],2:[43,34],3:[8,42],4:[18,66],5:[25,74]},d:{1:[25,10],2:[21,45],3:[20,60],4:[23,68],5:[28,76]},dur:1.9},
+ {cap:"Everyone else sprints back to the paint.",o:{1:[22,32],2:[42,18],3:[8,20],4:[18,46],5:[26,54]},d:{1:[29,11],2:[22,28],3:[12,26],4:[20,40],5:[27,48]},dur:1.7},
+ {cap:"Match up! Every player is guarded and the hoop is safe.",o:{1:[24,27],2:[40.5,20.5],3:[9.5,20.5],4:[18,9],5:[32,9]},auto:true}
+ ]}
+];
+
+/* ============================================================
+   GEOMETRY + BUILD
+   ============================================================ */
+const HOOP_T=[25,5.25],HOOP_B=[25,88.75];
+const OIDS=["1","2","3","4","5"],DIDS=["x1","x2","x3","x4","x5"],IDS=[...OIDS,...DIDS];
+const sub=(a,b)=>[a[0]-b[0],a[1]-b[1]],add=(a,b)=>[a[0]+b[0],a[1]+b[1]],mul=(a,s)=>[a[0]*s,a[1]*s];
+const len=a=>Math.hypot(a[0],a[1]),unit=a=>{const l=len(a)||1;return[a[0]/l,a[1]/l]};
+const lerp=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t];
+const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v));
+const ease=t=>t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2;
+function bez(a,c,b,t){if(!c)return lerp(a,b,t);const u=1-t;return[u*u*a[0]+2*u*t*c[0]+t*t*b[0],u*u*a[1]+2*u*t*c[1]+t*t*b[1]]}
+
+function autoD(pos,ballId,match){
+ const out={};const B=ballId&&ballId!=="rim"&&pos[ballId]?pos[ballId]:HOOP_T;
+ for(const dn of OIDS){
+  const P=pos[String(match[dn])];if(!P)continue;
+  let D;
+  if(String(match[dn])===ballId){D=add(P,mul(unit(sub(HOOP_T,P)),3.1))}
+  else{
+   const toH=sub(HOOP_T,P);let help=mul(sub(B,P),.2);if(len(help)>6)help=mul(unit(help),6);
+   D=add(add(P,mul(unit(toH),Math.min(4.5,len(toH)*.35))),help);
+  }
+  out["x"+dn]=[clamp(D[0],1.6,48.4),clamp(D[1],1.6,92.4)];
+ }
+ return out;
+}
+
+// nudge auto-placed defenders so tokens never stack on top of each other
+function spread(dp,np,fixed,MIN=3.7){
+ for(let it=0;it<10;it++){
+  for(const id of Object.keys(dp)){
+   if(fixed&&fixed[id.slice(1)])continue;
+   const others=[...OIDS.map(o=>np[o]),...Object.keys(dp).filter(o=>o!==id).map(o=>(fixed&&fixed[o.slice(1)])?fixed[o.slice(1)]:dp[o])];
+   for(const q of others){
+    if(!q)continue;const v=sub(dp[id],q),l=len(v);
+    if(l<MIN){const dir=l>.01?unit(v):[0,-1];dp[id]=add(dp[id],mul(dir,(MIN-l)*.6))}
+   }
+  }
+ }
+}
+function build(play){
+ let pos={},ball=null;const match={1:"1",2:"2",3:"3",4:"4",5:"5"};
+ const segs=[];
+ play.steps.forEach((st,k)=>{
+  const prevPos={...pos},prevBall=ball;const moves={};
+  const np={...pos};
+  if(st.o)for(const[n,v]of Object.entries(st.o)){np[n]=[v[0],v[1]];moves[n]={to:[v[0],v[1]],c:v.length>2?[v[2],v[3]]:null}}
+  if(st.match)for(const[a,b]of Object.entries(st.match))match[a]=String(b);
+  let nb=st.ball!==undefined?String(st.ball):ball;if(st.shot)nb="rim";
+  let dp={};
+  if(play.d==="man"||st.auto){dp=autoD(np,nb,match);spread(dp,np,st.d)}
+  if(st.d)for(const[n,v]of Object.entries(st.d))dp["x"+n]=[v[0],v[1]];
+  if(play.court==="full")spread(dp,np,null,5.6);
+  for(const[id,v]of Object.entries(dp)){np[id]=v;moves[id]={to:v,c:null}}
+  if(k>0){for(const id of Object.keys(moves)){moves[id].from=prevPos[id];if(!prevPos[id]||len(sub(moves[id].to,prevPos[id]))<.3)delete moves[id]}}
+  segs.push({cap:st.cap,from:prevPos,to:{...np},moves:k?moves:{},ballFrom:prevBall,ballTo:nb,
+   pass:k&&!st.shot&&prevBall&&nb!==prevBall?{a:prevBall,b:nb}:null,shot:k&&st.shot?{a:prevBall}:null,
+   screens:(st.screens||[]).map(String),dur:st.dur||1.5});
+  pos=np;ball=nb;
+ });
+ // timing
+ let t=0;segs.forEach((s,k)=>{s.start=t;if(k===0){s.lead=0;s.dur=0;s.hold=1.6}else{s.lead=.55;s.hold=s.shot?1.6:.9}s.len=s.lead+s.dur+s.hold;t+=s.len});
+ return{segs,total:t};
+}
+
+/* ============================================================
+   RENDERING
+   ============================================================ */
+const NS="http://www.w3.org/2000/svg";
+function el(tag,attrs,parent){const e=document.createElementNS(NS,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);if(parent)parent.appendChild(e);return e}
+function makeView(court,landscape){
+ if(court==="half")return{vb:"-2.5 -4 55 52.5",map:p=>p};
+ if(landscape)return{vb:"-4 -2.5 102 55",map:p=>[94-p[1],p[0]]};
+ return{vb:"-2.5 -4 55 102",map:p=>p};
+}
+const fmt=n=>Math.round(n*100)/100;
+function pathOf(pts,map,close){return pts.map((p,i)=>{const q=map(p);return(i?"L":"M")+fmt(q[0])+" "+fmt(q[1])}).join("")+(close?"Z":"")}
+function arcPts(c,r,a0,a1,n=40){const o=[];for(let i=0;i<=n;i++){const a=a0+(a1-a0)*i/n;o.push([c[0]+r*Math.cos(a),c[1]+r*Math.sin(a)])}return o}
+
+function drawCourt(svg,view,court){
+ const m=view.map,L=court==="full"?94:47;
+ const g=el("g",{},svg);
+ el("path",{d:pathOf([[0,0],[50,0],[50,L],[0,L]],m,true),fill:"#1a2f6b"},g);
+ // planks
+ for(let x=2.5;x<50;x+=2.5)el("path",{d:pathOf([[x,0],[x,L]],m),stroke:"#fff","stroke-opacity":.035,"stroke-width":.12},g);
+ const line={fill:"none",stroke:"#c9d5f5","stroke-opacity":.75,"stroke-width":.28,"stroke-linejoin":"round"};
+ const ends=court==="full"?[0,1]:[0];
+ for(const e of ends){
+  const f=p=>e?[p[0],94-p[1]]:p; // mirror for far end
+  const F=pts=>pts.map(f);
+  el("path",{d:pathOf(F([[19,0],[31,0],[31,19],[19,19]]),m,true),fill:"#2b4596"},g);
+  el("path",{d:pathOf(F([[19,0],[19,19],[31,19],[31,0]]),m),...line},g);
+  el("path",{d:pathOf(F(arcPts([25,19],6,0,Math.PI*2,48)),m,true),...line},g);
+  // 3pt: corners at x=5.25 / 44.75, arc r=19.75
+  const a=Math.PI;const arc=arcPts([25,5.25],19.75,0,a,60);
+  el("path",{d:pathOf(F([[44.75,0],...arc,[5.25,0]]),m),...line},g);
+  el("path",{d:pathOf(F(arcPts([25,5.25],4,0,Math.PI,24)),m),...line},g);
+  // backboard + rim
+  el("path",{d:pathOf(F([[22,4],[28,4]]),m),stroke:"#fff","stroke-width":.45},g);
+  el("path",{d:pathOf(F([[25,4],[25,4.5]]),m),stroke:"#fff","stroke-width":.3},g);
+  const rc=m(f([25,5.25]));el("circle",{cx:rc[0],cy:rc[1],r:.85,fill:"none",stroke:"#ff8a1f","stroke-width":.32},g);
+ }
+ // half court line + center circle
+ if(court==="full"){
+  el("path",{d:pathOf([[0,47],[50,47]],m),...line},g);
+  el("path",{d:pathOf(arcPts([25,47],6,0,Math.PI*2,48),m,true),...line},g);
+  const c=m([25,47]);el("circle",{cx:c[0],cy:c[1],r:2,fill:"#2b4596"},g);
+ }else{
+  el("path",{d:pathOf(arcPts([25,47],6,Math.PI,Math.PI*2,30),m),...line},g);
+ }
+ el("path",{d:pathOf([[0,0],[50,0],[50,L],[0,L]],m,true),...line,"stroke-width":.45,"stroke-opacity":.95},g);
+ return g;
+}
+
+function defs(svg){
+ const d=el("defs",{},svg);
+ for(const[id,c]of[["g","#ffd23f"],["r","#ff6b72"],["w","#ffffff"]]){
+  const mk=el("marker",{id:"ah-"+id,viewBox:"0 0 10 10",refX:"5",refY:"5",markerWidth:"3.4",markerHeight:"3.4",orient:"auto-start-reverse",markerUnits:"strokeWidth"},d);
+  el("path",{d:"M0 0L10 5L0 10z",fill:c},mk);
+ }
+}
+
+// polyline helpers (screen space)
+function polyLen(p){let s=0;for(let i=1;i<p.length;i++)s+=len(sub(p[i],p[i-1]));return s}
+function resample(p,step){const out=[p[0]];let carry=0;for(let i=1;i<p.length;i++){const a=p[i-1],b=p[i],l=len(sub(b,a));let d=step-carry;while(d<=l){out.push(lerp(a,b,d/l));d+=step}carry=l-(d-step)}if(len(sub(out[out.length-1],p[p.length-1]))>.01)out.push(p[p.length-1]);return out}
+function trim(p,s,e){const L=polyLen(p);if(L<s+e+.5)return null;const r=resample(p,.25);const a=Math.round(s/.25),b=r.length-1-Math.round(e/.25);return r.slice(a,b+1)}
+const D=pts=>pts.map((q,i)=>(i?"L":"M")+fmt(q[0])+" "+fmt(q[1])).join("");
+
+function arrowPath(kind,worldPts,map,g,color,op){
+ const scr=worldPts.map(map);
+ const endTrim=(kind==="screen"?1.9:2.1)*TS;
+ const p=trim(scr,1.9*TS,endTrim);if(!p)return;
+ const mk=color==="#ffd23f"?"g":color==="#ff6b72"?"r":"w";
+ const base={fill:"none",stroke:color,"stroke-width":.42,"stroke-linecap":"round","stroke-linejoin":"round",opacity:op};
+ if(kind==="dribble"){
+  const r=resample(p,.55);const z=[r[0]];const stop=r.length-4;
+  for(let i=1;i<r.length;i++){
+   if(i<stop){const dir=unit(sub(r[Math.min(i+1,r.length-1)],r[i-1]));const n=[-dir[1],dir[0]];z.push(add(r[i],mul(n,(i%2?1:-1)*.55)))}else z.push(r[i]);
+  }
+  el("path",{d:D(z),...base,"marker-end":`url(#ah-${mk})`},g);
+ }else if(kind==="screen"){
+  el("path",{d:D(p),...base},g);
+  const a=p[p.length-2],b=p[p.length-1],dir=unit(sub(b,a)),n=[-dir[1],dir[0]];
+  el("path",{d:D([add(b,mul(n,1.5)),add(b,mul(n,-1.5))]),...base,"stroke-width":.6},g);
+ }else{
+  el("path",{d:D(p),...base,"stroke-dasharray":kind==="pass"?"1 .75":"none","marker-end":`url(#ah-${mk})`},g);
+ }
+}
+
+function sampleMove(mv,n=28){const o=[];for(let i=0;i<=n;i++)o.push(bez(mv.from,mv.c,mv.to,i/n));return o}
+
+function drawSegArrows(g,play,seg,map,op){
+ const showD=play.side==="defense";
+ for(const[id,mv]of Object.entries(seg.moves)){
+  const isD=id[0]==="x";
+  if(isD&&!showD)continue;
+  let kind="cut";
+  if(seg.screens.includes(id))kind="screen";
+  else if(id===seg.ballFrom&&!seg.pass&&!seg.shot)kind="dribble";
+  const color=isD?"#ff6b72":"#ffd23f";
+  const o=(play.side==="defense"&&!isD)?op*.45:op;
+  arrowPath(kind,sampleMove(mv),map,g,color,o);
+ }
+ if(seg.pass){
+  const a=seg.from[seg.pass.a],b=seg.to[seg.pass.b];
+  if(a&&b)arrowPath("pass",[a,b],map,g,"#ffffff",op);
+ }
+ if(seg.shot&&seg.from[seg.shot.a]){
+  const s=seg.to[seg.shot.a]||seg.from[seg.shot.a];const h=nearHoop(s);
+  arrowPath("pass",[s,lerp(s,h,.5),h],map,g,"#ffffff",op*.8);
+ }
+}
+let TS=1;
+const nearHoop=p=>p[1]>47?HOOP_B:HOOP_T;
+
+function makeTokens(svg){
+ const tg=el("g",{},svg);const toks={};
+ for(const id of[...DIDS,...OIDS]){
+  const isD=id[0]==="x";
+  const g=el("g",{},tg);
+  el("circle",{r:1.75,fill:isD?"#e2323c":"#ffd23f",stroke:isD?"#5a0b10":"#5a4200","stroke-width":.28},g);
+  const t=el("text",{"text-anchor":"middle","dominant-baseline":"central",y:.08,"font-family":"Open Sans, sans-serif","font-weight":"800","font-size":"2.1",fill:isD?"#fff":"#1a1a1a"},g);
+  t.textContent=isD?id.slice(1):id;
+  toks[id]=g;
+ }
+ return toks;
+}
+function makeBall(svg){
+ const g=el("g",{},svg);
+ const s=el("g",{},g);
+ el("circle",{r:.82,fill:"#ff8a1f",stroke:"#6b2e00","stroke-width":.16},s);
+ el("path",{d:"M-.82 0H.82M0 -.82V.82",stroke:"#6b2e00","stroke-width":.12},s);
+ return{g,s};
+}
+
+/* ---------- static thumbnail ---------- */
+function thumb(play){
+ const B=build(play);const v=makeView(play.court,true);TS=play.court==="full"?1.5:1;
+ const svg=el("svg",{viewBox:v.vb,preserveAspectRatio:"xMidYMid meet"});
+ defs(svg);drawCourt(svg,v,play.court);
+ const ag=el("g",{},svg);
+ B.segs.slice(1).forEach(s=>drawSegArrows(ag,play,s,v.map,.9));
+ const toks=makeTokens(svg);const st=B.segs[0].to;
+ for(const id of IDS){const p=st[id];if(!p){toks[id].style.display="none";continue}const q=v.map(p);toks[id].setAttribute("transform",`translate(${fmt(q[0])} ${fmt(q[1])}) scale(${TS})`)}
+ const b=makeBall(svg);const bp=v.map(st[B.segs[0].ballTo]);b.g.setAttribute("transform",`translate(${fmt(bp[0]+.95*TS)} ${fmt(bp[1]+.95*TS)}) scale(${TS})`);
+ return svg;
+}
+
+/* ============================================================
+   HOME
+   ============================================================ */
+const chipHTML=p=>`<span class="chip ${p.side==="offense"?"o":"d"}">${p.side}</span><span class="chip">${p.court==="full"?"Full court":"Half court"}</span><span class="chip">${p.level}</span>`;
+function renderHome(){
+ for(const side of["offense","defense"]){
+  const grid=document.getElementById(side==="offense"?"gO":"gD");grid.innerHTML="";
+  const list=PLAYS.filter(p=>p.side===side);
+  document.getElementById(side==="offense"?"nO":"nD").textContent=list.length+" plays";
+  for(const p of list){
+   const a=document.createElement("a");a.className="card";a.href="#/play/"+p.id;
+   a.innerHTML=`<div class="thumb"></div><div class="cbody"><div class="cname disp">${p.name}</div><div class="csum">${p.summary}</div><div class="chips">${chipHTML(p)}</div></div>`;
+   a.querySelector(".thumb").appendChild(thumb(p));
+   grid.appendChild(a);
+  }
+ }
+}
+
+/* ============================================================
+   PLAYER
+   ============================================================ */
+const $=id=>document.getElementById(id);
+const ICON_PLAY='<svg viewBox="0 0 24 24" fill="#111"><path d="M7 4.5v15l12.5-7.5z"/></svg>';
+const ICON_PAUSE='<svg viewBox="0 0 24 24" fill="#111"><path d="M6 4.5h4.2v15H6zM13.8 4.5H18v15h-4.2z"/></svg>';
+const ICON_REPLAY='<svg viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 1 0 2.5-5.8"/><path d="M4 4v5h5"/></svg>';
+let P=null; // current player state
+function openPlay(play){
+ const B=build(play);
+ P={play,B,t:0,playing:false,speed:1,seg:-1,last:0,raf:0,view:null,land:null};
+ $("ptitle").textContent=play.name;$("pchips").innerHTML=chipHTML(play);
+ $("play").classList.add("on");$("play").classList.toggle("full",play.court==="full");$("home").style.display="none";
+ $("keys").innerHTML=play.keys.map(k=>`<li>${k}</li>`).join("");
+ $("steps").innerHTML=B.segs.map((s,i)=>`<li><button data-i="${i}"><span class="num">${i?i:"•"}</span><span>${s.cap}</span></button></li>`).join("");
+ $("steps").querySelectorAll("button").forEach(b=>b.onclick=()=>{seek(B.segs[+b.dataset.i].start+(+b.dataset.i?0:0));if(!P.playing)play_();});
+ legend(play);
+ setupCourt(true);
+ seek(0);setTimeout(()=>{if(P&&P.play===play)play_()},450);
+}
+function closePlay(){pause();P=null;$("play").classList.remove("on");$("home").style.display="";}
+
+function setupCourt(force){
+ const svg=$("court");const box=svg.getBoundingClientRect();
+ const land=P.play.court==="full"?box.width>box.height*1.05:false;
+ if(!force&&land===P.land)return;
+ P.land=land;TS=P.play.court==="full"?1.5:1;const v=makeView(P.play.court,land);P.view=v;
+ svg.innerHTML="";svg.setAttribute("viewBox",v.vb);
+ defs(svg);drawCourt(svg,v,P.play.court);
+ P.ag=el("g",{},svg);P.toks=makeTokens(svg);P.ball=makeBall(svg);
+ P.pop=el("text",{"text-anchor":"middle","font-family":"Bangers, sans-serif","font-size":"5",fill:"#ffd23f",stroke:"#000","stroke-width":".5","paint-order":"stroke",opacity:0},svg);
+ P.seg=-1;render();
+}
+
+function segAt(t){const S=P.B.segs;for(let i=S.length-1;i>=0;i--)if(t>=S[i].start-1e-6)return i;return 0}
+function render(){TS=P.play.court==="full"?1.5:1;
+ const{B,view}=P;const map=view.map;const t=P.t;const k=segAt(t);const s=B.segs[k];const loc=t-s.start;
+ // arrows (rebuild on segment change)
+ if(k!==P.seg){
+  P.seg=k;P.ag.innerHTML="";
+  if(k>0)drawSegArrows(P.ag,P.play,s,map,1);
+  $("capstep").textContent=k?`Step ${k} of ${B.segs.length-1}`:"Setup";
+  $("captext").textContent=s.cap;
+  $("steps").querySelectorAll("button").forEach((b,i)=>{b.classList.toggle("on",i===k);b.classList.toggle("done",i<k)});
+  const on=$("steps").querySelector("button.on");if(on&&P.playing)on.scrollIntoView({block:"nearest",behavior:"smooth"});
+ }
+ const u=k?clamp((loc-s.lead)/(s.dur||1)):1,p=ease(u);
+ P.ag.setAttribute("opacity",k?(loc<s.lead?clamp(loc/s.lead)*1:u>=1?.55:1):0);
+ const pos={};
+ for(const id of IDS){
+  const mv=s.moves[id];const base=k?s.from[id]:s.to[id];
+  const w=mv?bez(mv.from,mv.c,mv.to,p):(base||s.to[id]);
+  pos[id]=w;
+  const tok=P.toks[id];if(!w){tok.style.display="none";continue}tok.style.display="";
+  const q=map(w);tok.setAttribute("transform",`translate(${fmt(q[0])} ${fmt(q[1])}) scale(${TS})`);
+ }
+ // ball
+ let bp,sc=1,hand=true,popOp=0,popTxt="";
+ if(s.shot){
+  const a=pos[s.shot.a];const h=nearHoop(a);const q=clamp((p-.15)/.7);
+  if(q<=0)bp=a;else{bp=lerp(a,h,q);sc=1+.75*Math.sin(Math.PI*q);hand=q<.05}
+  if(q>=1){bp=h;hand=false;const sh=s.to[s.shot.a]||a;popTxt=len(sub(sh,h))>19.9?"+3!":"+2!";popOp=clamp((loc-s.lead-s.dur)/.25)}
+ }else if(s.pass&&k){
+  const a=pos[s.pass.a],b=pos[s.pass.b];const q=clamp((p-.05)/.8);
+  bp=q<=0?a:q>=1?b:lerp(a,b,q);
+  const lob=s.pass.b[0]==="x"||len(sub(s.from[s.pass.a],s.to[s.pass.b]))>22;
+  if(lob)sc=1+.5*Math.sin(Math.PI*q);
+ }else{
+  const id=k?s.ballFrom:s.ballTo;
+  if(id==="rim"){bp=nearHoop(pos[OIDS[0]]||[25,5]);hand=false;const prev=B.segs.slice(0,k).reverse().find(x=>x.shot);if(prev){bp=nearHoop(prev.to[prev.shot.a]);}}
+  else bp=pos[id];
+ }
+ if(bp){const q=map(bp);const off=hand?.95*TS:0;P.ball.g.setAttribute("transform",`translate(${fmt(q[0]+off)} ${fmt(q[1]+off)})`);P.ball.s.setAttribute("transform",`scale(${fmt(sc*TS)})`)}
+ if(popOp>0){const h=map([bp[0],bp[1]+(bp[1]>47?-9:9)]);P.pop.textContent=popTxt;P.pop.setAttribute("x",fmt(h[0]));P.pop.setAttribute("y",fmt(h[1]+1.7));P.pop.setAttribute("opacity",popOp)}else P.pop.setAttribute("opacity",0);
+ $("scrub").value=Math.round(t/B.total*1000);
+}
+function tick(now){
+ if(!P||!P.playing)return;
+ const dt=Math.min(.05,(now-P.last)/1000);P.last=now;
+ P.t+=dt*P.speed;
+ if(P.t>=P.B.total){P.t=P.B.total;render();pause(true);return}
+ render();P.raf=requestAnimationFrame(tick);
+}
+function play_(){if(!P)return;if(P.t>=P.B.total)P.t=0,P.seg=-1;P.playing=true;P.last=performance.now();$("bPlay").innerHTML=ICON_PAUSE;$("bPlay").setAttribute("aria-label","Pause");cancelAnimationFrame(P.raf);P.raf=requestAnimationFrame(tick)}
+function pause(ended){if(!P)return;P.playing=false;cancelAnimationFrame(P.raf);$("bPlay").innerHTML=ended?ICON_REPLAY:ICON_PLAY;$("bPlay").setAttribute("aria-label",ended?"Replay":"Play")}
+function seek(t){P.t=clamp(t,0,P.B.total);P.seg=-1;render();if(!P.playing)$("bPlay").innerHTML=P.t>=P.B.total?ICON_REPLAY:ICON_PLAY}
+
+$("bPlay").onclick=()=>P&&(P.playing?pause():play_());
+$("bRestart").onclick=()=>{if(!P)return;seek(0);play_()};
+$("bPrev").onclick=()=>{if(!P)return;const S=P.B.segs;let k=segAt(P.t);if(P.t-S[k].start<.6&&k>0)k--;seek(S[k].start)};
+$("bNext").onclick=()=>{if(!P)return;const S=P.B.segs;const k=segAt(P.t);seek(k+1<S.length?S[k+1].start:P.B.total)};
+$("bSpeed").onclick=()=>{if(!P)return;P.speed=P.speed===1?.5:1;$("bSpeed").textContent=P.speed===1?"1x":"½x"};
+$("scrub").oninput=e=>{if(!P)return;pause();seek(e.target.value/1000*P.B.total)};
+$("back").onclick=()=>{location.hash=""};
+
+function legend(play){
+ const sw=(inner)=>`<svg viewBox="0 0 40 18">${inner}</svg>`;
+ const tok=(c,tc,n)=>sw(`<circle cx="20" cy="9" r="8" fill="${c}"/><text x="20" y="9.5" text-anchor="middle" dominant-baseline="central" font-size="10" font-weight="800" fill="${tc}" font-family="Open Sans">${n}</text>`);
+ const col=play.side==="defense"?"#ff6b72":"#ffd23f";
+ $("legend").innerHTML=
+  `<div>${tok("#ffd23f","#1a1a1a",1)}Offense</div>`+
+  `<div>${tok("#e2323c","#fff",1)}Defense</div>`+
+  `<div>${sw(`<path d="M3 9H31" stroke="${col}" stroke-width="2.4" stroke-linecap="round"/><path d="M29 3L38 9L29 15z" fill="${col}"/>`)}Run</div>`+
+  `<div>${sw(`<path d="M3 9H31" stroke="#fff" stroke-width="2.4" stroke-dasharray="5 4"/><path d="M29 3L38 9L29 15z" fill="#fff"/>`)}Pass</div>`+
+  `<div>${sw(`<path d="M3 9L7 5L11 13L15 5L19 13L23 5L27 9H31" stroke="${col}" stroke-width="2.4" fill="none" stroke-linejoin="round"/><path d="M29 3L38 9L29 15z" fill="${col}"/>`)}Dribble</div>`+
+  `<div>${sw(`<path d="M3 9H34" stroke="${col}" stroke-width="2.4"/><path d="M35 2V16" stroke="${col}" stroke-width="3.4"/>`)}Screen</div>`;
+}
+
+/* ---------- routing ---------- */
+function route(){
+ const m=location.hash.match(/^#\/play\/([\w-]+)/);
+ const play=m&&PLAYS.find(p=>p.id===m[1]);
+ if(play){if(!P||P.play!==play){if(P)pause();openPlay(play)}}
+ else{if(P)closePlay();}
+}
+window.addEventListener("hashchange",route);
+let rt;window.addEventListener("resize",()=>{clearTimeout(rt);rt=setTimeout(()=>{if(P)setupCourt(false)},120)});
+document.addEventListener("visibilitychange",()=>{if(document.hidden&&P&&P.playing)pause()});
+renderHome();route();
+</script>
+</body>
+</html>

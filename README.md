@@ -13,6 +13,7 @@ then visit http://localhost:8000.
 ## Files
 
 - `index.html`: the whole game (markup, styles, script, card data)
+- `plays.html`: the Playbook, an animated top-down play list (offense and defense). Play data lives in the `PLAYS` array; coordinates are in feet
 - `images/card01.webp` to `card10.webp`: the card art
 
 Card data, including overlay paths and answers, lives in the `CARDS` array in `index.html`.
