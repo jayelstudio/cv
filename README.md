@@ -14,6 +14,7 @@ then visit http://localhost:8000.
 
 - `index.html`: the whole game (markup, styles, script, card data)
 - `plays.html`: the Playbook, an animated top-down play list (offense and defense). Play data lives in the `PLAYS` array; coordinates are in feet
+- `playeriq.html`: PlayerIQ, the coaches board. Animated offense and defense plays on a half court, with grade and skill settings, follow-a-player, stop-at-the-read and a huddle view
 - `images/card01.webp` to `card10.webp`: the card art
 
 Card data, including overlay paths and answers, lives in the `CARDS` array in `index.html`.

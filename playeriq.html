@@ -1,0 +1,687 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Coaches board</title>
+<meta name="claude:search" content="An interactive basketball coaches board on a chalkboard-style half court. Pick an offensive formation and a scoring option, or a defense, and the team resets at half court, walks into formation and animates the play to a score or a stop, with step-by-step captions and playback controls. Language adapts to grade and skill level. A sandbox mode lets you drag the ball and watch defenders shift on a string. Similar to a whiteboard play diagrammer or playbook animator.">
+<link rel="icon" href="favicon.ico" sizes="any">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wght@0,400;0,600;0,800;1,800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0e1714;--board:#15231d;--line:#2a3d34;--chalk:#ecefe4;--mute:#9fb0a6;--ball:#ff8a2a;--def:#ff5d52;--ok:#7bdc8f}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--chalk);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--ball);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.lock{display:flex;align-items:center;gap:10px;background:none;border:0;padding:0;color:var(--chalk)}
+.lock .mark{width:28px;height:28px;flex:none}
+.word{font-weight:800;font-size:22px;line-height:1;letter-spacing:-.01em}
+.word i{font-style:normal;color:var(--ball)}
+header{max-width:1240px;margin:0 auto;padding:8px 16px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+.hr{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.seg{display:flex;background:var(--board);border:1px solid var(--line);border-radius:999px;padding:3px}
+.seg button{border:0;background:none;padding:6px 13px;border-radius:999px;min-height:34px;font-size:14px;font-weight:600;color:var(--mute)}
+.seg button[aria-pressed=true]{background:var(--chalk);color:var(--bg)}
+.cog{width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:var(--board);display:grid;place-items:center;color:var(--chalk)}
+.cog svg{width:20px;height:20px}
+.cog:hover{color:var(--ball)}
+form label,.sheet label{display:grid;gap:4px;font-size:14px;color:var(--mute);margin-bottom:12px}
+form input,form select,.sheet input,.sheet select{font:16px Archivo,system-ui,sans-serif;color:var(--chalk);background:var(--bg);border:1px solid var(--line);border-radius:12px;min-height:46px;padding:0 12px}
+.go{width:100%;background:var(--ball);color:#1a0d02;border:0;border-radius:12px;min-height:50px;font-weight:800;font-size:17px;margin-top:6px}
+.hide{display:none!important}
+</style>
+
+<style>
+#home{max-width:1240px;margin:0 auto;min-height:100vh;padding:32px 16px;display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:48px;align-items:center}
+@media(max-width:820px){#home{grid-template-columns:minmax(0,1fr);gap:28px;align-items:start}}
+#home .lock{gap:18px}
+#home .mark{width:clamp(64px,10vw,96px);height:auto}
+#home .word{font-size:clamp(52px,9vw,96px)}
+.tag{font-size:clamp(18px,2.2vw,22px);color:var(--mute);max-width:30ch;margin:22px 0 0}
+.more{display:flex;gap:18px;flex-wrap:wrap;margin:22px 0 0}.more a{color:var(--ball);font-weight:600;text-decoration:none;min-height:44px;display:inline-flex;align-items:center}.more a:hover{text-decoration:underline}
+.card{background:var(--board);border:1px solid var(--line);border-radius:18px;padding:24px}
+.card h2{font-size:24px;margin:0 0 16px}
+</style>
+<section id="home">
+  <div>
+    <div class="lock"><svg class="mark" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="22" fill="#ff8a2a"/><path d="M2 24h44M24 2v44M8.5 8.5c8 6 8 25 0 31M39.5 8.5c-8 6-8 25 0 31" fill="none" stroke="#1a0d02" stroke-width="2.6"/></svg><span class="word">Player<i>IQ</i></span></div>
+    <p class="tag">Formations, plays and reads, explained at your players' level.</p>
+    <p class="more"><a href="./">Play HoopStrategy</a><a href="plays.html">Playbook</a></p>
+  </div>
+  <form class="card" id="coachForm">
+    <h2>Coach setup</h2>
+    <label>Coach name<input data-k="name" id="hName" autocomplete="name" placeholder="Coach Rivera"></label>
+    <label>Team name<input data-k="team" id="hTeam" placeholder="Corona Hawks"></label>
+    <label>Grade<select data-k="grade" id="hGrade">
+        <option value="1-3">Grades 1 to 3</option>
+        <option value="4-5">Grades 4 to 5</option>
+        <option value="6-8">Grades 6 to 8</option>
+        <option value="hs" selected>High school</option>
+        <option value="col">College and adult</option>
+      </select></label>
+    <label>Skill<select data-k="skill" id="hSkill">
+        <option value="-1">New to the game</option>
+        <option value="0" selected>Some experience</option>
+        <option value="1">Experienced</option>
+      </select></label>
+    <button class="go" type="submit">Open the board</button>
+  </form>
+</section>
+
+<div id="app" class="hide">
+<header>
+  <button class="lock" id="toHome" aria-label="PlayerIQ home"><svg class="mark" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="22" fill="#ff8a2a"/><path d="M2 24h44M24 2v44M8.5 8.5c8 6 8 25 0 31M39.5 8.5c-8 6-8 25 0 31" fill="none" stroke="#1a0d02" stroke-width="2.6"/></svg><span class="word">Player<i>IQ</i></span></button>
+  <div class="hr">
+    <div class="seg" role="group" aria-label="Mode">
+      <button data-m="off" aria-pressed="true">Offense</button>
+      <button data-m="def" aria-pressed="false">Defense</button>
+      <button data-m="box" aria-pressed="false">Sandbox</button>
+    </div>
+    <button class="cog" id="hud" aria-label="Huddle view, fullscreen court" title="Huddle view"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    <button class="cog" id="cog" aria-label="Settings" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M12.0 4.2L14.0 1.7L16.0 2.3L16.3 5.5L17.5 6.5L20.7 6.2L21.7 8.0L19.7 10.5L19.8 12.0L22.3 14.0L21.7 16.0L18.5 16.3L17.5 17.5L17.8 20.7L16.0 21.7L13.5 19.7L12.0 19.8L10.0 22.3L8.0 21.7L7.7 18.5L6.5 17.5L3.3 17.8L2.3 16.0L4.3 13.5L4.2 12.0L1.7 10.0L2.3 8.0L5.5 7.7L6.5 6.5L6.2 3.3L8.0 2.3L10.5 4.3ZM12 8.6a3.4 3.4 0 1 0 0 6.8a3.4 3.4 0 1 0 0-6.8Z"/></svg></button>
+  </div>
+</header>
+
+<style>
+.sheet{position:fixed;inset:0;background:rgb(0 0 0/.55);display:grid;place-items:center;padding:16px;z-index:5}
+.sheet>div{background:var(--board);border:1px solid var(--line);border-radius:18px;padding:22px;width:min(460px,100%);max-height:100%;overflow:auto}
+.sheet h2{font-size:26px;margin:0 0 4px}
+.sheet .sub{color:var(--mute);margin:0 0 16px}
+.sheet h3{font-size:15px;margin:18px 0 8px}
+.sheet ul{margin:0 0 18px;padding:0;list-style:none;display:grid;gap:8px}
+.sheet li{display:grid;grid-template-columns:7.5em minmax(0,1fr);gap:8px;font-size:15px;border-top:1px solid var(--line);padding-top:8px}
+.sheet li b{color:var(--mute);font-weight:600}
+</style>
+<div class="sheet hide" id="set" role="dialog" aria-modal="true" aria-labelledby="setH">
+  <div>
+    <h2 id="setH">Settings</h2>
+    <p class="sub">Sets the language, court rules and plays for your players.</p>
+    <label>Coach name<input data-k="name" id="sName" autocomplete="name" placeholder="Coach Rivera"></label>
+    <label>Team name<input data-k="team" id="sTeam" placeholder="Corona Hawks"></label>
+    <label>Grade<select data-k="grade" id="sGrade">
+        <option value="1-3">Grades 1 to 3</option>
+        <option value="4-5">Grades 4 to 5</option>
+        <option value="6-8">Grades 6 to 8</option>
+        <option value="hs" selected>High school</option>
+        <option value="col">College and adult</option>
+      </select></label>
+    <label>Skill<select data-k="skill" id="sSkill">
+        <option value="-1">New to the game</option>
+        <option value="0" selected>Some experience</option>
+        <option value="1">Experienced</option>
+      </select></label>
+    <h3>What changes at this level</h3>
+    <ul id="rules"></ul>
+    <button class="go" id="setDone">Done</button>
+  </div>
+</div>
+
+<style>
+main{max-width:1240px;margin:0 auto;padding:4px 16px 32px;display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:20px;align-items:start}
+@media(max-width:820px){main{grid-template-columns:minmax(0,1fr)}}
+.court{position:relative;background:#0c2a5b;border:1px solid #0c2a5b;border-radius:22px;padding:10px}
+.hudBtn{position:absolute;top:16px;right:16px;border:1px solid var(--line);background:var(--bg);color:var(--chalk);border-radius:10px;min-height:36px;padding:0 12px;font-size:14px;font-weight:600;z-index:2}
+.ring{fill:none;stroke:var(--ball);stroke-width:3}
+#askC{font-size:20px;font-weight:800;fill:var(--ball);text-anchor:middle;paint-order:stroke;stroke:#15231d;stroke-width:6px}
+#hBar{display:none}
+body.huddle header,body.huddle .panel{display:none!important}
+body.huddle main{display:block;max-width:none;padding:8px}
+body.huddle .court{height:calc(100dvh - 16px);display:flex;flex-direction:column}
+body.huddle #c{flex:1;min-height:0;height:100%;width:100%}
+body.huddle #hBar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;padding:10px 4px 2px}
+#hCap{margin:0;font-size:clamp(18px,2.6vw,26px);line-height:1.3;flex:1 1 320px}
+#hBar div{display:flex;gap:8px}
+#hBar button{border:1px solid var(--line);background:var(--bg);border-radius:12px;min-height:56px;min-width:56px;padding:0 18px;font-weight:700;font-size:17px}
+#hBar #hNext{background:var(--ball);color:#1a0d02;border-color:var(--ball);min-width:150px}
+#c{display:block;width:100%;height:auto;touch-action:none;user-select:none}
+.cl{fill:none;stroke:#141414;stroke-width:2}
+.o circle:not(.ring){stroke:#0c2a5b;stroke-width:1.5}
+.spot{fill:#7a5426;fill-opacity:.45;font-size:13px;font-weight:600;text-anchor:middle;pointer-events:none}
+.ln{fill:#6b4720;fill-opacity:.55;font-size:15px;font-weight:800;text-anchor:middle;pointer-events:none}
+.o circle{fill:var(--chalk)}
+.box .o circle{cursor:grab}
+.o text{fill:var(--bg);font-weight:800;font-size:17px;text-anchor:middle;dominant-baseline:central;pointer-events:none}
+.d path{stroke:var(--def);stroke-width:4;stroke-linecap:round}
+.d text{fill:var(--def);font-size:11px;font-weight:600}
+.str{stroke:var(--def);stroke-opacity:.35;stroke-width:1.5;stroke-dasharray:4 5}
+#badge{font-size:56px;font-weight:800;text-anchor:middle;paint-order:stroke;stroke:#15231d;stroke-width:8px}
+.cap{display:flex;gap:12px;align-items:baseline;padding:12px 6px 6px;min-height:58px}
+.cap b{color:var(--ball);font-size:14px;white-space:nowrap;flex:none}
+.cap span{font-size:18px;line-height:1.35}
+</style>
+<main>
+  <div class="court">
+    <svg id="c" viewBox="-16 -16 532 534" aria-label="Half court diagram">
+      <defs><clipPath id="ct"><rect x="0" y="0" width="500" height="470"/></clipPath></defs>
+      <g id="wood" clip-path="url(#ct)"><rect width="500" height="470" fill="#ecd3a3"/></g>
+      <rect x="170" y="0" width="160" height="190" fill="#fbbd2e" stroke="#141414" stroke-width="2"/>
+      <rect class="cl" x="0" y="0" width="500" height="470"/>
+      <path class="cl" d="M190 190A60 60 0 0 0 310 190"/>
+      <path class="cl" d="M30 0V142A237.5 237.5 0 0 0 470 142V0"/>
+      <path class="cl" d="M210 52A40 40 0 0 0 290 52"/>
+      <line class="cl" x1="220" y1="40" x2="280" y2="40"/>
+      <circle cx="250" cy="52" r="9" fill="none" stroke="#141414" stroke-width="2.5"/>
+      <g class="cl"><path d="M170 70h-9M330 70h9M170 110h-9M330 110h9M170 140h-9M330 140h9"/><rect x="161" y="77" width="9" height="7" fill="#141414" stroke="none"/><rect x="330" y="77" width="9" height="7" fill="#141414" stroke="none"/></g>
+      <g aria-hidden="true"><circle cx="250" cy="470" r="44" fill="#fff" stroke="#141414" stroke-width="3"/><text x="249" y="487" text-anchor="middle" font-size="46" font-weight="800" font-style="italic" fill="#0c2a5b" font-family="Archivo,system-ui,sans-serif">PI</text></g>
+      <g>
+        <text class="spot" x="250" y="125">Paint</text>
+        <text class="spot" x="146" y="88" style="text-anchor:end">Block</text>
+        <text class="spot" x="354" y="88" style="text-anchor:start">Block</text>
+        <text class="spot" x="150" y="212">Elbow</text>
+        <text class="spot" x="350" y="212">Elbow</text>
+        <text class="spot" x="250" y="272">Top of the key</text>
+        <text class="spot" x="58" y="262">Wing</text>
+        <text class="spot" x="442" y="262">Wing</text>
+        <text class="spot" x="15" y="175" transform="rotate(-90 15 175)">Corner</text>
+        <text class="spot" x="485" y="175" transform="rotate(90 485 175)">Corner</text>
+        <text class="spot" x="110" y="350">Slot</text>
+        <text class="spot" x="390" y="350">Slot</text>
+        <text class="ln" x="110" y="24">Baseline</text>
+        <text class="ln" x="250" y="183">Free throw line</text>
+        <text class="ln" x="250" y="316">3-point line</text>
+        <text class="ln" x="110" y="458">Half court</text>
+      </g>
+      <g id="yft" class="hide"><line x1="170" y1="140" x2="330" y2="140" stroke="#0c2a5b" stroke-width="3" stroke-dasharray="7 6"/><text x="345" y="144" fill="#0c2a5b" font-size="12" font-weight="800">Youth FT</text></g>
+      <g id="lay"></g>
+      <text id="badge" x="250" y="300"></text>
+      <text id="askC" x="250" y="404"></text>
+    </svg>
+    <div id="hBar"><p id="hCap"></p><div><button id="hBack" aria-label="Previous step">◀</button><button id="hNext">Next step</button><button id="hExit">Exit</button></div></div>
+  </div>
+
+<style>
+.panel{background:var(--board);border:1px solid var(--line);border-radius:16px;padding:20px}
+.panel h2{font-size:22px;line-height:1.2;margin:0 0 8px}
+.panel p{margin:0 0 14px;color:var(--mute)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+.chips button{border:1px solid var(--line);background:var(--bg);border-radius:12px;padding:10px 14px;min-height:44px;font-weight:600}
+.chips button[aria-pressed=true]{border-color:var(--ball);color:var(--ball)}
+.plays{display:grid;gap:8px;margin-top:8px}
+.plays button{display:grid;text-align:left;border:1px solid var(--line);background:var(--bg);border-radius:12px;padding:12px 14px;min-height:56px}
+.plays button b{font-size:17px}
+.plays button span{font-size:14px;color:var(--mute)}
+.plays button[aria-pressed=true]{border-color:var(--ball)}
+.plays button[aria-pressed=true] b{color:var(--ball)}
+.dd{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.dd label{display:grid;gap:4px;font-size:14px;color:var(--mute)}
+.dd select{font:16px Archivo,system-ui,sans-serif;color:var(--chalk);background:var(--bg);border:1px solid var(--line);border-radius:12px;min-height:46px;padding:0 10px}
+.dd select:disabled{opacity:.6}
+.ctl{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin-top:14px}
+#scr{margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}
+.opts{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;justify-content:space-between;margin-top:14px}
+.fol{display:flex;align-items:center;gap:6px;margin:0}
+.fol span{font-size:14px;color:var(--mute);margin-right:2px}
+.fol button{min-height:38px;min-width:38px;padding:0 9px;border-radius:10px;font-size:14px}
+#ask{margin-top:14px;border:2px solid var(--ball);border-radius:14px;padding:14px;display:grid;gap:6px}
+#ask b{font-size:17px}
+#ask span{color:var(--mute);font-size:15px}#ask span:empty{display:none}
+#ask span.ok{color:var(--ok)}#ask span.no{color:var(--def)}
+#ask button{justify-self:start;border:1px solid var(--line);background:var(--bg);border-radius:10px;min-height:40px;padding:0 14px;font-weight:600}
+#script li small{display:block;font-size:13px;color:var(--mute);margin-top:2px}
+#scr h3{font-size:15px;margin:0 0 10px;color:var(--mute)}
+#script{margin:0;padding:0;list-style:none;counter-reset:s;display:grid;gap:8px}
+#script li{counter-increment:s;display:grid;grid-template-columns:28px minmax(0,1fr);gap:10px;align-items:start;font-size:16px;line-height:1.4;color:var(--mute);animation:in .3s ease-out}
+#script li::before{content:counter(s);width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-size:13px;font-weight:800;background:var(--line);color:var(--chalk)}
+#script li.now{color:var(--chalk)}
+#script li.now::before{background:var(--ball);color:#1a0d02}
+@keyframes in{from{opacity:0;transform:translateY(-4px)}}
+#scrEmpty{font-size:15px;margin:0}
+.ctl button{border:1px solid var(--line);background:var(--bg);border-radius:12px;min-height:48px;padding:0 6px;font-weight:600;font-size:15px}
+.ctl #play{background:var(--ball);color:#1a0d02;border-color:var(--ball)}
+.ctl button:disabled{opacity:.4;cursor:default}
+label.tg{display:flex;gap:8px;align-items:center;min-height:44px;color:var(--mute)}
+label.tg input{width:20px;height:20px;accent-color:var(--ball)}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:14px;color:var(--mute);margin-top:8px}
+</style>
+  <section class="panel">
+    <div id="pOff">
+      <h2>Offense vs man to man</h2>
+      <div class="dd">
+        <label>Formation<select id="fSel"></select></label>
+        <label>Scoring option<select id="pSel"></select></label>
+      </div>
+    </div>
+
+    <div id="pDef" class="hide">
+      <h2>Defense</h2>
+      <p id="defIntro"></p>
+      <div class="dd">
+        <label>Defense<select id="dSel"></select></label>
+        <label>Result<select disabled><option>Ends in a stop</option></select></label>
+      </div>
+    </div>
+
+    <div class="ctl" id="pb">
+      <button id="back" aria-label="Previous step">◀</button>
+      <button id="play">Play</button>
+      <button id="fwd" aria-label="Next step">▶</button>
+      <button id="again" aria-label="Replay">Replay</button>
+      <button id="spd" aria-label="Playback speed">1x</button>
+    </div>
+
+    <div class="opts" id="optRow">
+      <div class="chips fol" id="fol" role="group" aria-label="Follow a player"></div>
+      <label class="tg"><input type="checkbox" id="readOn" checked> Stop at the read</label>
+    </div>
+    <div id="ask" class="hide"><b id="askQ"></b><span id="askF"></span><button id="askShow">Show me</button></div>
+
+    <div id="scr">
+      <h3>Play script</h3>
+      <ol id="script"></ol>
+      <p id="scrEmpty">Press Play. Each step appears here as it happens.</p>
+    </div>
+
+    <div id="pBox" class="hide">
+      <h2 id="fT"></h2>
+      <p id="fB"></p>
+      <div class="chips" id="boxForms"></div>
+      <label class="tg"><input type="checkbox" id="strings" checked> Show strings</label>
+      <div class="legend"><span>● Offense</span><span style="color:var(--def)">✕ Defense</span><span style="color:var(--ball)">● Ball</span></div>
+    </div>
+  </section>
+</main>
+</div>
+
+<script>
+{
+const NS='http://www.w3.org/2000/svg', B=[250,52];
+const $=id=>document.getElementById(id);
+const lerp=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t];
+const dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
+const ease=p=>p<.5?2*p*p:1-((-2*p+2)**2)/2;
+const cl=(v,a,b)=>Math.max(a,Math.min(b,v));
+
+// Court landmarks (authored right-handed; mirrored for variations)
+const L={top:[250,345],rslot:[325,325],lslot:[175,325],rwing:[415,255],lwing:[85,255],rcorner:[460,70],lcorner:[40,70],relbow:[325,195],lelbow:[175,195],rblock:[315,115],hp:[250,180]};
+const FORM={
+ 'Horns':[[L.top,L.rcorner,L.lcorner,L.relbow,L.lelbow],[L.top,[430,210],[70,210],L.relbow,L.lelbow]],
+ 'Four out, one in':[[L.top,L.rwing,L.lwing,L.lcorner,L.rblock],[L.top,[445,165],L.lwing,L.lcorner,L.rblock]],
+ 'Five out':[[L.top,L.rwing,L.lwing,L.rcorner,L.lcorner],[[250,360],[432,235],[68,235],[466,100],[34,100]]],
+ 'Two guard front':[[L.lslot,L.rslot,L.lcorner,L.rcorner,L.hp]]
+};
+const ZONE={
+ '2-3 zone':[[195,245],[305,245],[140,140],[250,100],[360,140]],
+ '1-3-1 zone':[[250,320],[130,215],[250,195],[370,215],[250,90]]
+};
+// Captions: [simple (Simple, Basic), coach (Coach, Advanced)]
+const MK=['scores!','Finish.'];
+const OFF={
+ 'Horns':[
+  {n:'Score in 2 passes',s:'High-low',res:'Score',b:[
+   {p:3,c:['1 passes to 4 at the top of the key.','Entry to 4 at the right elbow.']},
+   {m:{4:[235,85]},dv:{4:[215,165]},c:['5 runs to the basket. His defender is late.','5 dives off the left elbow. X5 is a step late.']},
+   {p:4,dv:{4:[220,120]},c:['4 passes to 5.','High-low pass, 4 to 5.']},
+   {shot:1,c:['5 scores!','Layup. Two passes, two points.']}]},
+  {n:'Score in 3 dribbles',s:'Ball screen',res:'Score',b:[
+   {m:{3:[285,335]},c:['4 comes up to set a screen for 1.','4 steps up to screen for 1.']},
+   {dr:[0,[335,290]],dv:{0:[290,348],3:[335,250]},c:['1 dribbles past the screen.','Dribble 1: off the screen. X1 is caught on it.']},
+   {dr:[0,[300,190]],m:{3:[290,130]},dv:{0:[325,285]},c:['1 keeps dribbling toward the basket.','Dribble 2: downhill. 4 rolls behind him.']},
+   {dr:[0,[265,90]],c:['1 gets to the hoop.','Dribble 3: at the rim.']},
+   {shot:1,c:['1 scores!','Layup off the ball screen.']}]},
+  {n:'Score in 3 passes',s:'Elbow and dive',res:'Score',b:[
+   {m:{1:[415,255]},c:['2 moves up from the corner.','2 lifts from the corner to the wing.']},
+   {p:3,c:['1 passes to 4.','Pass 1: entry to 4 at the elbow.']},
+   {p:1,c:['4 passes to 2.','Pass 2: 4 swings it to 2.']},
+   {m:{3:[285,85]},dv:{3:[330,215]},c:['4 runs to the basket. His defender is watching the ball.','4 dives after the pass. X4 turns his head and loses him.']},
+   {p:3,c:['2 passes back to 4.','Pass 3 hits 4 in stride.']},
+   {shot:1,c:['4 scores!','Layup. Pass and dive beats a ball-watcher.']}]}
+ ],
+ 'Four out, one in':[
+  {n:'Score in 1 pass',s:'Backdoor cut',res:'Score',b:[
+   {dv:{1:[372,282]},c:['2\'s defender is standing in front of him.','X2 overplays the wing pass.']},
+   {m:{1:[272,82]},dv:{1:[395,232]},c:['2 runs behind him to the basket.','2 plants and cuts backdoor.']},
+   {p:1,c:['1 passes to 2.','Bounce pass from 1.']},
+   {shot:1,c:['2 scores!','Layup. One pass.']}]},
+  {n:'Score in 4 dribbles',s:'Middle drive',res:'Score',b:[
+   {dr:[0,[315,305]],c:['1 dribbles to the right.','Dribble 1: 1 sizes up X1 going right.']},
+   {dr:[0,[215,250]],dv:{0:[290,300]},c:['1 switches hands to the middle. His defender slips.','Dribble 2: crossover back middle. X1 is beaten.']},
+   {dr:[0,[235,160]],dv:{0:[255,235],4:[290,140]},c:['1 dribbles into the paint.','Dribble 3: downhill. X5 is late to help.']},
+   {dr:[0,[245,90]],dv:{4:[285,95]},c:['1 gets to the basket.','Dribble 4: at the rim.']},
+   {shot:1,c:['1 scores!','Finish over the late help.']}]},
+  {n:'Score in 2 passes',s:'Drive and kick',res:'Score',b:[
+   {p:2,c:['1 passes to 3.','Pass 1: swing to 3 on the left wing.']},
+   {dr:[2,[122,150]],dv:{3:[132,112]},c:['3 dribbles toward the basket. 4\'s defender comes to help.','3 drives baseline. X4 leaves the corner to help.']},
+   {p:3,dv:{3:[118,122]},c:['3 passes to 4 in the corner.','Pass 2: kick-out to 4.']},
+   {shot:1,c:['4 shoots and scores!','Open corner three.']}]}
+ ],
+ 'Five out':[
+  {n:'Score in 2 passes',s:'Give and go',res:'Score',b:[
+   {p:1,c:['1 passes to 2.','Pass 1: wing entry.']},
+   {m:{0:[262,90]},dv:{0:[262,290]},c:['1 runs to the basket. His defender stands and watches.','1 cuts hard to the rim. X1 relaxes after the pass.']},
+   {p:0,c:['2 passes back to 1.','Pass 2: the give-and-go.']},
+   {shot:1,c:['1 scores!','Layup.']}]},
+  {n:'Score in 3 passes',s:'Ball reversal',res:'Score',b:[
+   {p:1,c:['1 passes to 2.','Pass 1: to 2 on the right wing. The defense shifts.']},
+   {p:0,c:['2 passes back to 1.','Pass 2: back to the top.']},
+   {p:2,dv:{2:[165,205]},c:['1 passes to 3. 3\'s defender is far away.','Pass 3: reversal to 3. X3 is still in help.']},
+   {shot:1,dv:{2:[110,238]},c:['3 shoots and scores!','Late closeout. Rhythm three.']}]},
+  {n:'Score in 2 dribbles',s:'Drive and kick',res:'Score',b:[
+   {dr:[0,[300,250]],dv:{0:[300,305]},c:['1 dribbles toward the basket.','Dribble 1: attack the right gap.']},
+   {dr:[0,[290,170]],dv:{3:[350,112]},c:['4\'s defender leaves to help.','Dribble 2 draws X4 out of the corner.']},
+   {p:3,c:['1 passes to 4 in the corner.','Kick to the corner.']},
+   {shot:1,dv:{3:[430,95]},c:['4 shoots and scores!','Long closeout. Corner three.']}]}
+ ]
+};
+const DEF=[
+ {n:'Man to man',s:'Help and recover',d:'man',f:'Five out',res:'Stop',b:[
+   {p:1,c:['The ball goes to 2. Every defender moves.','Wing entry. All five shift on the flight of the ball.']},
+   {dr:[1,[405,145]],dv:{1:[425,175]},c:['2 dribbles past his defender.','2 beats X2 baseline.']},
+   {dr:[1,[325,85]],dv:{4:[296,76],1:[360,105]},c:['5\'s defender steps in front of the basket.','X5 rotates from the weak side and walls up. Hands high.']},
+   {shot:1,reb:4,c:['The shot misses. The defense gets the ball.','Contested miss. X5 secures the rebound.']}]},
+ {n:'2-3 zone',s:'Shift and close out',d:'2-3 zone',f:'Five out',res:'Stop',b:[
+   {p:1,c:['The ball goes to the side. The zone slides over.','Wing entry. The zone shifts as one.']},
+   {p:3,dv:{4:[420,110]},c:['The ball goes to the corner. The closest defender runs out.','Corner pass. The right forward closes out under control.']},
+   {shot:1,reb:3,dv:{4:[446,86]},c:['The shot is guarded and misses.','Contested three. The center boxes out and rebounds.']}]},
+ {n:'1-3-1 zone',s:'Wing trap',d:'1-3-1 zone',f:'Two guard front',res:'Stop',b:[
+   {p:1,c:['1 passes to 2.','Guard-to-guard pass.']},
+   {dr:[1,[410,250]],c:['2 dribbles toward the side.','2 drives the ball into the trap zone on the wing.']},
+   {dv:{0:[385,278],3:[432,222]},c:['Two defenders trap 2.','Trap. The top and the right wing pinch the ball.']},
+   {p:0,stl:1,dv:{1:[205,310]},c:['2 throws it away. A defender steals it!','Cross-court pass out of the trap. The left wing reads it and picks it off.']}]}
+];
+
+const QO=['Who is open? Tap them on the court.','Make the read. Tap the open player.'];
+const QS=['Who should score? Tap them on the court.','Who has the shot? Tap the player.'];
+const RD={'Horns':[{at:2,a:[4],q:QO},{at:3,a:[0],q:QS},{at:4,a:[3],q:QO}],
+ 'Four out, one in':[{at:2,a:[1],q:QO},{at:3,a:[0],q:QS},{at:2,a:[3],q:QO}],
+ 'Five out':[{at:2,a:[0],q:QO},{at:2,a:[2],q:QO},{at:2,a:[3],q:QO}]};
+for(const f in RD)RD[f].forEach((r,i)=>OFF[f][i].rd=r);
+DEF[0].rd={at:2,a:[4],q:['2 got past his defender. Who should help? Tap a defender.','Baseline drive. Who rotates? Tap the defender.']};
+DEF[1].rd={at:1,a:[4],q:['The ball is going to the corner. Who runs out? Tap a defender.','Corner pass. Who closes out? Tap the defender.']};
+DEF[2].rd={at:2,a:[0,3],q:['2 is dribbling to the side. Who traps him? Tap a defender.','Ball in the trap zone. Who traps? Tap a defender.']};
+const SPOTS=[['the top of the key',[250,345]],['the right wing',[415,255]],['the left wing',[85,255]],['the right corner',[460,70]],['the left corner',[40,70]],['the right elbow',[325,195]],['the left elbow',[175,195]],['the right block',[315,115]],['the left block',[185,115]],['the right slot',[325,325]],['the left slot',[175,325]],['the high post',[250,180]],['the basket',[250,80]]];
+const TIER=['Simple','Basic','Coach','Advanced'];
+const FLOW=[
+ ['Stay with your player','Drag the player with the ball. Tap a teammate to pass. The closest defender guards the ball, and the others move toward the basket to help.'],
+ ['Defense on a string','Drag the ball handler or tap a teammate to pass. One defender guards the ball, players close to the ball get in the passing lane, and players far away help in the paint.'],
+ ['Defense on a string','Drag the ball handler anywhere. Tap a teammate to pass. All five defenders reposition from the ball: pressure on the ball, deny one pass away, help in the lane two passes away.'],
+ ['Shell positioning','Drag or swing the ball. Defenders key off it: on-ball pressure, deny one pass away, and two-pass-away help on the split line with vision of man and ball.']
+];
+const DEFINTRO=['Pick a defense to watch how it stops the other team.','Each defense runs against a basic offense and ends in a stop.','Each defense plays out against a standard offensive action and ends in a stop.','Each coverage is shown against a standard action, through rotation to the stop.'];
+
+// Defensive rules
+function man(off,bp){return off.map(o=>{const d=dist(o,bp);if(d<20)return lerp(o,B,.22);if(d<250)return lerp(lerp(o,bp,.25),B,.12);return lerp(lerp(o,B,.5),bp,.18)})}
+function zone(an,bp){const sx=(bp[0]-250)*.3,sy=(bp[1]-260)*.15;const z=an.map(a=>[a[0]+sx,a[1]+sy]);let k=0;z.forEach((p,i)=>{if(dist(p,bp)<dist(z[k],bp))k=i});z[k]=lerp(bp,B,.2);return z}
+const rule=(t,off,bp)=>t==='man'?man(off,bp):zone(ZONE[t],bp);
+
+// SVG
+const svg=$('c'),lay=$('lay');
+const mk=(t,a,p=lay)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);p.appendChild(e);return e};
+const gStr=mk('g',{}),gD=mk('g',{}),gO=mk('g',{});
+const strL=[],dG=[],oG=[];
+for(let i=0;i<5;i++){
+  strL.push(mk('line',{class:'str'},gStr));
+  const d=mk('g',{class:'d'},gD);mk('circle',{r:15,class:'ring'},d);mk('path',{d:'M-8-8L8 8M8-8L-8 8'},d);mk('text',{x:10,y:-8},d).textContent='X'+(i+1);dG.push(d);
+  const o=mk('g',{class:'o','data-o':i},gO);mk('circle',{r:22,class:'ring'},o);mk('circle',{r:16},o);mk('text',{},o).textContent=i+1;oG.push(o);
+}
+{ // procedural wood planks, drawn once
+  let sd=7;const rnd=()=>{sd=(sd*16807)%2147483647;return sd/2147483647};
+  const W=['#ecd3a3','#efd8ab','#e8cc98','#f2ddb4','#eacf9e','#e5c891','#f0dab0'],g=$('wood');let h='';
+  for(let x=0;x<500;x+=25){let y=-rnd()*150;while(y<470){const l=90+rnd()*170;h+=`<rect x="${x}" y="${y.toFixed(1)}" width="25" height="${l.toFixed(1)}" fill="${W[Math.floor(rnd()*W.length)]}" stroke="#a87a3c" stroke-opacity=".1" stroke-width=".8"/>`;y+=l}}
+  g.insertAdjacentHTML('beforeend',h);
+}
+const ballE=mk('circle',{r:8,fill:'#ff8a2a',stroke:'#1a0d02','stroke-width':2});
+
+// State
+let mode='off',form='Horns',tier=2,showStr=true;
+let off=[],def=[],ball=[250,345];
+// sandbox
+let bForm='Four out, one in',offT=[],holder=0,drag=null;
+// timeline
+let follow=-1,asking=false,answered=false,pauseT=-1,stopAt=null,huddle=false,shown=-1,K=null,bounds=[],T=0,total=0,playing=false,speed=1,last=0,cur=null;
+
+const GR={'1-3':['Grades 1 to 3',0],'4-5':['Grades 4 to 5',0],'6-8':['Grades 6 to 8',1],'hs':['High school',2],'col':['College and adult',3]};
+const SK={'-1':'New to the game','0':'Some experience','1':'Experienced'};
+let young=false;
+const ST={name:'',team:'',grade:'hs',skill:'0'};
+// Grades 1 to 3: keep everyone inside the arc (no threes)
+const yp=p=>{const d=dist(p,B);return young&&d>195?lerp(B,p,195/d):p};
+function calcTier(){
+  const g=ST.grade,s=ST.skill;
+  young=g==='1-3';
+  tier=cl(GR[g][1]+ +s,0,young?1:3);
+  $('fT').textContent=FLOW[tier][0];$('fB').textContent=FLOW[tier][1];
+  $('defIntro').textContent=DEFINTRO[tier];
+  $('yft').classList.toggle('hide',!young);
+  const R=young?[
+    ['Language',TIER[tier]+'. Short sentences, everyday words.'],
+    ['Three-pointers','Off. Players line up and shoot inside the arc.'],
+    ['Free throws','From lane mark 3, shown as the dashed line.'],
+    ['Defense','Man to man and zones'],
+    ['Playback','Starts at half speed.']
+  ]:[
+    ['Language',TIER[tier]],
+    ['Three-pointers','On'],
+    ['Free throws','Regulation line'],
+    ['Defense','Man to man and zones']
+  ];
+  $('rules').innerHTML=R.map(r=>`<li><b>${r[0]}</b><span>${r[1]}</span></li>`).join('');
+  speed=young?.5:1;$('spd').textContent=speed===1?'1x':'½x';
+}
+function applySettings(){calcTier();shown=-1;const pi=$('pSel').value,di=$('dSel').value;renderLists();$('pSel').value=pi||0;$('dSel').value=di||0;if(mode==='box')boxReset();else load(false)}
+const capOf=c=>Array.isArray(c)?c[tier<2?0:1]:c;
+
+function build(play,fname,dtype,rand){
+  const m=rand&&Math.random()<.5;
+  const fx=p=>m?[500-p[0],p[1]]:[p[0],p[1]];
+  const set=FORM[fname],v=rand?set[Math.floor(Math.random()*set.length)]:set[0];
+  const spots=v.map(p=>{let q=fx(p);if(rand)q=[cl(q[0]+(Math.random()-.5)*26,24,476),cl(q[1]+(Math.random()-.5)*22,30,440)];return q});
+  const sw=s=>m?s.replace(/\b(right|left|Right|Left)\b/g,w=>({right:'left',left:'right',Right:'Left',Left:'Right'})[w]):s;
+  const ks=[];
+  const bpOf=(k)=>k.ball.o!==undefined?k.off[k.ball.o]:null;
+  const push=(k,dv,prev)=>{if(ks.length)k.off=k.off.map(yp);const bp=bpOf(k);k.def=bp?rule(dtype,k.off,bp):prev.def.map(p=>[...p]);for(const i in dv||{})k.def[i]=yp(fx(dv[i]));ks.push(k)};
+  push({off:[[250,452],[320,447],[180,447],[385,455],[115,455]],ball:{o:0},dur:0,cap:['Everyone starts at half court.','Reset at half court.']});
+  push({off:spots,ball:{o:0},dur:1600,cap:[`Line up in ${fname}.`,`Into ${fname}${rand?' (variation)':''}.`]},null,ks[0]);
+  for(const b of play.b){
+    const prev=ks.at(-1),o=prev.off.map(p=>[...p]);let bl=prev.ball;
+    for(const r in b.m||{})o[r]=fx(b.m[r]);
+    if(b.dr)o[b.dr[0]]=fx(b.dr[1]);
+    if(b.p!==undefined)bl=b.stl!==undefined?{d:b.stl}:{o:b.p};
+    if(b.shot)bl=b.reb!==undefined?{d:b.reb,rim:1}:{rim:1,make:1};
+    const c=b.c.map?b.c.map(sw):sw(b.c);
+    push({off:o,ball:bl,b,dur:b.shot?1300:1200,cap:c},b.dv,prev);
+  }
+  return {ks,res:play.res,strings:dtype==='man',dtype,rd:play.rd};
+}
+function runPlay(play,fname,dtype,auto){
+  cur=build(play,fname,dtype,false);K=cur.ks;shown=-1;
+  bounds=[0];K.slice(1).forEach(k=>bounds.push(bounds.at(-1)+k.dur));total=bounds.at(-1);
+  T=0;playing=!!auto;last=performance.now();stopAt=null;
+  pauseT=cur.rd?bounds[cur.rd.at+1]:-1;resetAsk();renderFol();
+}
+const side=()=>mode==='def'?'d':'o';
+function spotName(p){let best=SPOTS[0],bd=1e9;for(const s of SPOTS){const d=dist(s[1],p);if(d<bd){bd=d;best=s}}return best[0]}
+function youLine(k,r){
+  const x=K[k],pv=K[k-1],s=tier<2,b=x.b||{},out=[];
+  if(side()==='o'){
+    if(k===1)return `You're ${r+1}. ${s?'Line up at':'Set up at'} ${spotName(x.off[r])}.`;
+    const had=pv.ball.o===r,sp=spotName(x.off[r]),rim=sp==='the basket';
+    if(b.m&&b.m[r])out.push(rim?(s?'Run to the basket.':'Cut to the rim.'):(s?`Run to ${sp}.`:`Cut to ${sp}.`));
+    if(b.dr&&b.dr[0]===r)out.push(rim?(s?'Dribble to the basket.':'Attack the rim.'):(s?`Dribble to ${sp}.`:`Attack to ${sp}.`));
+    if(b.p!==undefined&&had)out.push(b.stl!==undefined?(s?`You pass to ${b.p+1}, but it gets stolen.`:`Your pass to ${b.p+1} is picked off.`):(s?`Pass to ${b.p+1}.`:`Hit ${b.p+1}.`));
+    if(b.p===r&&!had)out.push(b.stl!==undefined?(s?'The pass to you gets stolen.':'The pass to you is jumped.'):(s?'Catch the pass.':'Catch it, ready to score.'));
+    if(b.shot&&had)out.push(x.ball.make?(s?'Shoot it. You score!':'Finish. Score.'):(s?'You shoot. It misses.':'Contested shot. Miss.'));
+    if(!out.length)out.push(had?(s?'Hold the ball. Watch your teammates.':'Hold it and read the defense.'):(s?'Stay in your spot. Be ready for a pass.':'Hold your spacing, hands ready.'));
+    return out.join(' ');
+  }
+  const zone=cur.dtype!=='man';
+  if(k===1)return `You're X${r+1}. ${zone?(s?'Stand in your area of the zone.':'Take your zone spot.'):(s?`Guard number ${r+1}.`:`You have ${r+1}.`)}`;
+  if(b.reb===r)return s?'Grab the rebound!':'Box out and rebound.';
+  if(b.stl===r)return s?'Jump in front of the pass and steal it!':'Read the pass and pick it off.';
+  const bp=x.ball.o!==undefined?x.off[x.ball.o]:null,ov=b.dv&&b.dv[r]!==undefined;
+  if(!bp)return s?'Turn and find someone to block out.':'Find a body. Box out.';
+  if(ov)return dist(x.def[r],bp)<75?(s?'Run at the ball. Hands up!':'Get to the ball. Pressure.'):(s?'Move over to help your teammate.':'Rotate to help.');
+  if(zone)return dist(x.def[r],bp)<75?(s?'The ball is in your area. Guard it.':'Ball in your zone. Pressure it.'):(s?'Slide with the ball. Stay in your area.':'Shift with the ball.');
+  if(x.ball.o===r)return s?'Guard the ball. Stay between your player and the basket.':'On ball. Contain.';
+  return dist(x.off[r],bp)<250?(s?'Your player is close to the ball. Put a hand in the passing lane.':'One pass away. Deny.'):(s?'Your player is far from the ball. Move toward the middle to help.':'Two passes away. Sink and help.');
+}
+function lineFor(k){return follow>=0?youLine(k,follow):capOf(K[k].cap)}
+function renderFol(){
+  const pre=side()==='d'?'X':'';
+  $('fol').innerHTML='<span>Follow</span>'+['All',1,2,3,4,5].map((v,i)=>`<button aria-pressed="${follow===i-1}" data-f="${i-1}">${i?pre+v:v}</button>`).join('');
+}
+$('fol').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setFollow(+b.dataset.f)});
+function setFollow(i){follow=i;renderFol();shown=-1}
+// Read pause
+function resetAsk(){asking=false;answered=false;$('ask').classList.add('hide');$('askC').textContent=''}
+function startAsk(){asking=true;playing=false;stopAt=null;$('askQ').textContent=capOf(cur.rd.q);$('askF').textContent='';$('askF').className='';$('ask').classList.remove('hide');$('askC').textContent=tier<2?'Tap the player!':'Tap to make the read'}
+function endAsk(go){asking=false;answered=true;$('askC').textContent='';setTimeout(()=>{$('ask').classList.add('hide')},go?900:0);if(go){playing=true;last=performance.now()}}
+function judge(i){
+  const ok=cur.rd.a.includes(i),f=$('askF');
+  f.className=ok?'ok':'no';
+  f.textContent=ok?(tier<2?'Yes! Watch it happen.':'Right read.'):(tier<2?'Not that one. Look again.':'Not the read. Look again.');
+  if(ok)endAsk(true);
+}
+$('askShow').addEventListener('click',()=>{if(!asking)return;$('askF').className='ok';$('askF').textContent=(tier<2?'Here it is. ':'The read: ')+cur.rd.a.map(i=>(side()==='d'?'X':'')+(i+1)).join(' and ')+'.';endAsk(true)});
+$('readOn').addEventListener('change',()=>{if(asking)endAsk(false);if(!$('readOn').checked)resetAsk()});
+svg.addEventListener('click',e=>{
+  if(mode==='box'||!K)return;
+  const p=pt(e),arr=side()==='d'?def:off;let k=-1,bd=30;
+  arr.forEach((q,i)=>{const d=dist(q,p);if(d<bd){bd=d;k=i}});
+  if(k<0)return;
+  if(asking)judge(k);else setFollow(follow===k?-1:k);
+});
+// Huddle view
+function capNow(){return asking?capOf(cur.rd.q):shown>0?lineFor(shown):(tier<2?'Tap Next to start.':'Tap Next step to begin.')}
+function setHuddle(on){huddle=on;document.body.classList.toggle('huddle',on);
+  try{if(on&&document.documentElement.requestFullscreen)document.documentElement.requestFullscreen().catch(()=>{});else if(!on&&document.fullscreenElement)document.exitFullscreen().catch(()=>{})}catch(e){}
+  if(on){playing=false;$('hNext').focus()}else $('hud').focus()}
+$('hud').addEventListener('click',()=>setHuddle(true));
+$('hExit').addEventListener('click',()=>setHuddle(false));
+document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&huddle)setHuddle(false)});
+$('hNext').addEventListener('click',()=>{if(!K||asking)return;if(T>=total){T=0;resetAsk();shown=-1}stopAt=bounds.find(b=>b>T+1)??total;playing=true;last=performance.now()});
+$('hBack').addEventListener('click',()=>$('back').click());
+
+function ballAt(bl,o,d,from){
+  if(bl.o!==undefined)return[o[bl.o][0]+13,o[bl.o][1]-13];
+  if(bl.d!==undefined)return d[bl.d];
+  return B;
+}
+function sample(t){
+  let k=0;while(k<bounds.length-2&&t>bounds[k+1])k++;
+  const a=K[k],b=K[k+1],p=b.dur?cl((t-bounds[k])/b.dur,0,1):1,e=ease(p),pd=ease(cl(p*1.15-.15,0,1));
+  off=a.off.map((q,i)=>lerp(q,b.off[i],e));
+  def=a.def.map((q,i)=>lerp(q,b.def[i],pd));
+  const from=ballAt(a.ball,off,def),changed=JSON.stringify(a.ball)!==JSON.stringify(b.ball);
+  if(!changed){ball=from}
+  else if(b.ball.rim){
+    const q=cl((p-.25)/.75,0,1);
+    if(b.ball.d!==undefined&&q>.65){ball=lerp(B,def[b.ball.d],(q-.65)/.35)}
+    else{const qq=b.ball.d!==undefined?q/.65:q;const s=lerp(from,B,qq);ball=[s[0],s[1]-Math.sin(Math.PI*qq)*50]}
+  } else {
+    const q=cl((p-.3)/.7,0,1);ball=lerp(from,ballAt(b.ball,off,def),q);
+  }
+  return t>=total?K.length-1:k+1;
+}
+
+// UI
+function renderLists(){
+  const SH={'Four out, one in':'4 out, 1 in','Five out':'5 out'};
+  $('fSel').innerHTML=Object.keys(OFF).map(n=>`<option value="${n}"${n===form?' selected':''}>${SH[n]||n}</option>`).join('');
+  $('pSel').innerHTML=OFF[form].map((p,i)=>`<option value="${i}">${p.n.replace('Score in ','')}</option>`).join('');
+  $('dSel').innerHTML=DEF.map((p,i)=>`<option value="${i}">${p.n}</option>`).join('');
+  $('boxForms').innerHTML=['Horns','Four out, one in','Five out'].map(n=>`<button aria-pressed="${n===bForm}">${n}</button>`).join('');
+}
+function load(auto){
+  if(mode==='off')runPlay(OFF[form][+$('pSel').value||0],form,'man',auto);
+  else if(mode==='def'){const p=DEF[+$('dSel').value||0];runPlay(p,p.f,p.d,auto)}
+}
+$('fSel').addEventListener('change',e=>{form=e.target.value;$('pSel').innerHTML=OFF[form].map((p,i)=>`<option value="${i}">${p.n.replace('Score in ','')}</option>`).join('');load(true)});
+$('pSel').addEventListener('change',()=>load(true));
+$('dSel').addEventListener('change',()=>load(true));
+$('boxForms').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;bForm=b.textContent;renderLists();boxReset()});
+$('strings').addEventListener('change',e=>{showStr=e.target.checked});
+
+$('play').addEventListener('click',()=>{if(!K)return;if(asking){endAsk(true);return}if(T>=total){T=0;resetAsk()}stopAt=null;playing=!playing;last=performance.now()});
+$('again').addEventListener('click',()=>{if(!K)return;T=0;resetAsk();stopAt=null;playing=true;last=performance.now()});
+$('fwd').addEventListener('click',()=>{if(!K)return;if(asking)endAsk(false);playing=false;T=bounds.find(b=>b>T+1)??total;if($('readOn').checked&&!answered&&T===pauseT)startAsk()});
+$('back').addEventListener('click',()=>{if(!K)return;playing=false;stopAt=null;const prev=bounds.filter(b=>b<T-1);T=prev.length?prev.at(-1):0;if(T<=pauseT)resetAsk()});
+$('spd').addEventListener('click',()=>{speed=speed===1?.5:1;$('spd').textContent=speed===1?'1x':'½x'});
+
+function setMode(m){
+  mode=m;for(const b of document.querySelectorAll('.seg button'))b.setAttribute('aria-pressed',b.dataset.m===m);
+  $('pOff').classList.toggle('hide',m!=='off');$('pDef').classList.toggle('hide',m!=='def');$('pBox').classList.toggle('hide',m!=='box');
+  $('pb').classList.toggle('hide',m==='box');svg.classList.toggle('box',m==='box');
+  $('scr').classList.toggle('hide',m==='box');$('optRow').classList.toggle('hide',m==='box');$('hud').classList.toggle('hide',m==='box');follow=-1;
+  if(m==='box')boxReset();else load(false);
+}
+document.querySelector('.seg').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setMode(b.dataset.m)});
+
+// Sandbox
+function boxReset(){K=null;holder=0;offT=FORM[bForm][0].map(yp);$('badge').textContent=''}
+function pt(e){const p=svg.createSVGPoint();p.x=e.clientX;p.y=e.clientY;const r=p.matrixTransform(svg.getScreenCTM().inverse());return[cl(r.x,18,482),cl(r.y,18,452)]}
+svg.addEventListener('pointerdown',e=>{if(mode!=='box')return;const g=e.target.closest('[data-o]');if(!g)return;drag={i:+g.dataset.o,x:e.clientX,y:e.clientY,mv:false};svg.setPointerCapture(e.pointerId);e.preventDefault()});
+svg.addEventListener('pointermove',e=>{if(!drag)return;if(!drag.mv&&Math.hypot(e.clientX-drag.x,e.clientY-drag.y)>6)drag.mv=true;if(drag.mv){const p=pt(e);offT[drag.i]=p;off[drag.i]=[...p]}});
+const up=()=>{if(drag&&!drag.mv&&drag.i!==holder)holder=drag.i;drag=null};
+svg.addEventListener('pointerup',up);svg.addEventListener('pointercancel',up);
+
+function draw(strOn){
+  for(let i=0;i<5;i++){
+    oG[i].setAttribute('transform',`translate(${off[i][0]} ${off[i][1]})`);
+    dG[i].setAttribute('transform',`translate(${def[i][0]} ${def[i][1]})`);
+    const l=strL[i];l.setAttribute('x1',def[i][0]);l.setAttribute('y1',def[i][1]);l.setAttribute('x2',off[i][0]);l.setAttribute('y2',off[i][1]);
+    const fo=follow>=0&&mode!=='box',sd=side();
+    oG[i].style.opacity=!fo?1:sd==='o'?(i===follow?1:.28):.4;
+    dG[i].style.opacity=!fo?1:sd==='d'?(i===follow?1:.28):.4;
+    oG[i].firstChild.style.display=fo&&sd==='o'&&i===follow?'':'none';
+    dG[i].firstChild.style.display=fo&&sd==='d'&&i===follow?'':'none';
+    l.style.display=strOn&&(!fo||i===follow)?'':'none';
+  }
+  ballE.setAttribute('cx',ball[0]);ballE.setAttribute('cy',ball[1]);
+}
+function tick(now){
+  const dt=Math.min(64,now-last);last=now;
+  if(mode==='box'){
+    for(let i=0;i<5;i++){off[i]=lerp(off[i],offT[i],.14)}
+    const t=man(off,off[holder]);def=def.map((d,i)=>lerp(d,t[i],.1));
+    ball=lerp(ball,[off[holder][0]+13,off[holder][1]-13],.2);
+    draw(showStr);
+  } else if(K){
+    if(playing){const pT=T;T+=dt*speed;
+      if(cur.rd&&$('readOn').checked&&!answered&&pT<pauseT&&T>=pauseT){T=pauseT;startAsk()}
+      else if(stopAt!==null&&T>=stopAt){T=stopAt;playing=false;stopAt=null}
+      if(T>=total){T=total;playing=false}}
+    const k=sample(T);
+    const bi=bounds.indexOf(T),n=T<=0?0:bi>0?bi:k;
+    if(n!==shown){shown=n;
+      $('script').innerHTML=K.slice(1,n+1).map((x,i)=>`<li class="${i===n-1?'now':''}"><span>${lineFor(i+1)}${follow>=0?`<small>${capOf(x.cap)}</small>`:''}</span></li>`).join('');
+      $('scrEmpty').classList.toggle('hide',n>0);}
+    $('play').textContent=playing?'Pause':'Play';
+    if(huddle){const c=capNow();if($('hCap').textContent!==c)$('hCap').textContent=c;$('hNext').textContent=T>=total?'Start over':'Next step'}
+    const bd=$('badge');bd.textContent=T>=total?cur.res:'';bd.setAttribute('fill',cur.res==='Score'?'#ff8a2a':'#7bdc8f');
+    draw(cur.strings);
+  } else draw(false);
+  for(const id of['back','fwd','again','play','spd'])$(id).disabled=!K;
+  requestAnimationFrame(tick);
+}
+
+try{const v=JSON.parse(localStorage.getItem('cb-coach')||'null');if(v&&GR[v.grade])Object.assign(ST,v)}catch(e){}
+const inputs=[...document.querySelectorAll('[data-k]')];
+const syncInputs=()=>inputs.forEach(e=>{if(e!==document.activeElement||e.tagName==='SELECT')e.value=ST[e.dataset.k]});
+inputs.forEach(e=>e.addEventListener(e.tagName==='SELECT'?'change':'input',()=>{
+  ST[e.dataset.k]=e.value;
+  inputs.forEach(o=>{if(o!==e&&o.dataset.k===e.dataset.k)o.value=e.value});
+  try{localStorage.setItem('cb-coach',JSON.stringify(ST))}catch(err){}
+  if(e.tagName==='SELECT')applySettings();
+}));
+syncInputs();
+const sheet=$('set');
+$('cog').addEventListener('click',()=>{sheet.classList.remove('hide');$('sName').focus()});
+$('setDone').addEventListener('click',()=>{sheet.classList.add('hide');$('cog').focus()});
+sheet.addEventListener('click',e=>{if(e.target===sheet)sheet.classList.add('hide')});
+addEventListener('keydown',e=>{if(e.key==='Escape'){sheet.classList.add('hide');if(huddle)setHuddle(false)}});
+$('coachForm').addEventListener('submit',e=>{e.preventDefault();$('home').classList.add('hide');$('app').classList.remove('hide');setMode(mode);scrollTo(0,0)});
+$('toHome').addEventListener('click',()=>{playing=false;$('app').classList.add('hide');$('home').classList.remove('hide');scrollTo(0,0)});
+calcTier();renderLists();load(false);
+off=off.map(p=>[...p]);
+requestAnimationFrame(t=>{last=t;tick(t)});
+}
+</script>
+</body>
+</html>
