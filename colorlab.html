@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-title" content="Color Lab">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#1b1b1d">
-<meta name="app-version" content="2026.12.19.16">
+<meta name="app-version" content="2026.12.19.17">
 <link rel="manifest" href="colorlab.webmanifest">
 <link rel="apple-touch-icon" href="icons/colorlab-180.png">
 <link rel="icon" href="icons/colorlab-192.png">
@@ -188,6 +188,7 @@ svg.lu{width:26px;height:26px;stroke-width:1.75}
 .msg{position:fixed;left:50%;top:70px;transform:translateX(-50%);background:#000d;color:#fff;padding:8px 16px;border-radius:999px;font-size:14px;z-index:8;pointer-events:none}
 .iconbtn{width:48px;min-height:44px;padding:0;border-radius:10px;background:#2c2c31}
 .iconbtn.spin svg{animation:sp .9s linear infinite}
+#zoomLvl{position:absolute;z-index:3;left:max(14px,env(safe-area-inset-left));bottom:max(14px,env(safe-area-inset-bottom));padding:6px 12px;border-radius:999px;background:#000;color:#fff;font:600 14px Inter,sans-serif;font-variant-numeric:tabular-nums;opacity:.65;pointer-events:none}
 #fitBtn{position:absolute;z-index:3;right:max(14px,env(safe-area-inset-right));bottom:max(14px,env(safe-area-inset-bottom));width:52px;height:52px;padding:0;border-radius:16px;background:var(--panel);border:1px solid var(--line);box-shadow:0 10px 30px #0008}
 .ver{font-size:12px;color:var(--dim);margin-top:28px}
 .blankmenu{top:calc(max(20px,env(safe-area-inset-top)) + 54px);right:max(24px,env(safe-area-inset-right));padding:8px;display:grid;gap:4px;min-width:200px}
@@ -201,6 +202,7 @@ svg.lu{width:26px;height:26px;stroke-width:1.75}
     <button id="cBack">Gallery</button>
     <button id="exp" aria-label="Save image"><svg viewBox="0 0 24 24"><path d="M12 3v12M7.5 7.5L12 3l4.5 4.5"/><path d="M5 12v8h14v-8"/></svg></button>
   </div>
+  <div id="zoomLvl" aria-live="polite">100%</div>
   <button id="fitBtn" aria-label="Resize to fit"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/><rect x="8" y="8" width="8" height="8" rx="1"/></svg></button>
   <nav id="rail" class="float">
     <button data-t="pencil" aria-label="Pencil"><svg class="lu" viewBox="0 0 24 24"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/><path d="m15 5 4 4"/></svg></button>
@@ -1106,6 +1108,8 @@ $('lDel').onclick=()=>{
 /* ---------- coloring canvas input ---------- */
 const stage=$('stage'),cz=Zoomer(stage,$('stack'),8,{t:64,r:96,b:24,l:24});let penSeen=false,swallow=new Set();
 $('fitBtn').onclick=()=>cz.fit();
+/* zoom readout: actual page pixels per screen pixel, like Procreate (100% = one page pixel per screen pixel) */
+{const base=cz.apply;cz.apply=()=>{base();if(W)$('zoomLvl').textContent=Math.round(cz.f*cz.v.s*(window.devicePixelRatio||1)*100)+'%'}}
 $('zin').onclick=()=>cz.zoomAt(cz.center(),cz.v.s*1.5);
 $('zout').onclick=()=>cz.zoomAt(cz.center(),cz.v.s/1.5);
 stage.addEventListener('pointerdown',e=>{
