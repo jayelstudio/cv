@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-title" content="Color Lab">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#1b1b1d">
-<meta name="app-version" content="2026.12.19.14">
+<meta name="app-version" content="2026.12.19.15">
 <link rel="manifest" href="colorlab.webmanifest">
 <link rel="apple-touch-icon" href="icons/colorlab-180.png">
 <link rel="icon" href="icons/colorlab-192.png">
@@ -555,8 +555,8 @@ float bc(vec2 u,float r){vec2 q=px*ps,a=vec2(r,0)*q,b=vec2(0,r)*q,c=vec2(r,r)*q*
 void main(){
  vec4 src=texture(paint,uv);vec3 base=src.rgb;vec2 fp=uv/px/ps;float a;float outA=keepA>.5?src.a:1.;
  if(mode>7.5){
-  float c=bc(uv,1.),g=noise(fp*.7)*.5+noise(fp*2.1)*.5;
-  a=clamp(c*opacity*(.95+.05*g),0.,1.);
+  float c=bc(uv,.6);
+  a=clamp(c*opacity*1.08,0.,1.);
   o=vec4(color*a+src.rgb*(1.-a),a+src.a*(1.-a));return;
  }
  if(mode>6.5){float c=bc(uv,1.5);o=src*(1.-clamp(c*opacity,0.,1.));return;}
@@ -643,20 +643,22 @@ function gFlush(E,w,h,strokeF,data,hard){
   gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,data.length/4);
   gl.bindVertexArray(null);gl.blendEquation(gl.FUNC_ADD);gl.disable(gl.BLEND);
 }
-/* shape ids: 0 broad marker, 1 brush, 2 eraser, 3 pencil, 5 pointed marker, 6 outline marker.
+/* shape ids: 0 broad marker, 1 brush, 2 eraser, 3 pencil, 5 pointed marker, 6 outline marker, 7 paint marker.
    Light pressure tapers pencil and pointed marker down to a 1 px point; the outline marker only varies 90-110%. */
 function taper(p,t,top,knee){const lo=Math.min(1,1/sizePx(t));return p<knee?lo+(1-lo)*(p/knee):1+top*(p-knee)/(1-knee)}
-const radFor=(m,size,p)=>{const s=size/2;return m===6?s*(0.9+0.2*p):m===5?s*taper(p,'marker',0,.75):m===0?s*(0.4+0.6*p):m===1?s*(0.45+0.55*p):m===3?s*taper(p,'pencil',.15,.3):s};
+const radFor=(m,size,p)=>{const s=size/2;return m===7?s*(0.9+0.2*p):m===6?s*(0.9+0.2*p):m===5?s*taper(p,'marker',0,.75):m===0?s*(0.4+0.6*p):m===1?s*(0.45+0.55*p):m===3?s*taper(p,'pencil',.05,.3):s};
 /* pressure: pencil shade varies slightly and a light touch feathers it thin; marker and brush change size only */
 const alphaFor=(m,p)=>m===3?0.9+0.1*p:1;
 const MODE={marker:0,water:1,erase:2,pencil:3,sharpie:6};
 const SHARPIE=[0,0,0];
-const GRAPHITE=[.06,.06,.07];
+const GRAPHITE=[.11,.11,.12];
 const sizePx=t=>t==='pencil'?3+17*tools.pencil.size/100:tools[t].size;
-const shapeOf=t=>t==='marker'&&tools.marker.tip==='pointed'?5:MODE[t];
+const isPaint=t=>t==='marker'&&tools.marker.medium==='paint';
+const shapeOf=t=>isPaint(t)?7:t==='marker'&&tools.marker.tip==='pointed'?5:MODE[t];
+const hardFor=t=>isPaint(t)?.97:hardOf(tools[t]);
 /* shader modes: 0 ink marker, 1 watercolor, 2 eraser, 3 pencil, 6 outline ink, 7 eraser on paint, 8 opaque paint */
 const shaderMode=t=>t==='marker'&&tools.marker.medium==='paint'?8:MODE[t];
-const opOf=t=>t==='marker'&&tools.marker.medium==='paint'?tools.marker.pop:tools[t].op;
+const opOf=t=>isPaint(t)?100:tools[t].op;
 function setOp(t,v){if(t==='marker'&&tools.marker.medium==='paint')tools.marker.pop=v;else tools[t].op=v}
 const hardOf=t=>0.97-0.93*t.soft/100;
 const glc=$('gl'),E=makeGL(glc),gl=E&&E.gl;
@@ -775,9 +777,9 @@ const popOpen=()=>!$('popTool').hidden||!$('popColor').hidden||!$('popLayers').h
 function loadToolPop(){
   const s=tools[tool],pen=tool==='pencil',mk=tool==='marker',sh=tool==='sharpie',vis=(id,on)=>$(id).hidden=!on;
   $('ptTitle').textContent=NAMES[tool];
-  vis('rowOp',['marker','water','erase'].includes(tool));vis('rowSoft',['marker','water','erase'].includes(tool));
+  vis('rowOp',['marker','water','erase'].includes(tool)&&!isPaint(tool));vis('rowSoft',['marker','water','erase'].includes(tool)&&!isPaint(tool));
   vis('rowRough',pen);vis('rowSmooth',['pencil','marker','water'].includes(tool));
-  vis('rowTip',mk);vis('rowMedium',mk);vis('rowPath',sh);vis('rowAmt',sh&&tools.sharpie.path);
+  vis('rowTip',mk&&!isPaint(tool));vis('rowMedium',mk);vis('rowPath',sh);vis('rowAmt',sh&&tools.sharpie.path);
   [...$('rowTip').children].forEach(b=>b.classList.toggle('on',b.dataset.tip===tools.marker.tip));
   [...$('rowMedium').children].forEach(b=>b.classList.toggle('on',b.dataset.med===tools.marker.medium));
   [...$('rowPath').children].forEach(b=>b.classList.toggle('on',(b.dataset.path==='1')===tools.sharpie.path));
@@ -828,7 +830,7 @@ function stampsAlong(pts,m,size){
 }
 function renderPreview(){
   if($('popTool').hidden)return;
-  drawTip($('tTip'),78,{mode:shaderMode(tool),hard:hardOf(tools[tool]),rgb:tipRGB(),dot:false});
+  drawTip($('tTip'),78,{mode:shaderMode(tool),hard:hardFor(tool),rgb:tipRGB(),dot:false});
   const c=$('tPrev');if(!PE)return;
   const dpr=window.devicePixelRatio||1,w=Math.round(c.clientWidth*dpr),h=Math.round(c.clientHeight*dpr);if(!w||!h)return;
   const g=PE.gl;
@@ -841,7 +843,7 @@ function renderPreview(){
   if(m===2)run(line(0,h*.5,w,h*.5,40,false),{mode:0,col:[.55,.62,.75],op:.9,size:h*.8,hard:.9,ps:k});
   if(m===8)run(line(0,h*.5,w,h*.5,40,false),{mode:0,col:[.18,.3,.7],op:.9,size:h*.45,hard:.9,ps:k});
   const curve=Array.from({length:81},(_,i)=>{const t=i/80;return{x:w*(.08+.84*t),y:h*(.5-.24*Math.sin(t*Math.PI*2)),p:0.25+0.75*Math.sin(Math.PI*t)}});
-  const p={mode:m,rm:shapeOf(tool),col:tipRGB().slice(),op:opOf(tool)/100,size:sizePx(tool)*k,hard:hardOf(s),rough:s.rough,ps:k};
+  const p={mode:m,rm:shapeOf(tool),col:tipRGB().slice(),op:opOf(tool)/100,size:sizePx(tool)*k,hard:hardFor(tool),rough:s.rough,ps:k};
   run(curve,p);
   if(m!==2&&m!==8)run(line(w*.62,h*.12,w*.8,h*.88,30,true),p);
   gClear(g,w,h,pv.s,0,0,0,0);gComposite(PE,w,h,cur.t,pv.s.t,{mode:0,col:[1,1,1],op:0},null);
@@ -875,7 +877,7 @@ function ringShow(cx,cy,p){
   if(!W)return;
   const s=tools[tool],m=shaderMode(tool),rm=shapeOf(tool),sc=$('stack').getBoundingClientRect().width/W*pageScale(),D=Math.max(6,2*radFor(rm,sizePx(tool),1)*sc);
   const key=[tool,m,rm,s.size,s.soft,toHex(tipRGB()),D.toFixed(1)].join();
-  if(key!==tipKey){drawTip(ring,D,{mode:m,hard:hardOf(s),rgb:tipRGB(),dot:true});tipKey=key;tipFull=D+6}
+  if(key!==tipKey){drawTip(ring,D,{mode:m,hard:hardFor(tool),rgb:tipRGB(),dot:true});tipKey=key;tipFull=D+6}
   const k=radFor(rm,sizePx(tool),p)/radFor(rm,sizePx(tool),1);
   ring.style.transform=`translate(${cx-tipFull/2}px,${cy-tipFull/2}px) scale(${k})`;ring.hidden=false;
 }
@@ -924,7 +926,7 @@ function begin(e){
   if(!active)return;
   if(!active.vis){active.vis=true;flash(active.name+' was hidden. It is visible again.')}
   const s=tools[tool],m=shaderMode(tool);
-  const ps=pageScale();ap={mode:m,rm:shapeOf(tool),col:tipRGB().slice(),op:opOf(tool)/100,size:sizePx(tool)*ps,hard:hardOf(s),rough:s.rough,paper:[1,1,1],ps,path:tool==='sharpie'&&tools.sharpie.path,amt:tools.sharpie.amt/100};bb=[1e9,1e9,-1e9,-1e9];
+  const ps=pageScale();ap={mode:m,rm:shapeOf(tool),col:tipRGB().slice(),op:opOf(tool)/100,size:sizePx(tool)*ps,hard:hardFor(tool),rough:s.rough,paper:[1,1,1],ps,path:tool==='sharpie'&&tools.sharpie.path,amt:tools.sharpie.amt/100};bb=[1e9,1e9,-1e9,-1e9];
   if(m===8)ensurePaint(active);
   if(tool==='marker'||tool==='water')addRecent();
   const pt=toPage(e),p=pres(e),sm=(tools[tool].smooth||0)/100;
