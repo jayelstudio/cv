@@ -69,6 +69,11 @@ input[type=range]::-moz-range-thumb{width:24px;height:24px;border:0;border-radiu
     <h1>Gallery</h1>
     <label class="pri"><svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Camera<input id="cam" type="file" accept="image/*" capture="environment"></label>
     <label><svg viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M3.5 16l5-5 4 4 3-3 5 5"/><circle cx="15.5" cy="9" r="1.5"/></svg>Photo<input id="lib" type="file" accept="image/*"></label>
+    <button id="blankBtn" style="background:#2c2c31;font-weight:600"><svg viewBox="0 0 24 24"><path d="M6.5 3.5h8l3.5 3.5v13.5h-11.5z"/><path d="M12 10v7M8.5 13.5h7"/></svg>Blank page</button>
+  </div>
+  <div id="blankMenu" class="float blankmenu" hidden>
+    <button data-o="p"><svg viewBox="0 0 24 24"><rect x="6.5" y="3.5" width="11" height="17" rx="1.5"/></svg>Portrait letter</button>
+    <button data-o="l"><svg viewBox="0 0 24 24"><rect x="3.5" y="6.5" width="17" height="11" rx="1.5"/></svg>Landscape letter</button>
   </div>
   <div id="grid" class="grid"></div>
   <p id="empty" class="empty">No pages yet. Take or choose a photo to make your first coloring page. Pages save on this iPad.</p>
@@ -131,7 +136,6 @@ input[type=range]::-moz-range-thumb{width:24px;height:24px;border:0;border-radiu
 </section>
 
 <style>
-#lines{pointer-events:none}
 .ctop{background:none;padding-right:100px}
 .ctop button{background:#2a2a2fcc;border-radius:10px}
 #rail{right:max(12px,env(safe-area-inset-right));top:50%;transform:translateY(-50%);display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 6px;border-radius:24px}
@@ -155,6 +159,22 @@ input[type=range]::-moz-range-thumb{width:24px;height:24px;border:0;border-radiu
 .tiprow{display:grid;grid-template-columns:96px minmax(0,1fr);gap:10px}
 .tipbox{height:104px;border-radius:10px;background:#fffefb;box-shadow:inset 0 0 0 1px #0002;display:grid;place-items:center}
 .recent{display:flex;flex-wrap:wrap;gap:8px}
+.lhead{display:flex;align-items:center;justify-content:space-between}
+.lhead button{width:44px;padding:0;background:#ffffff12}
+.llist{display:grid;gap:4px;max-height:min(46vh,380px);overflow-y:auto}
+.lrow{display:grid;grid-template-columns:52px minmax(0,1fr) 44px;align-items:center;gap:10px;padding:5px 4px 5px 6px;border-radius:12px;background:#ffffff08;min-height:62px;cursor:pointer}
+.lrow.on{background:#3d9bff2e;box-shadow:inset 0 0 0 1.5px var(--acc)}
+.lrow canvas{justify-self:center;border-radius:3px;background:#fff;box-shadow:0 0 0 1px #0006}
+.lrow .nm{font-weight:600;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lrow .sub{display:block;font-weight:400;font-size:12px;color:var(--dim)}
+.lrow .eye{width:44px;padding:0}
+.lrow .eye.off{color:var(--dim);opacity:.5}
+.lbtns{display:flex;gap:6px;flex-wrap:wrap}
+.lbtns button{flex:1 1 auto;background:#ffffff12;font-size:14px;padding:0 10px}
+.lbtns button.sure{background:#e5394f;color:#fff}
+.msg{position:fixed;left:50%;top:70px;transform:translateX(-50%);background:#000d;color:#fff;padding:8px 16px;border-radius:999px;font-size:14px;z-index:8;pointer-events:none}
+.blankmenu{top:calc(max(20px,env(safe-area-inset-top)) + 54px);right:max(24px,env(safe-area-inset-right));padding:8px;display:grid;gap:4px;min-width:200px}
+.blankmenu button{justify-content:flex-start;background:#ffffff0a}
 .recent button{width:30px;height:30px;min-height:30px;padding:0;border-radius:50%;box-shadow:inset 0 0 0 1px #fff3}
 </style>
 <section id="color" class="screen" hidden>
@@ -169,6 +189,7 @@ input[type=range]::-moz-range-thumb{width:24px;height:24px;border:0;border-radiu
     <button data-t="water" aria-label="Watercolor brush"><svg viewBox="0 0 24 24"><path d="M20.5 3.5c-3.5 1.5-8 6-10 9.5l1.5 1.5c3.5-2 8-6.5 8.5-11z"/><path d="M9.5 14.5c-2.2 0-3.6 1.6-3.6 3.4 0 1.2-.9 2-2.4 2.6 3.5 1.2 7.5-.2 7.5-4.5z"/></svg></button>
     <button data-t="erase" aria-label="Eraser"><svg viewBox="0 0 24 24"><path d="M3.5 15.5l9.5-9.5 6.5 6.5-7 7H7.5z"/><path d="M8.8 10.7l6.5 6.5"/><path d="M13 19.5h7.5"/></svg></button>
     <button id="colorBtn" aria-label="Color"><span id="chip"></span></button>
+    <button id="layersBtn" aria-label="Layers"><svg viewBox="0 0 24 24"><path d="M12 3.5l8.5 4.5L12 12.5 3.5 8z"/><path d="M3.5 12L12 16.5l8.5-4.5"/><path d="M3.5 16L12 20.5l8.5-4.5"/></svg></button>
     <hr>
     <button id="undo" aria-label="Undo" disabled><svg viewBox="0 0 24 24"><path d="M8.5 4.5L4 9l4.5 4.5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button>
     <button id="redo" aria-label="Redo" disabled><svg viewBox="0 0 24 24"><path d="M15.5 4.5L20 9l-4.5 4.5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></svg></button>
@@ -182,6 +203,12 @@ input[type=range]::-moz-range-thumb{width:24px;height:24px;border:0;border-radiu
     <label class="sl"><span>Size</span><b id="vSize"></b><input id="tSize" type="range" min="2" max="200"></label>
     <label class="sl"><span>Opacity</span><b id="vOp"></b><input id="tOp" type="range" min="5" max="100"></label>
     <label class="sl"><span>Softness</span><b id="vSoft"></b><input id="tSoft" type="range" min="0" max="100"></label>
+  </div>
+  <div id="popLayers" class="float pop" hidden>
+    <div class="lhead"><h3>Layers</h3><button id="lAdd" aria-label="Add layer"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button></div>
+    <div id="lList" class="llist"></div>
+    <label class="sl"><span>Layer opacity</span><b id="vLop"></b><input id="lOp" type="range" min="0" max="100"></label>
+    <div class="lbtns"><button id="lUp">Move up</button><button id="lDown">Move down</button><button id="lDel">Delete</button></div>
   </div>
   <div id="popColor" class="float pop" hidden>
     <h3>Color</h3>
@@ -202,6 +229,7 @@ input[type=range]::-moz-range-thumb{width:24px;height:24px;border:0;border-radiu
 @keyframes sp{to{transform:rotate(360deg)}}
 </style>
 <div id="busy" class="ov" hidden><div class="box"><div class="spin"></div><div id="busyT">Working…</div></div></div>
+<div id="msg" class="msg" hidden></div>
 <div id="out" class="ov" hidden><div class="box"><img id="outImg" alt="Your colored page"><div>Press and hold the image to save it to Photos.</div><button id="outX" class="pri">Done</button></div></div>
 
 <script>
@@ -445,9 +473,9 @@ $('aGo').onclick=async()=>{
   const o=opts(),key=JSON.stringify(o);
   const lc=(hi&&hi.key===key)?hi.lc:makeLines(1,o);
   hi=null;shown=null;photo=null;
-  page={id:'p'+Date.now(),line:await toBlob(lc),t:Date.now()};
+  page={id:'p'+Date.now(),line:await toBlob(lc),t:Date.now(),v:2,w:lc.width,h:lc.height};
   show('color');await later(20);
-  openPage(lc,null);
+  openPage({W:lc.width,H:lc.height,lines:lc,spec:[{kind:'paint'},{kind:'lines'}]});
   busy(false);save(true);
 };
 
@@ -511,6 +539,17 @@ void main(){
  }
  a=clamp(a,0.,1.);o=vec4(base*mix(vec3(1),color,a),1);
 }`;
+const FS_D=`#version 300 es
+precision highp float;in vec2 uv;out vec4 o;
+uniform sampler2D L0,L1,L2,L3,L4,L5,L6;uniform float K[7],O[7];uniform vec3 paper;
+vec3 lay(vec3 c,sampler2D s,float k,float op){
+ if(k<.5)return c;vec4 t=texture(s,uv);
+ if(k<1.5)return c*mix(vec3(1),t.rgb,op);
+ return mix(c,t.rgb,t.a*op);
+}
+void main(){vec3 c=paper;
+ c=lay(c,L0,K[0],O[0]);c=lay(c,L1,K[1],O[1]);c=lay(c,L2,K[2],O[2]);c=lay(c,L3,K[3],O[3]);
+ c=lay(c,L4,K[4],O[4]);c=lay(c,L5,K[5],O[5]);c=lay(c,L6,K[6],O[6]);o=vec4(c,1);}`;
 function makeGL(canvas){
   const gl=canvas.getContext('webgl2',{premultipliedAlpha:false,antialias:false,alpha:false});if(!gl)return null;
   function prog(vs,fs){
@@ -521,7 +560,8 @@ function makeGL(canvas){
     const u={};const nu=gl.getProgramParameter(p,gl.ACTIVE_UNIFORMS);for(let i=0;i<nu;i++){const n=gl.getActiveUniform(p,i).name;u[n]=gl.getUniformLocation(p,n)}
     return {p,u};
   }
-  const SP=prog(VS_ST,FS_ST),CP=prog(VS_Q,FS_C);
+  const SP=prog(VS_ST,FS_ST),CP=prog(VS_Q,FS_C),DP=prog(VS_Q,FS_D);
+  DP.K=gl.getUniformLocation(DP.p,'K');DP.O=gl.getUniformLocation(DP.p,'O');
   const quad=new Float32Array([-1,-1,1,-1,-1,1,1,1]);
   const quadVAO=gl.createVertexArray();gl.bindVertexArray(quadVAO);
   const qb=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,qb);gl.bufferData(gl.ARRAY_BUFFER,quad,gl.STATIC_DRAW);
@@ -530,7 +570,7 @@ function makeGL(canvas){
   gl.bindBuffer(gl.ARRAY_BUFFER,qb);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0);
   const instBuf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,instBuf);gl.enableVertexAttribArray(1);gl.vertexAttribPointer(1,4,gl.FLOAT,false,0,0);gl.vertexAttribDivisor(1,1);
   gl.bindVertexArray(null);
-  return {gl,SP,CP,quadVAO,stampVAO,instBuf};
+  return {gl,SP,CP,DP,quadVAO,stampVAO,instBuf};
 }
 function mkTarget(gl,w,h){
   const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);
@@ -548,7 +588,7 @@ function gComposite(E,w,h,paintT,strokeT,p,fb){
   gl.useProgram(CP.p);
   gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,paintT);gl.uniform1i(CP.u.paint,0);
   gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,strokeT);gl.uniform1i(CP.u.stroke,1);
-  gl.uniform3fv(CP.u.color,p.col);gl.uniform3fv(CP.u.paper,PAPER);gl.uniform1f(CP.u.opacity,p.op);gl.uniform1f(CP.u.mode,p.mode);gl.uniform2f(CP.u.px,1/w,1/h);
+  gl.uniform3fv(CP.u.color,p.col);gl.uniform3fv(CP.u.paper,p.paper||PAPER);gl.uniform1f(CP.u.opacity,p.op);gl.uniform1f(CP.u.mode,p.mode);gl.uniform2f(CP.u.px,1/w,1/h);
   gl.bindVertexArray(E.quadVAO);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);gl.bindVertexArray(null);
 }
 function gFlush(E,w,h,strokeF,data,hard){
@@ -567,23 +607,49 @@ const hardOf=t=>0.97-0.93*t.soft/100;
 const glc=$('gl'),E=makeGL(glc),gl=E&&E.gl;
 let PE=null;try{PE=makeGL($('tPrev'))}catch(e){}
 
-let W=0,H=0,paint=[],cur=0,stroke=null,pool=[],undoS=[],redoS=[];const NUNDO=8;
+/* ---------- layers ----------
+   Paint layers hold a white-based tint and combine by multiply, like stacked transparent ink.
+   The line art layer is drawn normally (alpha over). Order matters relative to the line art. */
+const MAXL=6,NUNDO=8;
+let W=0,H=0,layers=[],active=null,stroke=null,scratch=null,thumbT=null,pool=[],undoS=[],redoS=[],layerN=1,lineCanvas=null,page=null;
 const target=()=>mkTarget(gl,W,H);
 const clearT=(x,r,g,b,a)=>gClear(gl,W,H,x,r,g,b,a);
 function blit(a,b){gl.bindFramebuffer(gl.READ_FRAMEBUFFER,a.f);gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER,b.f);gl.blitFramebuffer(0,0,W,H,0,0,W,H,gl.COLOR_BUFFER_BIT,gl.NEAREST);gl.bindFramebuffer(gl.READ_FRAMEBUFFER,null);gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER,null)}
 const take=()=>pool.pop()||target(),give=t=>pool.push(t);
 function histUI(){$('undo').disabled=!undoS.length;$('redo').disabled=!redoS.length}
-
-let page=null,lineCanvas=null;
-function openPage(lc,paintImg){
+const paintLayers=()=>layers.filter(L=>L.kind==='paint');
+function upload(t,src){gl.bindTexture(gl.TEXTURE_2D,t.t);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,W,H,0,gl.RGBA,gl.UNSIGNED_BYTE,src);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false)}
+function newPaintLayer(name){const t=target();clearT(t,1,1,1,1);return{kind:'paint',name:name||('Layer '+(layerN++)),vis:true,op:1,tex:t,blob:null,dirty:true}}
+function display(fb,live){
+  const DP=E.DP;gl.bindFramebuffer(gl.FRAMEBUFFER,fb);gl.viewport(0,0,W,H);gl.disable(gl.BLEND);gl.useProgram(DP.p);
+  const K=new Float32Array(7),O=new Float32Array(7);
+  for(let i=0;i<7;i++){
+    const L=layers[i];gl.activeTexture(gl.TEXTURE0+i);
+    gl.bindTexture(gl.TEXTURE_2D,L?(live&&L===active?scratch.t:L.tex.t):stroke.t);
+    gl.uniform1i(DP.u['L'+i],i);
+    if(L&&L.vis){K[i]=L.kind==='paint'?1:2;O[i]=L.op}
+  }
+  gl.uniform1fv(DP.K,K);gl.uniform1fv(DP.O,O);gl.uniform3fv(DP.u.paper,PAPER);
+  gl.bindVertexArray(E.quadVAO);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);gl.bindVertexArray(null);
+}
+function openPage(o){
   if(!gl){busy(true,'This device does not support WebGL2, which the paint engine needs.');return}
-  [...paint,stroke,...pool,...undoS,...redoS].forEach(x=>freeT(gl,x));
-  W=lc.width;H=lc.height;glc.width=W;glc.height=H;
-  paint=[target(),target()];cur=0;stroke=target();pool=[];undoS=[];redoS=[];
-  clearT(paint[0],...PAPER,1);clearT(paint[1],...PAPER,1);clearT(stroke,0,0,0,0);
-  if(paintImg){gl.bindTexture(gl.TEXTURE_2D,paint[0].t);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,W,H,0,gl.RGBA,gl.UNSIGNED_BYTE,paintImg);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false)}
-  if(lineCanvas)lineCanvas.remove();
-  lineCanvas=lc;lc.id='lines';$('stack').append(lc);
+  [...layers.map(L=>L.tex),stroke,scratch,thumbT,...pool,...undoS.map(u=>u.t),...redoS.map(u=>u.t)].forEach(x=>freeT(gl,x));
+  W=o.W;H=o.H;glc.width=W;glc.height=H;
+  stroke=target();scratch=target();pool=[];undoS=[];redoS=[];layers=[];layerN=1;active=null;
+  thumbT=mkTarget(gl,W>H?52:40,W>H?40:52);
+  clearT(stroke,0,0,0,0);
+  lineCanvas=o.lines||null;
+  for(const sp of o.spec){
+    if(sp.kind==='lines'){if(!lineCanvas)continue;const t=target();upload(t,lineCanvas);layers.push({kind:'lines',name:'Line art',vis:sp.vis!==false,op:1,tex:t})}
+    else{
+      const L=newPaintLayer(sp.name);if(sp.img)upload(L.tex,sp.img);
+      if(sp.vis===false)L.vis=false;if(sp.op!=null)L.op=sp.op;if(sp.blob){L.blob=sp.blob;L.dirty=false}
+      layers.push(L);
+    }
+  }
+  const nums=paintLayers().map(L=>+(/^Layer (\d+)$/.exec(L.name)||[0,0])[1]);layerN=Math.max(paintLayers().length,...nums)+1;
+  active=paintLayers().slice(-1)[0];
   histUI();closePops();cz.layout(W,H);dirty=true;
 }
 
@@ -623,8 +689,8 @@ function placePop(pop,btn){
   const r=btn.getBoundingClientRect(),ph=pop.offsetHeight,vh=window.innerHeight;
   pop.style.top=Math.max(10,Math.min(vh-ph-10,r.top+r.height/2-ph/2))+'px';
 }
-function closePops(){$('popTool').hidden=true;$('popColor').hidden=true}
-const popOpen=()=>!$('popTool').hidden||!$('popColor').hidden;
+function closePops(){$('popTool').hidden=true;$('popColor').hidden=true;$('popLayers').hidden=true}
+const popOpen=()=>!$('popTool').hidden||!$('popColor').hidden||!$('popLayers').hidden;
 function loadToolPop(){
   const s=tools[tool];$('ptTitle').textContent=NAMES[tool];
   $('tSize').value=s.size;$('tOp').value=s.op;$('tSoft').value=s.soft;
@@ -634,13 +700,13 @@ function selectTool(t,open){
   const wasOpen=!$('popTool').hidden&&tool===t;tool=t;
   [...$('rail').querySelectorAll('[data-t]')].forEach(b=>b.classList.toggle('on',b.dataset.t===t));
   if(open===false)return;
-  $('popColor').hidden=true;
+  $('popColor').hidden=true;$('popLayers').hidden=true;
   if(wasOpen){$('popTool').hidden=true;return}
   loadToolPop();placePop($('popTool'),$('rail').querySelector(`[data-t="${t}"]`));renderPreview();
 }
 $('rail').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(b)selectTool(b.dataset.t)});
 $('colorBtn').onclick=()=>{
-  $('popTool').hidden=true;
+  $('popTool').hidden=true;$('popLayers').hidden=true;
   if(!$('popColor').hidden){$('popColor').hidden=true;return}
   $('cOld').style.background='#'+col.hex;renderRecent();placePop($('popColor'),$('colorBtn'));
 };
@@ -722,11 +788,15 @@ selectTool('marker',false);
 
 /* ---------- compositing ---------- */
 let ap=null;
-const composite=fb=>gComposite(E,W,H,paint[cur].t,stroke.t,ap||{mode:0,col:[1,1,1],op:0},fb);
+const strokeOn=L=>gComposite(E,W,H,L.tex.t,stroke.t,ap,scratch.f);
 let queue=[],dirty=false;
 function flush(){if(!queue.length)return;const data=new Float32Array(queue);queue=[];gFlush(E,W,H,stroke.f,data,ap.hard)}
-function frame(){if(dirty&&W){flush();composite(null);dirty=false}requestAnimationFrame(frame)}
+function frame(){
+  if(dirty&&W){flush();if(st&&ap&&active){strokeOn(active);display(null,true)}else display(null,false);dirty=false}
+  requestAnimationFrame(frame);
+}
 requestAnimationFrame(frame);
+function flash(t){const m=$('msg');m.textContent=t;m.hidden=false;clearTimeout(flash.t);flash.t=setTimeout(()=>m.hidden=true,1800)}
 
 /* ---------- strokes ---------- */
 let st=null;
@@ -736,8 +806,10 @@ function stamp(x,y,p){queue.push(x,y,radius(p),alphaP(p))}
 function toPage(e){const r=$('stack').getBoundingClientRect();return{x:(e.clientX-r.left)/r.width*W,y:(e.clientY-r.top)/r.height*H}}
 const pres=e=>e.pointerType==='pen'?(e.pressure||0.5):0.6;
 function begin(e){
+  if(!active)return;
+  if(!active.vis){active.vis=true;flash(active.name+' was hidden. It is visible again.')}
   const s=tools[tool],m=MODE[tool];
-  ap={mode:m,col:col.rgb.slice(),op:s.op/100,size:s.size,hard:hardOf(s)};
+  ap={mode:m,col:col.rgb.slice(),op:s.op/100,size:s.size,hard:hardOf(s),paper:[1,1,1]};
   if(m!==2)addRecent();
   const pt=toPage(e),p=pres(e);
   st={id:e.pointerId,touch:e.pointerType!=='pen',x:pt.x,y:pt.y,p};
@@ -752,15 +824,79 @@ function extend(e){
 }
 function end(){
   flush();
-  const t=take();blit(paint[cur],t);undoS.push(t);if(undoS.length>NUNDO)give(undoS.shift());
-  redoS.forEach(give);redoS=[];
-  composite(paint[1-cur].f);cur=1-cur;
+  const L=active,t=take();blit(L.tex,t);undoS.push({L,t});if(undoS.length>NUNDO)give(undoS.shift().t);
+  redoS.forEach(u=>give(u.t));redoS=[];
+  strokeOn(L);const tmp=L.tex;L.tex=scratch;scratch=tmp;L.dirty=true;
   clearT(stroke,0,0,0,0);st=null;ap=null;dirty=true;
   histUI();save();
 }
 function cancel(){queue=[];clearT(stroke,0,0,0,0);st=null;ap=null;dirty=true}
-$('undo').onclick=()=>{if(st||!undoS.length)return;const t=take();blit(paint[cur],t);redoS.push(t);const u=undoS.pop();blit(u,paint[cur]);give(u);histUI();dirty=true;save()};
-$('redo').onclick=()=>{if(st||!redoS.length)return;const t=take();blit(paint[cur],t);undoS.push(t);const r=redoS.pop();blit(r,paint[cur]);give(r);histUI();dirty=true;save()};
+function swapHist(from,to){
+  if(st||!from.length)return;
+  const u=from.pop(),c=take();blit(u.L.tex,c);to.push({L:u.L,t:c});blit(u.t,u.L.tex);give(u.t);
+  u.L.dirty=true;histUI();dirty=true;save();
+}
+$('undo').onclick=()=>swapHist(undoS,redoS);
+$('redo').onclick=()=>swapHist(redoS,undoS);
+
+/* ---------- layers panel ---------- */
+const EYE='<svg viewBox="0 0 24 24"><path d="M2.5 12s3.5-6.5 9.5-6.5S21.5 12 21.5 12s-3.5 6.5-9.5 6.5S2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+const EYE_OFF='<svg viewBox="0 0 24 24"><path d="M2.5 12s3.5-6.5 9.5-6.5S21.5 12 21.5 12s-3.5 6.5-9.5 6.5S2.5 12 2.5 12z"/><path d="M4 4l16 16"/></svg>';
+function drawThumb(L,c){
+  const tw=W>H?52:40,th=W>H?40:52;c.width=tw;c.height=th;c.style.width=tw+'px';c.style.height=th+'px';
+  gl.bindFramebuffer(gl.READ_FRAMEBUFFER,L.tex.f);gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER,thumbT.f);
+  gl.blitFramebuffer(0,0,W,H,0,0,tw,th,gl.COLOR_BUFFER_BIT,gl.LINEAR);
+  gl.bindFramebuffer(gl.FRAMEBUFFER,thumbT.f);const px=new Uint8Array(tw*th*4);gl.readPixels(0,0,tw,th,gl.RGBA,gl.UNSIGNED_BYTE,px);
+  const tc=document.createElement('canvas');tc.width=tw;tc.height=th;const tx=tc.getContext('2d'),id=tx.createImageData(tw,th),row=tw*4;
+  for(let y=0;y<th;y++)id.data.set(px.subarray((th-1-y)*row,(th-y)*row),y*row);tx.putImageData(id,0,0);
+  const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,tw,th);x.drawImage(tc,0,0);
+}
+function renderLayers(){
+  const list=$('lList');list.textContent='';
+  for(let i=layers.length-1;i>=0;i--){
+    const L=layers[i],row=document.createElement('div');
+    row.className='lrow'+(L===active?' on':'');row.dataset.i=i;row.setAttribute('role','button');
+    const c=document.createElement('canvas');drawThumb(L,c);
+    const nm=document.createElement('span');nm.className='nm';nm.textContent=L.name;
+    const sub=document.createElement('span');sub.className='sub';sub.textContent=L.kind==='lines'?'Locked':Math.round(L.op*100)+'%';nm.append(sub);
+    const eye=document.createElement('button');eye.className='eye'+(L.vis?'':' off');eye.dataset.eye=i;eye.setAttribute('aria-label',(L.vis?'Hide ':'Show ')+L.name);eye.innerHTML=L.vis?EYE:EYE_OFF;
+    row.append(c,nm,eye);list.append(row);
+  }
+  const ai=layers.indexOf(active);
+  $('lOp').value=Math.round((active?active.op:1)*100);$('vLop').textContent=$('lOp').value+'%';
+  $('lUp').disabled=ai<0||ai>=layers.length-1;$('lDown').disabled=ai<=0;
+  $('lDel').disabled=paintLayers().length<=1;$('lAdd').disabled=paintLayers().length>=MAXL;
+}
+$('layersBtn').onclick=()=>{
+  $('popTool').hidden=true;$('popColor').hidden=true;
+  if(!$('popLayers').hidden){$('popLayers').hidden=true;return}
+  renderLayers();placePop($('popLayers'),$('layersBtn'));
+};
+$('lList').addEventListener('click',e=>{
+  const eb=e.target.closest('[data-eye]');
+  if(eb){const L=layers[+eb.dataset.eye];L.vis=!L.vis;dirty=true;renderLayers();save();return}
+  const r=e.target.closest('.lrow');if(!r)return;const L=layers[+r.dataset.i];
+  if(L.kind==='lines'){flash('Line art is locked. Pick a paint layer to color on.');return}
+  active=L;renderLayers();
+});
+$('lAdd').onclick=()=>{
+  if(paintLayers().length>=MAXL){flash('Up to '+MAXL+' layers on this iPad');return}
+  const L=newPaintLayer(),i=active?layers.indexOf(active)+1:layers.length;layers.splice(i,0,L);active=L;
+  renderLayers();dirty=true;save();
+};
+function moveActive(d){const i=layers.indexOf(active),j=i+d;if(i<0||j<0||j>=layers.length)return;[layers[i],layers[j]]=[layers[j],layers[i]];renderLayers();dirty=true;save()}
+$('lUp').onclick=()=>moveActive(1);$('lDown').onclick=()=>moveActive(-1);
+$('lOp').oninput=e=>{if(!active)return;active.op=+e.target.value/100;$('vLop').textContent=e.target.value+'%';dirty=true;const r=$('lList').querySelector('.lrow.on .sub');if(r)r.textContent=e.target.value+'%';save()};
+$('lDel').onclick=()=>{
+  const b=$('lDel');if(paintLayers().length<=1||!active)return;
+  if(!b.classList.contains('sure')){b.classList.add('sure');b.textContent='Tap to delete';setTimeout(()=>{b.classList.remove('sure');b.textContent='Delete'},2500);return}
+  b.classList.remove('sure');b.textContent='Delete';
+  const L=active,i=layers.indexOf(L);
+  for(const arr of [undoS,redoS])for(let k=arr.length-1;k>=0;k--)if(arr[k].L===L){give(arr[k].t);arr.splice(k,1)}
+  layers.splice(i,1);freeT(gl,L.tex);
+  const below=layers.slice(0,i).filter(x=>x.kind==='paint');active=below.length?below[below.length-1]:paintLayers()[0];
+  histUI();renderLayers();dirty=true;save();
+};
 
 /* ---------- coloring canvas input ---------- */
 const stage=$('stage'),cz=Zoomer(stage,$('stack'),8,{t:64,r:96,b:24,l:24});let penSeen=false,swallow=new Set();
@@ -793,44 +929,62 @@ stage.addEventListener('pointerup',up);stage.addEventListener('pointercancel',up
 stage.addEventListener('pointerleave',e=>{if(e.pointerType!=='touch')ringHide(0)});
 
 /* ---------- save, open, export ---------- */
-function readPaint(){
-  gl.bindFramebuffer(gl.FRAMEBUFFER,paint[cur].f);
+function readTex(t){
+  gl.bindFramebuffer(gl.FRAMEBUFFER,t.f);
   const px=new Uint8Array(W*H*4);gl.readPixels(0,0,W,H,gl.RGBA,gl.UNSIGNED_BYTE,px);
   const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d'),id=x.createImageData(W,H),row=W*4;
   for(let y=0;y<H;y++)id.data.set(px.subarray((H-1-y)*row,(H-y)*row),y*row);
   x.putImageData(id,0,0);return c;
 }
-function flat(pc){const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');x.drawImage(pc,0,0);x.drawImage(lineCanvas,0,0);return c}
+function flatten(){display(scratch.f,false);const c=readTex(scratch);dirty=true;return c}
 let saveT=null,saving=Promise.resolve();
 function save(now){
   clearTimeout(saveT);
   const run=()=>{saving=saving.then(async()=>{
     if(!page||!W)return;
-    const pc=readPaint(),fc=flat(pc);
-    const tc=document.createElement('canvas'),k=420/Math.max(W,H);tc.width=Math.round(W*k);tc.height=Math.round(H*k);tc.getContext('2d').drawImage(fc,0,0,tc.width,tc.height);
-    page.paint=await toBlob(pc);page.thumb=await toBlob(tc,'image/jpeg',0.85);page.t=Date.now();
+    for(const L of paintLayers())if(L.dirty||!L.blob){L.blob=await toBlob(readTex(L.tex));L.dirty=false}
+    const fc=flatten(),tc=document.createElement('canvas'),k=420/Math.max(W,H);
+    tc.width=Math.round(W*k);tc.height=Math.round(H*k);tc.getContext('2d').drawImage(fc,0,0,tc.width,tc.height);
+    page.v=2;page.w=W;page.h=H;delete page.paint;
+    page.layers=layers.map(L=>L.kind==='lines'?{kind:'lines',vis:L.vis}:{kind:'paint',name:L.name,vis:L.vis,op:L.op,png:L.blob});
+    page.thumb=await toBlob(tc,'image/jpeg',0.85);page.t=Date.now();
     await dbPut(page);
-  })};
+  }).catch(()=>{})};
   if(now)run();else saveT=setTimeout(run,1500);
 }
 async function openSaved(id){
   busy(true,'Opening…');
   try{
     const p=await dbGet(id);if(!p)throw new Error('not found in storage');page=p;
-    const li=await loadImg(URL.createObjectURL(p.line));
-    const lc=document.createElement('canvas');lc.width=li.naturalWidth;lc.height=li.naturalHeight;lc.getContext('2d').drawImage(li,0,0);
-    const pi=p.paint?await loadImg(URL.createObjectURL(p.paint)):null;
-    show('color');await later(20);openPage(lc,pi);
+    let lc=null;
+    if(p.line){const li=await loadImg(URL.createObjectURL(p.line));lc=document.createElement('canvas');lc.width=li.naturalWidth;lc.height=li.naturalHeight;lc.getContext('2d').drawImage(li,0,0)}
+    let spec;
+    if(p.v===2&&p.layers){
+      spec=[];for(const L of p.layers){if(L.kind==='lines')spec.push(L);else spec.push({...L,img:L.png?await loadImg(URL.createObjectURL(L.png)):null,blob:L.png})}
+    }else{
+      spec=[{kind:'paint',name:'Layer 1',img:p.paint?await loadImg(URL.createObjectURL(p.paint)):null},{kind:'lines'}];
+    }
+    const Wd=p.w||(lc&&lc.width),Hd=p.h||(lc&&lc.height);if(!Wd)throw new Error('page size missing');
+    show('color');await later(20);openPage({W:Wd,H:Hd,lines:lc,spec});
   }catch(e){show('home');busy(true,'This page could not be opened ('+(e&&e.message||'unknown error')+').');await later(2600)}
   busy(false);
 }
 $('cBack').onclick=async()=>{if(st)cancel();closePops();clearTimeout(saveT);if(page&&W){busy(true,'Saving…');save(true);await saving;busy(false)}show('home');renderGallery()};
 $('exp').onclick=async()=>{
   if(!W)return;closePops();busy(true,'Preparing image…');await later(20);
-  const b=await toBlob(flat(readPaint()),'image/png');
+  const b=await toBlob(flatten(),'image/png');
   $('outImg').src=URL.createObjectURL(b);busy(false);$('out').hidden=false;
 };
 $('outX').onclick=()=>{$('out').hidden=true;URL.revokeObjectURL($('outImg').src)};
+
+/* blank page (free draw) */
+$('blankBtn').onclick=e=>{e.stopPropagation();$('blankMenu').hidden=!$('blankMenu').hidden};
+document.addEventListener('click',e=>{if(!e.target.closest('#blankMenu,#blankBtn'))$('blankMenu').hidden=true});
+$('blankMenu').addEventListener('click',async e=>{
+  const b=e.target.closest('[data-o]');if(!b)return;$('blankMenu').hidden=true;
+  const d=dims(b.dataset.o);page={id:'p'+Date.now(),t:Date.now(),line:null,v:2,w:d.W,h:d.H};
+  show('color');await later(20);openPage({W:d.W,H:d.H,lines:null,spec:[{kind:'paint'}]});save(true);
+});
 
 renderGallery();
 }
