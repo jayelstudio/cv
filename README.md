@@ -19,3 +19,6 @@ then visit http://localhost:8000.
 - `images/card01.webp` to `card10.webp`: the card art
 
 Card data, including overlay paths and answers, lives in the `CARDS` array in `index.html`.
+
+
+Color Lab icon credits: pencil, brush and eraser icons from Lucide (https://lucide.dev), ISC license.
