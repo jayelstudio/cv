@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-title" content="Color Lab">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#1b1b1d">
-<meta name="app-version" content="2026.12.19.15">
+<meta name="app-version" content="2026.12.19.16">
 <link rel="manifest" href="colorlab.webmanifest">
 <link rel="apple-touch-icon" href="icons/colorlab-180.png">
 <link rel="icon" href="icons/colorlab-192.png">
@@ -541,7 +541,7 @@ in vec2 a0;in vec4 a1;uniform vec2 res;out vec2 lp;out float sa,R;
 void main(){R=a1.z;sa=a1.w;lp=a0*(a1.z+1.);vec2 p=a1.xy+lp;gl_Position=vec4(p.x/res.x*2.-1.,1.-p.y/res.y*2.,0,1);}`;
 const FS_ST=`#version 300 es
 precision highp float;in vec2 lp;in float sa,R;uniform float hard;out vec4 o;
-void main(){float d=length(lp),inner=min(hard*R,R-1.);float c=1.-smoothstep(inner,R+.5,d);o=vec4(c*sa,0,0,1);}`;
+void main(){float d=length(lp),inner=min(hard*R,R-1.);float c=1.-smoothstep(inner,R,d);o=vec4(c*sa,0,0,1);}`;
 const VS_Q=`#version 300 es
 in vec2 a0;out vec2 uv;void main(){uv=a0*.5+.5;gl_Position=vec4(a0,0,1);}`;
 const FS_C=`#version 300 es
@@ -555,12 +555,12 @@ float bc(vec2 u,float r){vec2 q=px*ps,a=vec2(r,0)*q,b=vec2(0,r)*q,c=vec2(r,r)*q*
 void main(){
  vec4 src=texture(paint,uv);vec3 base=src.rgb;vec2 fp=uv/px/ps;float a;float outA=keepA>.5?src.a:1.;
  if(mode>7.5){
-  float c=bc(uv,.6);
+  float c=cv(uv);
   a=clamp(c*opacity*1.08,0.,1.);
   o=vec4(color*a+src.rgb*(1.-a),a+src.a*(1.-a));return;
  }
  if(mode>6.5){float c=bc(uv,1.5);o=src*(1.-clamp(c*opacity,0.,1.));return;}
- if(mode>5.5){float c=bc(uv,.7);a=clamp(c*opacity,0.,1.);o=vec4(base*mix(vec3(1),color,a),outA);return;}
+ if(mode>5.5){float c=cv(uv);a=clamp(c*opacity,0.,1.);o=vec4(base*mix(vec3(1),color,a),outA);return;}
  if(mode>2.5){
   float c=bc(uv,.6),tooth=noise(fp*1.1)*.55+noise(fp*2.7)*.3+hash(floor(uv/px))*.15;
   float cc=c*(1.-.45*rough),grainy=smoothstep(tooth-.25,tooth+.05,cc),smooth_=smoothstep(.05,.6,c);
@@ -930,7 +930,7 @@ function begin(e){
   if(m===8)ensurePaint(active);
   if(tool==='marker'||tool==='water')addRecent();
   const pt=toPage(e),p=pres(e),sm=(tools[tool].smooth||0)/100;
-  st={id:e.pointerId,touch:e.pointerType!=='pen',x:pt.x,y:pt.y,p,f:1-0.93*sm,s:{x:pt.x,y:pt.y,p},q:[{x:pt.x,y:pt.y,p}],m:null,last:{x:pt.x,y:pt.y,p},rec:[{x:pt.x,y:pt.y,p}]};
+  st={id:e.pointerId,touch:e.pointerType!=='pen',x:pt.x,y:pt.y,p,lr:sm*20*ps,s:{x:pt.x,y:pt.y,p},q:[{x:pt.x,y:pt.y,p}],m:null,last:{x:pt.x,y:pt.y,p},rec:[{x:pt.x,y:pt.y,p}]};
   stamp(pt.x,pt.y,p);dirty=true;
 }
 /* stamps at even spacing along a straight piece, carrying the remainder forward */
@@ -954,8 +954,10 @@ function feed(P){
   else{const c=q[q.length-2],b=mid(c,P);curveSeg(st.m,c,b);st.m=b;if(q.length>3)q.shift()}
 }
 function extend(e){
-  const pt=toPage(e),raw={x:pt.x,y:pt.y,p:pres(e)},S=st.s,f=st.f;
-  S.x+=(raw.x-S.x)*f;S.y+=(raw.y-S.y)*f;S.p+=(raw.p-S.p)*Math.max(f,0.4);
+  const pt=toPage(e),raw={x:pt.x,y:pt.y,p:pres(e)},S=st.s;
+  /* string stabilizer: the line only follows once the Pencil is more than lr away */
+  const d=Math.hypot(raw.x-S.x,raw.y-S.y);if(d>st.lr){const k=1-st.lr/d;S.x+=(raw.x-S.x)*k;S.y+=(raw.y-S.y)*k}
+  S.p+=(raw.p-S.p)*0.5;
   st.last=raw;st.rec.push(raw);feed({x:S.x,y:S.y,p:S.p});
 }
 function finishCurve(){
