@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-title" content="Color Lab">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#1b1b1d">
-<meta name="app-version" content="2026.12.19.7">
+<meta name="app-version" content="2026.12.19.8">
 <link rel="manifest" href="colorlab.webmanifest">
 <link rel="apple-touch-icon" href="icons/colorlab-180.png">
 <link rel="icon" href="icons/colorlab-192.png">
@@ -627,8 +627,9 @@ function gFlush(E,w,h,strokeF,data,hard){
   gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,data.length/4);
   gl.bindVertexArray(null);gl.blendEquation(gl.FUNC_ADD);gl.disable(gl.BLEND);
 }
-const radFor=(m,size,p)=>{const s=size/2;return m===5?s*(0.18+0.82*p):m===0?s*(0.75+0.25*p):m===1?s*(0.45+0.55*p):m===3?s*(0.85+0.15*p):s};
-const alphaFor=(m,p)=>m===5?0.4+0.6*p:m===0?0.85+0.15*p:m===1?0.4+0.6*p:m===3?0.35+0.65*p:1;
+const radFor=(m,size,p)=>{const s=size/2;return m===5?s*(0.18+0.82*p):m===0?s*(0.75+0.25*p):m===1?s*(0.45+0.55*p):m===3?s:s};
+/* pressure: pencil changes shade only; marker and brush change size only */
+const alphaFor=(m,p)=>m===3?0.35+0.65*p:1;
 const MODE={marker:0,water:1,erase:2,pencil:3};
 const GRAPHITE=[.17,.17,.19];
 const shapeOf=t=>t==='marker'&&tools.marker.tip==='pointed'?5:MODE[t];
