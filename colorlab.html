@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-title" content="Color Lab">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#1b1b1d">
-<meta name="app-version" content="2026.12.19.10">
+<meta name="app-version" content="2026.12.19.11">
 <link rel="manifest" href="colorlab.webmanifest">
 <link rel="apple-touch-icon" href="icons/colorlab-180.png">
 <link rel="icon" href="icons/colorlab-192.png">
@@ -628,11 +628,13 @@ function gFlush(E,w,h,strokeF,data,hard){
   gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,data.length/4);
   gl.bindVertexArray(null);gl.blendEquation(gl.FUNC_ADD);gl.disable(gl.BLEND);
 }
-const radFor=(m,size,p)=>{const s=size/2;return m===5?s*(0.18+0.82*p):m===0?s*(0.75+0.25*p):m===1?s*(0.45+0.55*p):m===3?s*(0.85+0.3*p):s};
-/* pressure: pencil varies shade and size slightly; marker and brush change size only */
-const alphaFor=(m,p)=>m===3?0.8+0.2*p:1;
+const radFor=(m,size,p)=>{const s=size/2;return m===5?s*(0.18+0.82*p):m===0?s*(0.75+0.25*p):m===1?s*(0.45+0.55*p):m===3?s*pencilRel(p):s};
+function pencilRel(p){const lo=Math.min(1,1/sizePx('pencil'));return p<0.3?lo+(1-lo)*(p/0.3):1+0.15*(p-0.3)/0.7}
+/* pressure: pencil shade varies slightly and a light touch feathers it thin; marker and brush change size only */
+const alphaFor=(m,p)=>m===3?0.9+0.1*p:1;
 const MODE={marker:0,water:1,erase:2,pencil:3};
-const GRAPHITE=[.12,.12,.14];
+const GRAPHITE=[.06,.06,.07];
+const sizePx=t=>t==='pencil'?3+17*tools.pencil.size/100:tools[t].size;
 const shapeOf=t=>t==='marker'&&tools.marker.tip==='pointed'?5:MODE[t];
 const hardOf=t=>0.97-0.93*t.soft/100;
 const glc=$('gl'),E=makeGL(glc),gl=E&&E.gl;
@@ -690,7 +692,7 @@ function openPage(o){
 
 /* ---------- tools and color state ---------- */
 const NAMES={pencil:'Pencil',marker:'Marker',water:'Watercolor brush',erase:'Eraser'};
-const tools={pencil:{size:4,op:100,soft:0,rough:55,smooth:35},marker:{size:30,op:70,soft:20,tip:'pointed',smooth:25},water:{size:60,op:45,soft:65,smooth:15},erase:{size:50,op:100,soft:30}};
+const tools={pencil:{size:10,op:100,soft:0,rough:55,smooth:35},marker:{size:30,op:70,soft:20,tip:'pointed',smooth:25},water:{size:60,op:45,soft:65,smooth:15},erase:{size:50,op:100,soft:30}};
 let tool='marker';
 let recent=[];
 function hsb2rgb(h,s,v){s/=100;v/=100;const f=n=>{const k=(n+h/60)%6;return v-v*s*Math.max(0,Math.min(k,4-k,1))};return[f(5),f(3),f(1)]}
@@ -743,12 +745,12 @@ const popOpen=()=>!$('popTool').hidden||!$('popColor').hidden||!$('popLayers').h
 function loadToolPop(){
   const s=tools[tool];$('ptTitle').textContent=NAMES[tool];
   $('tSize').value=s.size;$('tOp').value=s.op;$('tSoft').value=s.soft;
-  $('vSize').textContent=s.size+' px';$('vOp').textContent=s.op+'%';$('vSoft').textContent=s.soft+'%';
+  $('vSize').textContent=sizeLabel();$('vOp').textContent=s.op+'%';$('vSoft').textContent=s.soft+'%';
   const pen=tool==='pencil';$('rowOp').hidden=pen;$('rowSoft').hidden=pen;$('rowRough').hidden=!pen;
   $('rowSmooth').hidden=tool==='erase';if(tool!=='erase'){$('tSmooth').value=s.smooth;$('vSmooth').textContent=s.smooth+'%'}
   $('rowTip').hidden=tool!=='marker';[...$('rowTip').children].forEach(b=>b.classList.toggle('on',b.dataset.tip===tools.marker.tip));
   if(pen){$('tRough').value=s.rough;$('vRough').textContent=s.rough+'%'}
-  $('tSize').min=pen?1:2;$('tSize').max=pen?24:200;$('tSize').value=s.size;
+  $('tSize').min=pen?0:2;$('tSize').max=pen?100:200;$('tSize').value=s.size;$('vSize').textContent=sizeLabel();
 }
 function selectTool(t,open){
   const wasOpen=!$('popTool').hidden&&tool===t;tool=t;
@@ -766,7 +768,8 @@ function openColor(sl){
 }
 $('fgChip').onclick=()=>openColor('fg');
 $('bgChip').onclick=()=>openColor('bg');
-$('tSize').oninput=e=>{tools[tool].size=+e.target.value;$('vSize').textContent=e.target.value+' px';renderPreview();centerRing()};
+const sizeLabel=()=>tool==='pencil'?tools.pencil.size+'% · '+sizePx('pencil').toFixed(1)+' px':tools[tool].size+' px';
+$('tSize').oninput=e=>{tools[tool].size=+e.target.value;$('vSize').textContent=sizeLabel();renderPreview();centerRing()};
 $('tOp').oninput=e=>{tools[tool].op=+e.target.value;$('vOp').textContent=e.target.value+'%';renderPreview()};
 $('rowTip').addEventListener('click',e=>{const b=e.target.closest('[data-tip]');if(!b)return;tools.marker.tip=b.dataset.tip;[...$('rowTip').children].forEach(x=>x.classList.toggle('on',x===b));tipKey='';renderPreview();centerRing()});
 $('tSmooth').oninput=e=>{tools[tool].smooth=+e.target.value;$('vSmooth').textContent=e.target.value+'%'};
@@ -799,7 +802,7 @@ function renderPreview(){
   const line=(x0,y0,x1,y1,n,taper)=>Array.from({length:n+1},(_,i)=>{const t=i/n;return{x:x0+(x1-x0)*t,y:y0+(y1-y0)*t,p:taper?0.25+0.75*Math.sin(Math.PI*t):1}});
   if(m===2)run(line(0,h*.5,w,h*.5,40,false),{mode:0,col:[.55,.62,.75],op:.9,size:h*.8,hard:.9,ps:k});
   const curve=Array.from({length:81},(_,i)=>{const t=i/80;return{x:w*(.08+.84*t),y:h*(.5-.24*Math.sin(t*Math.PI*2)),p:0.25+0.75*Math.sin(Math.PI*t)}});
-  const p={mode:m,rm:shapeOf(tool),col:tipRGB().slice(),op:s.op/100,size:s.size*k,hard:hardOf(s),rough:s.rough,ps:k};
+  const p={mode:m,rm:shapeOf(tool),col:tipRGB().slice(),op:s.op/100,size:sizePx(tool)*k,hard:hardOf(s),rough:s.rough,ps:k};
   run(curve,p);
   if(m!==2)run(line(w*.62,h*.12,w*.8,h*.88,30,true),p);
   gClear(g,w,h,pv.s,0,0,0,0);gComposite(PE,w,h,cur.t,pv.s.t,{mode:0,col:[1,1,1],op:0},null);
@@ -831,10 +834,10 @@ function drawTip(c,cssD,o){
 const ring=$('ring');let ringT=null,tipKey='',tipFull=0;
 function ringShow(cx,cy,p){
   if(!W)return;
-  const s=tools[tool],m=MODE[tool],rm=shapeOf(tool),sc=$('stack').getBoundingClientRect().width/W*pageScale(),D=Math.max(6,2*radFor(rm,s.size,1)*sc);
+  const s=tools[tool],m=MODE[tool],rm=shapeOf(tool),sc=$('stack').getBoundingClientRect().width/W*pageScale(),D=Math.max(6,2*radFor(rm,sizePx(tool),1)*sc);
   const key=[tool,rm,s.size,s.soft,toHex(tipRGB()),D.toFixed(1)].join();
   if(key!==tipKey){drawTip(ring,D,{mode:m,hard:hardOf(s),rgb:tipRGB(),dot:true});tipKey=key;tipFull=D+6}
-  const k=radFor(rm,s.size,p)/radFor(rm,s.size,1);
+  const k=radFor(rm,sizePx(tool),p)/radFor(rm,sizePx(tool),1);
   ring.style.transform=`translate(${cx-tipFull/2}px,${cy-tipFull/2}px) scale(${k})`;ring.hidden=false;
 }
 function ringHide(ms){clearTimeout(ringT);ringT=setTimeout(()=>ring.hidden=true,ms||0)}
@@ -869,7 +872,7 @@ function begin(e){
   if(!active)return;
   if(!active.vis){active.vis=true;flash(active.name+' was hidden. It is visible again.')}
   const s=tools[tool],m=MODE[tool];
-  const ps=pageScale();ap={mode:m,rm:shapeOf(tool),col:tipRGB().slice(),op:s.op/100,size:s.size*ps,hard:hardOf(s),rough:s.rough,paper:[1,1,1],ps};bb=[1e9,1e9,-1e9,-1e9];
+  const ps=pageScale();ap={mode:m,rm:shapeOf(tool),col:tipRGB().slice(),op:s.op/100,size:sizePx(tool)*ps,hard:hardOf(s),rough:s.rough,paper:[1,1,1],ps};bb=[1e9,1e9,-1e9,-1e9];
   if(m<2)addRecent();
   const pt=toPage(e),p=pres(e),sm=(tools[tool].smooth||0)/100;
   st={id:e.pointerId,touch:e.pointerType!=='pen',x:pt.x,y:pt.y,p,f:1-0.93*sm,s:{x:pt.x,y:pt.y,p},q:[{x:pt.x,y:pt.y,p}],m:null,last:{x:pt.x,y:pt.y,p}};
