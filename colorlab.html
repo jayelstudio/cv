@@ -10,6 +10,7 @@
 <meta name="apple-mobile-web-app-title" content="Color Lab">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#1b1b1d">
+<meta name="app-version" content="2026.12.19.4">
 <link rel="manifest" href="colorlab.webmanifest">
 <link rel="apple-touch-icon" href="icons/colorlab-180.png">
 <link rel="icon" href="icons/colorlab-192.png">
@@ -67,6 +68,7 @@ input[type=range]::-moz-range-thumb{width:24px;height:24px;border:0;border-radiu
 <section id="home" class="screen">
   <div class="hhead">
     <h1>Gallery</h1>
+    <button id="refreshBtn" class="iconbtn" aria-label="Check for updates and reload"><svg viewBox="0 0 24 24"><path d="M20 11.5A8 8 0 1 0 17.7 17"/><path d="M20.5 4.5v7h-7"/></svg></button>
     <label class="pri"><svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Camera<input id="cam" type="file" accept="image/*" capture="environment"></label>
     <label><svg viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M3.5 16l5-5 4 4 3-3 5 5"/><circle cx="15.5" cy="9" r="1.5"/></svg>Photo<input id="lib" type="file" accept="image/*"></label>
     <button id="blankBtn" style="background:#2c2c31;font-weight:600"><svg viewBox="0 0 24 24"><path d="M6.5 3.5h8l3.5 3.5v13.5h-11.5z"/><path d="M12 10v7M8.5 13.5h7"/></svg>Blank page</button>
@@ -76,6 +78,7 @@ input[type=range]::-moz-range-thumb{width:24px;height:24px;border:0;border-radiu
     <button data-o="l"><svg viewBox="0 0 24 24"><rect x="3.5" y="6.5" width="17" height="11" rx="1.5"/></svg>Landscape letter</button>
   </div>
   <div id="grid" class="grid"></div>
+  <p id="ver" class="ver"></p>
   <p id="empty" class="empty">No pages yet. Take or choose a photo to make your first coloring page. Pages save on this iPad.</p>
 </section>
 
@@ -173,6 +176,10 @@ input[type=range]::-moz-range-thumb{width:24px;height:24px;border:0;border-radiu
 .lbtns button{flex:1 1 auto;background:#ffffff12;font-size:14px;padding:0 10px}
 .lbtns button.sure{background:#e5394f;color:#fff}
 .msg{position:fixed;left:50%;top:70px;transform:translateX(-50%);background:#000d;color:#fff;padding:8px 16px;border-radius:999px;font-size:14px;z-index:8;pointer-events:none}
+.iconbtn{width:48px;min-height:44px;padding:0;border-radius:10px;background:#2c2c31}
+.iconbtn.spin svg{animation:sp .9s linear infinite}
+#fitBtn{position:absolute;z-index:3;right:max(14px,env(safe-area-inset-right));bottom:max(14px,env(safe-area-inset-bottom));width:52px;height:52px;padding:0;border-radius:16px;background:var(--panel);border:1px solid var(--line);box-shadow:0 10px 30px #0008}
+.ver{font-size:12px;color:var(--dim);margin-top:28px}
 .blankmenu{top:calc(max(20px,env(safe-area-inset-top)) + 54px);right:max(24px,env(safe-area-inset-right));padding:8px;display:grid;gap:4px;min-width:200px}
 .blankmenu button{justify-content:flex-start;background:#ffffff0a}
 .recent button{width:30px;height:30px;min-height:30px;padding:0;border-radius:50%;box-shadow:inset 0 0 0 1px #fff3}
@@ -184,6 +191,7 @@ input[type=range]::-moz-range-thumb{width:24px;height:24px;border:0;border-radiu
     <button id="cBack">Gallery</button>
     <button id="exp" aria-label="Save image"><svg viewBox="0 0 24 24"><path d="M12 3v12M7.5 7.5L12 3l4.5 4.5"/><path d="M5 12v8h14v-8"/></svg></button>
   </div>
+  <button id="fitBtn" aria-label="Resize to fit"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/><rect x="8" y="8" width="8" height="8" rx="1"/></svg></button>
   <nav id="rail" class="float">
     <button data-t="marker" aria-label="Marker"><svg viewBox="0 0 24 24"><path d="M14.5 3.5l6 6-9 9-6-6z"/><path d="M5.5 12.5L3.5 20.5l8-2"/><path d="M12 6l6 6"/></svg></button>
     <button data-t="water" aria-label="Watercolor brush"><svg viewBox="0 0 24 24"><path d="M20.5 3.5c-3.5 1.5-8 6-10 9.5l1.5 1.5c3.5-2 8-6.5 8.5-11z"/><path d="M9.5 14.5c-2.2 0-3.6 1.6-3.6 3.4 0 1.2-.9 2-2.4 2.6 3.5 1.2 7.5-.2 7.5-4.5z"/></svg></button>
@@ -900,6 +908,7 @@ $('lDel').onclick=()=>{
 
 /* ---------- coloring canvas input ---------- */
 const stage=$('stage'),cz=Zoomer(stage,$('stack'),8,{t:64,r:96,b:24,l:24});let penSeen=false,swallow=new Set();
+$('fitBtn').onclick=()=>cz.fit();
 $('zin').onclick=()=>cz.zoomAt(cz.center(),cz.v.s*1.5);
 $('zout').onclick=()=>cz.zoomAt(cz.center(),cz.v.s/1.5);
 stage.addEventListener('pointerdown',e=>{
@@ -985,6 +994,24 @@ $('blankMenu').addEventListener('click',async e=>{
   const d=dims(b.dataset.o);page={id:'p'+Date.now(),t:Date.now(),line:null,v:2,w:d.W,h:d.H};
   show('color');await later(20);openPage({W:d.W,H:d.H,lines:null,spec:[{kind:'paint'}]});save(true);
 });
+
+/* update check: refetch the page past every cache, clear any caches, reload if newer */
+const VERSION=document.querySelector('meta[name=app-version]').content;
+$('ver').textContent='Version '+VERSION;
+$('refreshBtn').onclick=async()=>{
+  const b=$('refreshBtn');if(b.classList.contains('spin'))return;b.classList.add('spin');
+  try{
+    const url=location.href.split('#')[0].split('?')[0];
+    const r=await fetch(url+'?check='+Date.now(),{cache:'no-store'});const html=await r.text();
+    const m=/name="app-version" content="([^"]+)"/.exec(html),latest=m?m[1]:null;
+    await fetch(url,{cache:'reload'}).catch(()=>{});
+    for(const f of ['colorlab.webmanifest'])await fetch(f,{cache:'reload'}).catch(()=>{});
+    if(window.caches)for(const k of await caches.keys())await caches.delete(k);
+    if(navigator.serviceWorker)for(const reg of await navigator.serviceWorker.getRegistrations())await reg.unregister();
+    if(latest&&latest===VERSION){flash('You have the latest version ('+VERSION+')');b.classList.remove('spin');return}
+    flash('Updating to '+(latest||'the latest version')+'…');setTimeout(()=>location.reload(),600);
+  }catch(e){flash('Could not reach the server. Check your connection.');b.classList.remove('spin')}
+};
 
 renderGallery();
 }
