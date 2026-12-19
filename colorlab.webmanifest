@@ -1,0 +1,15 @@
+{
+  "name": "Color Lab",
+  "short_name": "Color Lab",
+  "description": "Turn a photo into a coloring page and paint it with markers and watercolor.",
+  "start_url": "./colorlab.html",
+  "scope": "./colorlab.html",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#1b1b1d",
+  "theme_color": "#1b1b1d",
+  "icons": [
+    {"src": "icons/colorlab-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "icons/colorlab-512.png", "sizes": "512x512", "type": "image/png"}
+  ]
+}
