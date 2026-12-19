@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-title" content="Color Lab">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#1b1b1d">
-<meta name="app-version" content="2026.12.19.21">
+<meta name="app-version" content="2026.12.19.22">
 <link rel="manifest" href="colorlab.webmanifest">
 <link rel="apple-touch-icon" href="icons/colorlab-180.png">
 <link rel="icon" href="icons/colorlab-192.png">
@@ -966,7 +966,9 @@ const alphaP=p=>alphaFor(ap.rm,p);
 let bb=null;
 function stamp(x,y,p){let r=radius(p),a=alphaP(p),ang=0,ld=1;if(ap.B)[r,a,ang,ld]=brushDab(ap.B,x,y,r,a);queue.push(x,y,r,a,ang,ld);bb[0]=Math.min(bb[0],x-r);bb[1]=Math.min(bb[1],y-r);bb[2]=Math.max(bb[2],x+r);bb[3]=Math.max(bb[3],y+r)}
 function toPage(e){const r=$('stack').getBoundingClientRect();return{x:(e.clientX-r.left)/r.width*W,y:(e.clientY-r.top)/r.height*H}}
-const pres=e=>e.pointerType==='pen'?(e.pressure||0.5):0.6;
+/* iPad reports pressure 0 on the touch-down event and on some samples around lift.
+   Those are not real readings: hold the last real pressure, and wait for one before the first dab. */
+const pres=e=>e.pointerType==='pen'?(e.pressure>0?e.pressure:(st&&st.p0!=null?st.p0:0)):0.6;
 function begin(e){
   if(!active)return;
   if(!active.vis){active.vis=true;flash(active.name+' was hidden. It is visible again.')}
@@ -975,9 +977,9 @@ function begin(e){
   if(tool==='water'){ap.br=.9;ap.B={dist:0,R0:ap.size/2,wet:ap.wet}}bb=[1e9,1e9,-1e9,-1e9];
   if(m===8)ensurePaint(active);
   if(tool==='marker'||tool==='water')addRecent();
-  const pt=toPage(e),p=pres(e),sm=(tools[tool].smooth||0)/100;
-  st={id:e.pointerId,touch:e.pointerType!=='pen',x:pt.x,y:pt.y,p,lr:sm*20*ps,s:{x:pt.x,y:pt.y,p},q:[{x:pt.x,y:pt.y,p}],m:null,last:{x:pt.x,y:pt.y,p},rec:[{x:pt.x,y:pt.y,p}],lt:e.timeStamp,lp:pt};
-  stamp(pt.x,pt.y,p);dirty=true;
+  const pt=toPage(e),pend=e.pointerType==='pen'&&!(e.pressure>0),p=pend?0.2:pres(e),sm=(tools[tool].smooth||0)/100;
+  st={pend,p0:pend?null:p,id:e.pointerId,touch:e.pointerType!=='pen',x:pt.x,y:pt.y,p,lr:sm*20*ps,s:{x:pt.x,y:pt.y,p},q:[{x:pt.x,y:pt.y,p}],m:null,last:{x:pt.x,y:pt.y,p},rec:[{x:pt.x,y:pt.y,p}],lt:e.timeStamp,lp:pt};
+  if(!pend)stamp(pt.x,pt.y,p);dirty=true;
 }
 /* stamps at even spacing along a straight piece, carrying the remainder forward */
 function walkTo(x,y,p){
@@ -1000,6 +1002,10 @@ function feed(P){
   else{const c=q[q.length-2],b=mid(c,P);curveSeg(st.m,c,b);st.m=b;if(q.length>3)q.shift()}
 }
 function extend(e){
+  if(e.pointerType==='pen'&&e.pressure>0)st.p0=e.pressure;
+  if(st.pend){if(st.p0==null)return;
+    /* first real reading: start the stroke here at that pressure */
+    const p=st.p0;st.pend=false;st.p=p;st.s.p=p;st.q[0].p=p;st.last.p=p;st.rec[0].p=p;stamp(st.x,st.y,p)}
   const pt=toPage(e),raw={x:pt.x,y:pt.y,p:pres(e)},S=st.s;
   if(ap.B){const dt=Math.max(1,e.timeStamp-st.lt),v=Math.hypot(pt.x-st.lp.x,pt.y-st.lp.y)/dt;ap.B.v=ap.B.v==null?v:ap.B.v*0.92+v*0.08;st.lt=e.timeStamp;st.lp=pt}
   /* string stabilizer: the line only follows once the Pencil is more than lr away */
