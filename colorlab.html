@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-title" content="Color Lab">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#1b1b1d">
-<meta name="app-version" content="2026.12.19.8">
+<meta name="app-version" content="2026.12.19.9">
 <link rel="manifest" href="colorlab.webmanifest">
 <link rel="apple-touch-icon" href="icons/colorlab-180.png">
 <link rel="icon" href="icons/colorlab-192.png">
@@ -220,6 +220,7 @@ svg.li{width:30px;height:30px;stroke-width:1.35}
     <label class="sl"><span>Size</span><b id="vSize"></b><input id="tSize" type="range" min="2" max="200"></label>
     <label class="sl" id="rowOp"><span>Opacity</span><b id="vOp"></b><input id="tOp" type="range" min="5" max="100"></label>
     <div class="slots" id="rowTip" hidden><button data-tip="pointed">Pointed tip</button><button data-tip="broad">Broad tip</button></div>
+    <label class="sl" id="rowSmooth" hidden><span>Smoothing</span><b id="vSmooth"></b><input id="tSmooth" type="range" min="0" max="100"></label>
     <label class="sl" id="rowRough" hidden><span>Roughness</span><b id="vRough"></b><input id="tRough" type="range" min="0" max="100"></label>
     <label class="sl" id="rowSoft"><span>Softness</span><b id="vSoft"></b><input id="tSoft" type="range" min="0" max="100"></label>
   </div>
@@ -530,11 +531,11 @@ aStage.addEventListener('pointerup',aUp);aStage.addEventListener('pointercancel'
 /* ---------- paint engine (WebGL2) ---------- */
 const PAPER=[1,0.995,0.985];
 const VS_ST=`#version 300 es
-in vec2 a0;in vec4 a1;uniform vec2 res;out vec2 lc;out float sa;
-void main(){lc=a0;sa=a1.w;vec2 p=a1.xy+a0*a1.z;gl_Position=vec4(p.x/res.x*2.-1.,1.-p.y/res.y*2.,0,1);}`;
+in vec2 a0;in vec4 a1;uniform vec2 res;out vec2 lp;out float sa,R;
+void main(){R=a1.z;sa=a1.w;lp=a0*(a1.z+1.);vec2 p=a1.xy+lp;gl_Position=vec4(p.x/res.x*2.-1.,1.-p.y/res.y*2.,0,1);}`;
 const FS_ST=`#version 300 es
-precision highp float;in vec2 lc;in float sa;uniform float hard;out vec4 o;
-void main(){float d=length(lc);float c=1.-smoothstep(hard,1.,d);o=vec4(c*sa,0,0,1);}`;
+precision highp float;in vec2 lp;in float sa,R;uniform float hard;out vec4 o;
+void main(){float d=length(lp),inner=min(hard*R,R-1.);float c=1.-smoothstep(inner,R+.5,d);o=vec4(c*sa,0,0,1);}`;
 const VS_Q=`#version 300 es
 in vec2 a0;out vec2 uv;void main(){uv=a0*.5+.5;gl_Position=vec4(a0,0,1);}`;
 const FS_C=`#version 300 es
@@ -689,7 +690,7 @@ function openPage(o){
 
 /* ---------- tools and color state ---------- */
 const NAMES={pencil:'Pencil',marker:'Marker',water:'Watercolor brush',erase:'Eraser'};
-const tools={pencil:{size:4,op:100,soft:0,rough:55},marker:{size:30,op:70,soft:20,tip:'pointed'},water:{size:60,op:45,soft:65},erase:{size:50,op:100,soft:30}};
+const tools={pencil:{size:4,op:100,soft:0,rough:55,smooth:35},marker:{size:30,op:70,soft:20,tip:'pointed',smooth:25},water:{size:60,op:45,soft:65,smooth:15},erase:{size:50,op:100,soft:30}};
 let tool='marker';
 let recent=[];
 function hsb2rgb(h,s,v){s/=100;v/=100;const f=n=>{const k=(n+h/60)%6;return v-v*s*Math.max(0,Math.min(k,4-k,1))};return[f(5),f(3),f(1)]}
@@ -744,6 +745,7 @@ function loadToolPop(){
   $('tSize').value=s.size;$('tOp').value=s.op;$('tSoft').value=s.soft;
   $('vSize').textContent=s.size+' px';$('vOp').textContent=s.op+'%';$('vSoft').textContent=s.soft+'%';
   const pen=tool==='pencil';$('rowOp').hidden=pen;$('rowSoft').hidden=pen;$('rowRough').hidden=!pen;
+  $('rowSmooth').hidden=tool==='erase';if(tool!=='erase'){$('tSmooth').value=s.smooth;$('vSmooth').textContent=s.smooth+'%'}
   $('rowTip').hidden=tool!=='marker';[...$('rowTip').children].forEach(b=>b.classList.toggle('on',b.dataset.tip===tools.marker.tip));
   if(pen){$('tRough').value=s.rough;$('vRough').textContent=s.rough+'%'}
   $('tSize').min=pen?1:2;$('tSize').max=pen?24:200;$('tSize').value=s.size;
@@ -767,6 +769,7 @@ $('bgChip').onclick=()=>openColor('bg');
 $('tSize').oninput=e=>{tools[tool].size=+e.target.value;$('vSize').textContent=e.target.value+' px';renderPreview();centerRing()};
 $('tOp').oninput=e=>{tools[tool].op=+e.target.value;$('vOp').textContent=e.target.value+'%';renderPreview()};
 $('rowTip').addEventListener('click',e=>{const b=e.target.closest('[data-tip]');if(!b)return;tools.marker.tip=b.dataset.tip;[...$('rowTip').children].forEach(x=>x.classList.toggle('on',x===b));tipKey='';renderPreview();centerRing()});
+$('tSmooth').oninput=e=>{tools[tool].smooth=+e.target.value;$('vSmooth').textContent=e.target.value+'%'};
 $('tRough').oninput=e=>{tools.pencil.rough=+e.target.value;$('vRough').textContent=e.target.value+'%';renderPreview()};
 $('tSoft').oninput=e=>{tools[tool].soft=+e.target.value;$('vSoft').textContent=e.target.value+'%';renderPreview();centerRing()};
 
@@ -868,19 +871,42 @@ function begin(e){
   const s=tools[tool],m=MODE[tool];
   const ps=pageScale();ap={mode:m,rm:shapeOf(tool),col:tipRGB().slice(),op:s.op/100,size:s.size*ps,hard:hardOf(s),rough:s.rough,paper:[1,1,1],ps};bb=[1e9,1e9,-1e9,-1e9];
   if(m<2)addRecent();
-  const pt=toPage(e),p=pres(e);
-  st={id:e.pointerId,touch:e.pointerType!=='pen',x:pt.x,y:pt.y,p};
+  const pt=toPage(e),p=pres(e),sm=(tools[tool].smooth||0)/100;
+  st={id:e.pointerId,touch:e.pointerType!=='pen',x:pt.x,y:pt.y,p,f:1-0.93*sm,s:{x:pt.x,y:pt.y,p},q:[{x:pt.x,y:pt.y,p}],m:null,last:{x:pt.x,y:pt.y,p}};
   stamp(pt.x,pt.y,p);dirty=true;
 }
-function extend(e){
-  const pt=toPage(e),p=st.p*0.6+pres(e)*0.4;
-  const dx=pt.x-st.x,dy=pt.y-st.y,dist=Math.hypot(dx,dy);
-  const step=Math.max(0.75,radius(p)*0.12),n=Math.floor(dist/step);
+/* stamps at even spacing along a straight piece, carrying the remainder forward */
+function walkTo(x,y,p){
+  const dx=x-st.x,dy=y-st.y,dist=Math.hypot(dx,dy);if(!dist)return;
+  const step=Math.max(0.5,radius(p)*0.1),n=Math.floor(dist/step);
   for(let i=1;i<=n;i++){const t=i*step/dist;stamp(st.x+dx*t,st.y+dy*t,st.p+(p-st.p)*t)}
   if(n>0){const t=n*step/dist;st.x+=dx*t;st.y+=dy*t;st.p+=(p-st.p)*t}
 }
+const mid=(a,b)=>({x:(a.x+b.x)/2,y:(a.y+b.y)/2,p:(a.p+b.p)/2});
+/* quadratic curve from a to b bent toward c, split finely so curves stay round */
+function curveSeg(a,c,b){
+  const len=Math.hypot(c.x-a.x,c.y-a.y)+Math.hypot(b.x-c.x,b.y-c.y),n=Math.max(1,Math.ceil(len/1.5));
+  for(let i=1;i<=n;i++){const t=i/n,u=1-t;walkTo(u*u*a.x+2*u*t*c.x+t*t*b.x,u*u*a.y+2*u*t*c.y+t*t*b.y,u*u*a.p+2*u*t*c.p+t*t*b.p)}
+}
+function feed(P){
+  const q=st.q,L=q[q.length-1];
+  if(Math.hypot(P.x-L.x,P.y-L.y)<1.2*ap.ps){L.p=P.p;return}
+  q.push(P);
+  if(q.length===2){st.m=mid(q[0],q[1]);walkTo(st.m.x,st.m.y,st.m.p)}
+  else{const c=q[q.length-2],b=mid(c,P);curveSeg(st.m,c,b);st.m=b;if(q.length>3)q.shift()}
+}
+function extend(e){
+  const pt=toPage(e),raw={x:pt.x,y:pt.y,p:pres(e)},S=st.s,f=st.f;
+  S.x+=(raw.x-S.x)*f;S.y+=(raw.y-S.y)*f;S.p+=(raw.p-S.p)*Math.max(f,0.4);
+  st.last=raw;feed({x:S.x,y:S.y,p:S.p});
+}
+function finishCurve(){
+  const S=st.s,R=st.last;
+  for(let k=1;k<=4;k++){const t=k/4;feed({x:S.x+(R.x-S.x)*t,y:S.y+(R.y-S.y)*t,p:S.p+(R.p-S.p)*t})}
+  const L=st.q[st.q.length-1];walkTo(L.x,L.y,L.p);
+}
 function end(){
-  flush();
+  finishCurve();flush();
   const L=active,pad=Math.ceil(30*ap.ps)+2;
   const x0=Math.max(0,Math.floor(bb[0]-pad)),x1=Math.min(W,Math.ceil(bb[2]+pad)),y0=Math.max(0,Math.floor(bb[1]-pad)),y1=Math.min(H,Math.ceil(bb[3]+pad));
   if(x1>x0&&y1>y0){const r={x:x0,y:H-y1,w:x1-x0,h:y1-y0};undoS.push({L,t:snapRect(L,r),r});if(undoS.length>NUNDO)freeT(gl,undoS.shift().t)}
