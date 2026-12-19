@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-title" content="Color Lab">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#1b1b1d">
-<meta name="app-version" content="2026.12.19.13">
+<meta name="app-version" content="2026.12.19.14">
 <link rel="manifest" href="colorlab.webmanifest">
 <link rel="apple-touch-icon" href="icons/colorlab-180.png">
 <link rel="icon" href="icons/colorlab-192.png">
@@ -644,13 +644,13 @@ function gFlush(E,w,h,strokeF,data,hard){
   gl.bindVertexArray(null);gl.blendEquation(gl.FUNC_ADD);gl.disable(gl.BLEND);
 }
 /* shape ids: 0 broad marker, 1 brush, 2 eraser, 3 pencil, 5 pointed marker, 6 outline marker.
-   Light pressure tapers pencil, pointed marker and outline marker down to a 1 px point. */
+   Light pressure tapers pencil and pointed marker down to a 1 px point; the outline marker only varies 90-110%. */
 function taper(p,t,top,knee){const lo=Math.min(1,1/sizePx(t));return p<knee?lo+(1-lo)*(p/knee):1+top*(p-knee)/(1-knee)}
-const radFor=(m,size,p)=>{const s=size/2;return m===6?s*taper(p,'sharpie',.1,.35):m===5?s*taper(p,'marker',0,.75):m===0?s*(0.4+0.6*p):m===1?s*(0.45+0.55*p):m===3?s*taper(p,'pencil',.15,.3):s};
+const radFor=(m,size,p)=>{const s=size/2;return m===6?s*(0.9+0.2*p):m===5?s*taper(p,'marker',0,.75):m===0?s*(0.4+0.6*p):m===1?s*(0.45+0.55*p):m===3?s*taper(p,'pencil',.15,.3):s};
 /* pressure: pencil shade varies slightly and a light touch feathers it thin; marker and brush change size only */
 const alphaFor=(m,p)=>m===3?0.9+0.1*p:1;
 const MODE={marker:0,water:1,erase:2,pencil:3,sharpie:6};
-const SHARPIE=[.03,.03,.04];
+const SHARPIE=[0,0,0];
 const GRAPHITE=[.06,.06,.07];
 const sizePx=t=>t==='pencil'?3+17*tools.pencil.size/100:tools[t].size;
 const shapeOf=t=>t==='marker'&&tools.marker.tip==='pointed'?5:MODE[t];
