@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-title" content="Color Lab">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#1b1b1d">
-<meta name="app-version" content="2026.12.19.19">
+<meta name="app-version" content="2026.12.19.21">
 <link rel="manifest" href="colorlab.webmanifest">
 <link rel="apple-touch-icon" href="icons/colorlab-180.png">
 <link rel="icon" href="icons/colorlab-192.png">
@@ -548,14 +548,15 @@ precision highp float;in vec2 lp,dl;in float sa,R;uniform float hard,bristle,see
 float h1(float x){return fract(sin(x*127.1+seed*31.7)*43758.5453);}
 float n1(float x){float i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(h1(i),h1(i+1.),f);}
 void main(){
- float d=length(lp),inner=min(hard*R,R-1.);float c=1.-smoothstep(inner,R,d);
+ float d=length(lp),inner=min(hard*R,R-1.);float c=1.-smoothstep(inner,R,d),dn=1.;
  if(bristle>0.){
-  vec2 nrm=vec2(-sin(dl.x),cos(dl.x));float t=dot(lp,nrm)/max(R,1.);
+  vec2 nrm=vec2(-sin(dl.x),cos(dl.x));float t=dot(lp,nrm)/max(R,1.),dry=1.-dl.y;
   float b=n1(t*6.+10.)*.55+n1(t*17.+40.)*.3+n1(t*41.+70.)*.15;
-  float thr=mix(.12,.6,1.-dl.y);
+  float thr=mix(-.3,.6,dry)+.35*dry*smoothstep(.45,1.,abs(t));
   c*=mix(1.,smoothstep(thr-.1,thr+.1,b),bristle);
+  dn=mix(1.,.75+.25*n1(t*2.3+90.),bristle*(.2+.5*dry));
  }
- o=vec4(c*sa,0,0,1);}`;
+ o=vec4(c*sa*dn,c,0,1);}`;
 const VS_Q=`#version 300 es
 in vec2 a0;out vec2 uv;void main(){uv=a0*.5+.5;gl_Position=vec4(a0,0,1);}`;
 const FS_C=`#version 300 es
@@ -564,6 +565,9 @@ in vec2 uv;uniform sampler2D paint,stroke;uniform vec3 color,paper;uniform float
 float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y);}
 float cv(vec2 u){return texture(stroke,u).r;}
+float cg(vec2 u){return texture(stroke,u).g;}
+float bg(vec2 u,float r){vec2 q=px*ps,a=vec2(r,0)*q,b=vec2(0,r)*q,c=vec2(r,r)*q*.7,d=vec2(r,-r)*q*.7;
+ return cg(u)*.25+(cg(u+a)+cg(u-a)+cg(u+b)+cg(u-b))*.125+(cg(u+c)+cg(u-c)+cg(u+d)+cg(u-d))*.0625;}
 float bc(vec2 u,float r){vec2 q=px*ps,a=vec2(r,0)*q,b=vec2(0,r)*q,c=vec2(r,r)*q*.7,d=vec2(r,-r)*q*.7;
  return cv(u)*.25+(cv(u+a)+cv(u-a)+cv(u+b)+cv(u-b))*.125+(cv(u+c)+cv(u-c)+cv(u+d)+cv(u-d))*.0625;}
 void main(){
@@ -587,18 +591,24 @@ void main(){
   float grain=noise(fp*.9)*.5+noise(fp*.23)*.5;
   a=c*opacity*(.9+.1*grain)+edge*opacity*.6;
  }else{
-  /* wetness: paint runs further past the brush, edges soften and wander, and color already on the layer blends under the wet stroke */
+  /* watercolor wash: translucent pigment with a crisp, slightly irregular edge and a darker rim where pigment collects.
+     Density comes from the stroke (slow strokes and stops pool more pigment), with soft mottling and paper granulation.
+     Wetness softens and spreads the edge and blends color already on the layer. */
   float R=bs*.5*wet/ps;
-  vec2 w=vec2(noise(fp*.045),noise(fp*.045+17.))-.5;vec2 u2=uv+w*px*ps*6.,u3=uv+w*px*ps*(12.+.8*R);
-  float c=max(bc(u2,1.),bc(u3,2.5+.45*R)*(.85+.15*noise(fp*.03+9.))),nb=bc(u3,7.+.6*R),edge=clamp(c-nb,0.,1.);
-  float grain=noise(fp*.6)*.6+noise(fp*.15)*.4,flow=.72+.28*noise(fp*.012+3.);
+  vec2 w=vec2(noise(fp*.015),noise(fp*.015+17.))-.5;vec2 u2=uv+w*px*ps*(5.+.25*R);
+  float g0=bg(u2,1.5+.3*R),en=noise(fp*.012+3.)*.7+noise(fp*.035)*.3,pt=noise(fp*1.3+11.)*.6+noise(fp*3.1)*.4;
+  float inner=smoothstep(.55,.97,bg(u2,4.+.4*R));
+  float c=smoothstep(.42,.5+.3*wet,g0+(en-.5)*.09+(pt-.5)*.14*(1.-inner)*(1.-wet));
+  float rim=c*(1.-inner);
+  float dens=clamp(bc(u2,1.5+.3*R)/max(g0,.06),0.,1.);
+  float mott=.8+.4*(noise(fp*.007+5.)*.6+noise(fp*.019+8.)*.4),gran=.8+.4*(noise(fp*.9)*.6+noise(fp*2.4)*.4);
   if(wet>0.){
    vec2 q=px*ps*(4.+.6*R);
    vec3 bl=(texture(paint,uv+vec2(q.x,0)).rgb+texture(paint,uv-vec2(q.x,0)).rgb+texture(paint,uv+vec2(0,q.y)).rgb+texture(paint,uv-vec2(0,q.y)).rgb
     +texture(paint,uv+q*.7).rgb+texture(paint,uv-q*.7).rgb+texture(paint,uv+vec2(q.x,-q.y)*.7).rgb+texture(paint,uv+vec2(-q.x,q.y)*.7).rgb)/8.;
-   base=mix(base,bl,clamp(c*1.6,0.,1.)*wet*.85);
+   base=mix(base,bl,c*wet*.85);
   }
-  a=c*opacity*flow*(.62+.38*grain)+edge*opacity*(1.3-.5*wet);
+  a=c*dens*opacity*mott*gran+rim*dens*opacity*(.5-.25*wet);
  }
  a=clamp(a,0.,1.);o=vec4(base*mix(vec3(1),color,a),outA);
 }`;
@@ -670,15 +680,16 @@ function gFlush(E,w,h,strokeF,data,hard,bristle,seed){
 /* shape ids: 0 broad marker, 1 brush, 2 eraser, 3 pencil, 5 pointed marker, 6 outline marker, 7 paint marker.
    Light pressure tapers pencil and pointed marker down to a 1 px point; the outline marker only varies 90-110%. */
 function taper(p,t,top,knee){const lo=Math.min(1,1/sizePx(t));return p<knee?lo+(1-lo)*(p/knee):1+top*(p-knee)/(1-knee)}
-const radFor=(m,size,p)=>{const s=size/2;return m===7?s*(0.9+0.2*p):m===6?s*(0.9+0.2*p):m===5?s*taper(p,'marker',0,.75):m===0?s*(0.4+0.6*p):m===1?s*(0.3+0.7*p):m===3?s*taper(p,'pencil',.05,.3):s};
+const radFor=(m,size,p)=>{const s=size/2;return m===7?s*(0.9+0.2*p):m===6?s*(0.9+0.2*p):m===5?s*taper(p,'marker',0,.75):m===0?s*(0.4+0.6*p):m===1?s*(0.05+0.95*p):m===3?s*taper(p,'pencil',.05,.3):s};
 /* pressure: pencil shade varies slightly and a light touch feathers it thin; marker and brush change size only */
 const alphaFor=(m,p)=>m===3?0.9+0.1*p:1;
 /* brush state along a stroke: direction, distance travelled, paint load. Returns [radius, alpha, angle, load]. */
 function brushDab(B,x,y,r,a){
   if(B.lx!=null){const dx=x-B.lx,dy=y-B.ly,d=Math.hypot(dx,dy);B.dist+=d;if(d>0.01){const na=Math.atan2(dy,dx);if(B.ang==null)B.ang=na;else{const df=((na-B.ang+3*Math.PI)%(2*Math.PI))-Math.PI;B.ang+=df*.35}}}
   B.lx=x;B.ly=y;
-  const load=Math.exp(-B.dist/(B.R0*(25+60*B.wet)));
-  return[r*(0.45+0.55*Math.min(1,B.dist/(B.R0*1.2))),a*(0.5+0.5*load),B.ang||0,load];
+  const vn=Math.min(1,(B.v||0)/(B.R0*0.25));
+  const load=Math.exp(-B.dist/(B.R0*(25+60*B.wet)))*(1-0.45*vn);
+  return[r*(0.45+0.55*Math.min(1,B.dist/(B.R0*1.2)))*(1-0.12*vn),a*(0.6+0.4*(1-vn))*(0.7+0.3*load),B.ang||0,load];
 }
 const MODE={marker:0,water:1,erase:2,pencil:3,sharpie:6};
 const SHARPIE=[0,0,0];
@@ -686,10 +697,10 @@ const GRAPHITE=[.11,.11,.12];
 const sizePx=t=>t==='pencil'?3+17*tools.pencil.size/100:tools[t].size;
 const isPaint=t=>t==='marker'&&tools.marker.medium==='paint';
 const shapeOf=t=>isPaint(t)?7:t==='marker'&&tools.marker.tip==='pointed'?5:MODE[t];
-const hardFor=t=>isPaint(t)?.97:hardOf(tools[t]);
+const hardFor=t=>isPaint(t)?.97:t==='water'?.55:hardOf(tools[t]);
 /* shader modes: 0 ink marker, 1 watercolor, 2 eraser, 3 pencil, 6 outline ink, 7 eraser on paint, 8 opaque paint */
 const shaderMode=t=>t==='marker'&&tools.marker.medium==='paint'?8:MODE[t];
-const opOf=t=>isPaint(t)?100:tools[t].op;
+const opOf=t=>isPaint(t)?100:t==='water'?80:tools[t].op;
 function setOp(t,v){if(t==='marker'&&tools.marker.medium==='paint')tools.marker.pop=v;else tools[t].op=v}
 const hardOf=t=>0.97-0.93*t.soft/100;
 const glc=$('gl'),E=makeGL(glc),gl=E&&E.gl;
@@ -808,7 +819,7 @@ const popOpen=()=>!$('popTool').hidden||!$('popColor').hidden||!$('popLayers').h
 function loadToolPop(){
   const s=tools[tool],pen=tool==='pencil',mk=tool==='marker',sh=tool==='sharpie',vis=(id,on)=>$(id).hidden=!on;
   $('ptTitle').textContent=NAMES[tool];
-  vis('rowOp',['marker','water','erase'].includes(tool)&&!isPaint(tool));vis('rowSoft',['marker','water','erase'].includes(tool)&&!isPaint(tool));
+  vis('rowOp',['marker','erase'].includes(tool)&&!isPaint(tool));vis('rowSoft',['marker','erase'].includes(tool)&&!isPaint(tool));
   vis('rowRough',pen);vis('rowWet',tool==='water');if(tool==='water'){$('tWet').value=s.wet;$('vWet').textContent=s.wet+'%'}vis('rowSmooth',['pencil','marker','water'].includes(tool));
   vis('rowTip',mk&&!isPaint(tool));vis('rowMedium',mk);vis('rowPath',sh);vis('rowAmt',sh&&tools.sharpie.path);
   [...$('rowTip').children].forEach(b=>b.classList.toggle('on',b.dataset.tip===tools.marker.tip));
@@ -877,7 +888,7 @@ function renderPreview(){
   if(m===1)run(line(w*.3,h*.5,w*.7,h*.5,30,false),{mode:1,col:[.98,.8,.15],op:.8,size:h*.55,hard:.4,ps:k});
   if(m===8)run(line(0,h*.5,w,h*.5,40,false),{mode:0,col:[.18,.3,.7],op:.9,size:h*.45,hard:.9,ps:k});
   const curve=Array.from({length:81},(_,i)=>{const t=i/80;return{x:w*(.08+.84*t),y:h*(.5-.24*Math.sin(t*Math.PI*2)),p:0.25+0.75*Math.sin(Math.PI*t)}});
-  const p={mode:m,rm:shapeOf(tool),col:tipRGB().slice(),op:opOf(tool)/100,size:sizePx(tool)*k,hard:hardFor(tool),rough:s.rough,ps:k,wet:tool==='water'?s.wet/100:0,br:tool==='water'?.9*(1-.6*s.wet/100):0};
+  const p={mode:m,rm:shapeOf(tool),col:tipRGB().slice(),op:opOf(tool)/100,size:sizePx(tool)*k,hard:hardFor(tool),rough:s.rough,ps:k,wet:tool==='water'?s.wet/100:0,br:tool==='water'?.9:0};
   run(curve,p);
   if(m!==2&&m!==8)run(line(w*.62,h*.12,w*.8,h*.88,30,true),p);
   gClear(g,w,h,pv.s,0,0,0,0);gComposite(PE,w,h,cur.t,pv.s.t,{mode:0,col:[1,1,1],op:0},null);
@@ -961,11 +972,11 @@ function begin(e){
   if(!active.vis){active.vis=true;flash(active.name+' was hidden. It is visible again.')}
   const s=tools[tool],m=shaderMode(tool);
   const ps=pageScale();ap={mode:m,rm:shapeOf(tool),col:tipRGB().slice(),op:opOf(tool)/100,size:sizePx(tool)*ps,hard:hardFor(tool),rough:s.rough,paper:[1,1,1],ps,path:tool==='sharpie'&&tools.sharpie.path,amt:tools.sharpie.amt/100,wet:tool==='water'?tools.water.wet/100:0,seed:Math.random()*100};
-  if(tool==='water'){ap.br=.9*(1-.6*ap.wet);ap.B={dist:0,R0:ap.size/2,wet:ap.wet}}bb=[1e9,1e9,-1e9,-1e9];
+  if(tool==='water'){ap.br=.9;ap.B={dist:0,R0:ap.size/2,wet:ap.wet}}bb=[1e9,1e9,-1e9,-1e9];
   if(m===8)ensurePaint(active);
   if(tool==='marker'||tool==='water')addRecent();
   const pt=toPage(e),p=pres(e),sm=(tools[tool].smooth||0)/100;
-  st={id:e.pointerId,touch:e.pointerType!=='pen',x:pt.x,y:pt.y,p,lr:sm*20*ps,s:{x:pt.x,y:pt.y,p},q:[{x:pt.x,y:pt.y,p}],m:null,last:{x:pt.x,y:pt.y,p},rec:[{x:pt.x,y:pt.y,p}]};
+  st={id:e.pointerId,touch:e.pointerType!=='pen',x:pt.x,y:pt.y,p,lr:sm*20*ps,s:{x:pt.x,y:pt.y,p},q:[{x:pt.x,y:pt.y,p}],m:null,last:{x:pt.x,y:pt.y,p},rec:[{x:pt.x,y:pt.y,p}],lt:e.timeStamp,lp:pt};
   stamp(pt.x,pt.y,p);dirty=true;
 }
 /* stamps at even spacing along a straight piece, carrying the remainder forward */
@@ -990,6 +1001,7 @@ function feed(P){
 }
 function extend(e){
   const pt=toPage(e),raw={x:pt.x,y:pt.y,p:pres(e)},S=st.s;
+  if(ap.B){const dt=Math.max(1,e.timeStamp-st.lt),v=Math.hypot(pt.x-st.lp.x,pt.y-st.lp.y)/dt;ap.B.v=ap.B.v==null?v:ap.B.v*0.92+v*0.08;st.lt=e.timeStamp;st.lp=pt}
   /* string stabilizer: the line only follows once the Pencil is more than lr away */
   const d=Math.hypot(raw.x-S.x,raw.y-S.y);if(d>st.lr){const k=1-st.lr/d;S.x+=(raw.x-S.x)*k;S.y+=(raw.y-S.y)*k}
   S.p+=(raw.p-S.p)*0.5;
