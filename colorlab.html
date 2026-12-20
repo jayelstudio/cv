@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-title" content="Color Lab">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#1b1b1d">
-<meta name="app-version" content="2026.12.19.31">
+<meta name="app-version" content="2026.12.20.1">
 <link rel="manifest" href="colorlab.webmanifest">
 <link rel="apple-touch-icon" href="icons/colorlab-180.png">
 <link rel="icon" href="icons/colorlab-192.png">
@@ -172,6 +172,7 @@ svg.lu{width:26px;height:26px;stroke-width:1.75}
 .hexrow span{color:var(--dim)}
 .hexrow input{flex:1;background:transparent;border:0;color:var(--txt);font:600 16px Inter,sans-serif;text-transform:uppercase;letter-spacing:.04em;min-height:42px}
 .tprev{width:100%;height:104px;border-radius:10px;background:#fffefb;display:block;box-shadow:inset 0 0 0 1px #0002}
+#heart{position:absolute;left:0;top:0;z-index:2;width:18px;height:18px;margin:-9px 0 0 -9px;pointer-events:none;fill:#ff4f7b;stroke:#fff;stroke-width:1.6;stroke-linejoin:round;filter:drop-shadow(0 1px 2px #0006)}
 #ring{position:absolute;left:0;top:0;z-index:2;pointer-events:none;transform-origin:50% 50%}
 .tiprow{display:grid;grid-template-columns:96px minmax(0,1fr);gap:10px}
 .tipbox{height:104px;border-radius:10px;background:#fffefb;box-shadow:inset 0 0 0 1px #0002;display:grid;place-items:center}
@@ -213,6 +214,7 @@ svg.lu{width:26px;height:26px;stroke-width:1.75}
 <section id="color" class="screen" hidden>
   <div id="stage" class="zstage"><div id="stack" class="zstack"><canvas id="gl"></canvas></div></div>
   <canvas id="ring" hidden></canvas>
+  <svg id="heart" viewBox="0 0 24 24" hidden aria-hidden="true"><path d="M2 9.5a5.5 5.5 0 0 1 9.591-3.676.56.56 0 0 0 .818 0A5.49 5.49 0 0 1 22 9.5c0 2.29-1.5 4-3 5.5l-5.492 5.313a2 2 0 0 1-3 .019L5 15c-1.5-1.5-3-3.2-3-5.5"/></svg>
   <div class="top ctop">
     <button id="cBack">Gallery</button>
     <button id="exp" aria-label="Save image"><svg viewBox="0 0 24 24"><path d="M12 3v12M7.5 7.5L12 3l4.5 4.5"/><path d="M5 12v8h14v-8"/></svg></button>
@@ -1027,11 +1029,13 @@ function ringShow(cx,cy,p){
   const k=radFor(rm,sizePx(tool),p)/radFor(rm,sizePx(tool),1);
   ring.style.transform=`translate(${cx-tipFull/2}px,${cy-tipFull/2}px) scale(${k})`;ring.hidden=false;
 }
-function ringHide(ms){clearTimeout(ringT);ringT=setTimeout(()=>ring.hidden=true,ms||0)}
+function ringHide(ms){clearTimeout(ringT);ringT=setTimeout(()=>{ring.hidden=true;heart.toggleAttribute('hidden',true)},ms||0)}
+/* heart rides 20px up and to the left of the cursor */
+const heart=$('heart');
 function centerRing(){const r=$('stage').getBoundingClientRect();ringShow(r.width/2,r.height/2,1);ringHide(700)}
 function ringFollow(e,p){
   if(e.pointerType!=='pen'&&e.pointerType!=='mouse')return;
-  clearTimeout(ringT);const r=$('stage').getBoundingClientRect();ringShow(e.clientX-r.left,e.clientY-r.top,p);
+  clearTimeout(ringT);const r=$('stage').getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;ringShow(x,y,p);heart.style.transform=`translate(${x-20}px,${y-20}px)`;heart.toggleAttribute('hidden',false);
 }
 updateChips();selectTool('marker',false);
 
