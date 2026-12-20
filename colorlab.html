@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-title" content="Color Lab">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#1b1b1d">
-<meta name="app-version" content="2026.12.20.1">
+<meta name="app-version" content="2026.12.20.2">
 <link rel="manifest" href="colorlab.webmanifest">
 <link rel="apple-touch-icon" href="icons/colorlab-180.png">
 <link rel="icon" href="icons/colorlab-192.png">
@@ -174,6 +174,7 @@ svg.lu{width:26px;height:26px;stroke-width:1.75}
 .tprev{width:100%;height:104px;border-radius:10px;background:#fffefb;display:block;box-shadow:inset 0 0 0 1px #0002}
 #heart{position:absolute;left:0;top:0;z-index:2;width:18px;height:18px;margin:-9px 0 0 -9px;pointer-events:none;fill:#ff4f7b;stroke:#fff;stroke-width:1.6;stroke-linejoin:round;filter:drop-shadow(0 1px 2px #0006)}
 #ring{position:absolute;left:0;top:0;z-index:2;pointer-events:none;transform-origin:50% 50%}
+#ring.fade,#heart.fade{opacity:0;transition:opacity .6s ease-out}
 .tiprow{display:grid;grid-template-columns:96px minmax(0,1fr);gap:10px}
 .tipbox{height:104px;border-radius:10px;background:#fffefb;box-shadow:inset 0 0 0 1px #0002;display:grid;place-items:center}
 .recent{display:flex;flex-wrap:wrap;gap:8px}
@@ -1020,16 +1021,20 @@ function drawTip(c,cssD,o){
   if(o.dot){x.setLineDash([]);x.beginPath();x.arc(cx,cx,1.6*res,0,Math.PI*2);x.fillStyle='#fff';x.fill();x.strokeStyle='rgba(0,0,0,.6)';x.lineWidth=res;x.stroke()}
 }
 /* tip cursor: follows a hovering or touching pen (and a mouse); shows at center while adjusting */
-const ring=$('ring');let ringT=null,tipKey='',tipFull=0;
+const ring=$('ring');let ringT=null,ringF=null,tipKey='',tipFull=0;
 function ringShow(cx,cy,p){
   if(!W)return;
   const s=tools[tool],m=shaderMode(tool),rm=shapeOf(tool),sc=$('stack').getBoundingClientRect().width/W*pageScale(),D=Math.max(6,2*radFor(rm,sizePx(tool),1)*sc);
   const key=[tool,m,rm,s.size,s.soft,toHex(tipRGB()),D.toFixed(1)].join();
   if(key!==tipKey){drawTip(ring,D,{mode:m,hard:hardFor(tool),rgb:tipRGB(),dot:true});tipKey=key;tipFull=D+6}
   const k=radFor(rm,sizePx(tool),p)/radFor(rm,sizePx(tool),1);
+  clearTimeout(ringF);ring.classList.remove('fade');heart.classList.remove('fade');
   ring.style.transform=`translate(${cx-tipFull/2}px,${cy-tipFull/2}px) scale(${k})`;ring.hidden=false;
 }
-function ringHide(ms){clearTimeout(ringT);ringT=setTimeout(()=>{ring.hidden=true;heart.toggleAttribute('hidden',true)},ms||0)}
+/* hide after ms; with fade, the cursor and heart fade out instead of vanishing */
+function ringHide(ms,fade){clearTimeout(ringT);clearTimeout(ringF);ringT=setTimeout(()=>{if(!fade){tipOff();return}ring.classList.add('fade');heart.classList.add('fade');ringF=setTimeout(tipOff,600)},ms||0)}
+function tipOff(){clearTimeout(ringF);ring.hidden=true;heart.toggleAttribute('hidden',true);ring.classList.remove('fade');heart.classList.remove('fade')}
+const TIP_HOLD=2000; /* ms the cursor stays after the Pencil lifts or stops hovering, then fades */
 /* heart rides 20px up and to the left of the cursor */
 const heart=$('heart');
 function centerRing(){const r=$('stage').getBoundingClientRect();ringShow(r.width/2,r.height/2,1);ringHide(700)}
@@ -1283,6 +1288,7 @@ stage.addEventListener('pointerdown',e=>{
   if(popOpen()){closePops();swallow.add(e.pointerId);return}
   if(e.pointerType==='pen'){penSeen=true;if(!st)begin(e);ringFollow(e,pres(e));return}
   if(e.pointerType==='mouse'&&!st){begin(e);ringFollow(e,pres(e));return}
+  ringHide(0); /* a finger on the glass clears the Pencil cursor right away */
   cz.touches.set(e.pointerId,cz.xy(e));
   if(cz.touches.size===1){if(penSeen)cz.start();else if(!st)begin(e)}
   else{if(st&&st.touch)cancel();cz.start()}
@@ -1291,18 +1297,25 @@ stage.addEventListener('pointermove',e=>{
   if(swallow.has(e.pointerId))return;
   if(e.pointerType==='pen')penSeen=true;
   if(cz.touches.size<2)ringFollow(e,st&&e.pointerId===st.id?st.p:1);
+  /* hover (iPads with Pencil hover): no contact, so fade if the hover events stop */
+  if(e.pointerType==='pen'&&!(st&&e.pointerId===st.id)&&!e.buttons)ringHide(TIP_HOLD,true);
   if(st&&e.pointerId===st.id){const evs=e.getCoalescedEvents?e.getCoalescedEvents():[];for(const ev of (evs.length?evs:[e]))extend(ev);dirty=true;return}
   if(cz.touches.has(e.pointerId)){cz.touches.set(e.pointerId,cz.xy(e));cz.update()}
 });
 function up(e){
   if(swallow.delete(e.pointerId))return;
   if(st&&e.pointerId===st.id){if(e.type==='pointercancel')cancel();else end()}
-  if(e.pointerType==='pen')ringHide(900);
+  if(e.pointerType==='pen')ringHide(TIP_HOLD,true);
   cz.touches.delete(e.pointerId);
   if(cz.touches.size===0)cz.g=null;else cz.start();
 }
 stage.addEventListener('pointerup',up);stage.addEventListener('pointercancel',up);
-stage.addEventListener('pointerleave',e=>{if(e.pointerType!=='touch')ringHide(0)});
+stage.addEventListener('pointerleave',e=>{
+  if(e.pointerType==='touch')return;
+  /* iPad sends a leave right after a Pencil lift; keep the cursor there unless the pen really left the stage */
+  if(e.pointerType==='pen'){const r=stage.getBoundingClientRect();if(e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom)return}
+  ringHide(0);
+});
 
 /* ---------- save, open, export ---------- */
 function readTex(t,unpremul){
