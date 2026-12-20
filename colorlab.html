@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-title" content="Color Lab">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#1b1b1d">
-<meta name="app-version" content="2026.12.19.22">
+<meta name="app-version" content="2026.12.19.23">
 <link rel="manifest" href="colorlab.webmanifest">
 <link rel="apple-touch-icon" href="icons/colorlab-180.png">
 <link rel="icon" href="icons/colorlab-192.png">
@@ -595,10 +595,10 @@ void main(){
      Density comes from the stroke (slow strokes and stops pool more pigment), with soft mottling and paper granulation.
      Wetness softens and spreads the edge and blends color already on the layer. */
   float R=bs*.5*wet/ps;
-  vec2 w=vec2(noise(fp*.015),noise(fp*.015+17.))-.5;vec2 u2=uv+w*px*ps*(5.+.25*R);
+  vec2 w=vec2(noise(fp*.015),noise(fp*.015+17.))-.5;vec2 u2=uv+w*px*ps*(2.5+.125*R);
   float g0=bg(u2,1.5+.3*R),en=noise(fp*.012+3.)*.7+noise(fp*.035)*.3,pt=noise(fp*1.3+11.)*.6+noise(fp*3.1)*.4;
   float inner=smoothstep(.55,.97,bg(u2,4.+.4*R));
-  float c=smoothstep(.42,.5+.3*wet,g0+(en-.5)*.09+(pt-.5)*.14*(1.-inner)*(1.-wet));
+  float c=smoothstep(.42,.5+.3*wet,g0+(en-.5)*.045+(pt-.5)*.14*(1.-inner)*(1.-wet));
   float rim=c*(1.-inner);
   float dens=clamp(bc(u2,1.5+.3*R)/max(g0,.06),0.,1.);
   float mott=.8+.4*(noise(fp*.007+5.)*.6+noise(fp*.019+8.)*.4),gran=.8+.4*(noise(fp*.9)*.6+noise(fp*2.4)*.4);
