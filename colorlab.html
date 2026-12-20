@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-title" content="Color Lab">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#1b1b1d">
-<meta name="app-version" content="2026.12.19.23">
+<meta name="app-version" content="2026.12.19.24">
 <link rel="manifest" href="colorlab.webmanifest">
 <link rel="apple-touch-icon" href="icons/colorlab-180.png">
 <link rel="icon" href="icons/colorlab-192.png">
@@ -58,8 +58,8 @@ input[type=range]::-moz-range-thumb{width:24px;height:24px;border:0;border-radiu
 .hhead input{display:none}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:26px 22px}
 .tile{cursor:pointer;display:grid;gap:8px}
-.tile .th{aspect-ratio:8.5/11;display:grid;place-items:center;position:relative;background:none;padding:0;min-height:0;width:100%;border-radius:4px}
-.tile img{max-width:100%;max-height:100%;background:#fff;box-shadow:0 6px 24px #0008;border-radius:3px}
+.tile .th{aspect-ratio:11/17;display:grid;place-items:center;position:relative;background:none;padding:0;min-height:0;width:100%;border-radius:4px}
+.tile img{position:absolute;inset:0;margin:auto auto 0;max-width:100%;max-height:100%;background:#fff;box-shadow:0 6px 24px #0008;border-radius:3px}
 .tile .meta{display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:13px;color:var(--dim)}
 .tile .del{min-height:32px;padding:0 10px;font-size:13px;color:var(--dim);background:#2c2c31}
 .tile .del.sure{background:#e5394f;color:#fff}
@@ -74,8 +74,8 @@ input[type=range]::-moz-range-thumb{width:24px;height:24px;border:0;border-radiu
     <button id="blankBtn" style="background:#2c2c31;font-weight:600"><svg viewBox="0 0 24 24"><path d="M6.5 3.5h8l3.5 3.5v13.5h-11.5z"/><path d="M12 10v7M8.5 13.5h7"/></svg>Blank page</button>
   </div>
   <div id="blankMenu" class="float blankmenu" hidden>
-    <button data-o="p"><svg viewBox="0 0 24 24"><rect x="6.5" y="3.5" width="11" height="17" rx="1.5"/></svg>Portrait letter</button>
-    <button data-o="l"><svg viewBox="0 0 24 24"><rect x="3.5" y="6.5" width="17" height="11" rx="1.5"/></svg>Landscape letter</button>
+    <div class="bseg"><button data-bo="p" class="on"><svg viewBox="0 0 24 24"><rect x="6.5" y="3.5" width="11" height="17" rx="1.5"/></svg>Portrait</button><button data-bo="l"><svg viewBox="0 0 24 24"><rect x="3.5" y="6.5" width="17" height="11" rx="1.5"/></svg>Landscape</button></div>
+    <div id="bSizes"></div>
   </div>
   <div id="grid" class="grid"></div>
   <p id="ver" class="ver"></p>
@@ -86,6 +86,7 @@ input[type=range]::-moz-range-thumb{width:24px;height:24px;border:0;border-radiu
 .pbar{left:50%;transform:translateX(-50%);bottom:max(18px,env(safe-area-inset-bottom));display:flex;align-items:center;gap:4px;padding:6px;flex-wrap:wrap;justify-content:center;max-width:calc(100% - 24px)}
 .pbar button{border-radius:12px;padding:0 14px}
 .pbar button.on{background:#ffffff14}
+.psize{background:#ffffff0d;color:var(--txt);border:0;border-radius:12px;min-height:44px;padding:0 12px;font:500 15px Inter,sans-serif}
 .pbar .sep{width:1px;height:28px;background:var(--line);margin:0 4px}
 .anchor{left:50%;transform:translateX(-50%);bottom:calc(max(18px,env(safe-area-inset-bottom)) + 76px);display:grid;grid-template-columns:repeat(3,44px);gap:4px;padding:8px}
 .anchor button{width:44px;height:44px;padding:0;border-radius:8px;background:#ffffff0d}
@@ -97,7 +98,7 @@ input[type=range]::-moz-range-thumb{width:24px;height:24px;border:0;border-radiu
   <div id="pStage" class="zstage"><div id="pStack" class="zstack"><canvas id="pCan"></canvas></div></div>
   <div class="top">
     <button id="pBack">Cancel</button>
-    <h2>Place photo on letter page</h2>
+    <h2>Place photo on page</h2>
     <button id="pNext" class="pri">Next</button>
   </div>
   <div id="anchor" class="float anchor" hidden></div>
@@ -109,6 +110,8 @@ input[type=range]::-moz-range-thumb{width:24px;height:24px;border:0;border-radiu
     <span class="sep"></span>
     <button data-o="p" aria-label="Portrait"><svg viewBox="0 0 24 24"><rect x="6.5" y="3.5" width="11" height="17" rx="1.5"/></svg></button>
     <button data-o="l" aria-label="Landscape"><svg viewBox="0 0 24 24"><rect x="3.5" y="6.5" width="17" height="11" rx="1.5"/></svg></button>
+    <span class="sep"></span>
+    <select id="pSize" class="psize" aria-label="Paper size"></select>
   </div>
 </section>
 
@@ -193,6 +196,14 @@ svg.lu{width:26px;height:26px;stroke-width:1.75}
 .ver{font-size:12px;color:var(--dim);margin-top:28px}
 .blankmenu{top:calc(max(20px,env(safe-area-inset-top)) + 54px);right:max(24px,env(safe-area-inset-right));padding:8px;display:grid;gap:4px;min-width:200px}
 .blankmenu button{justify-content:flex-start;background:#ffffff0a}
+.blankmenu{min-width:260px}
+.bseg{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-bottom:4px}
+.bseg button{justify-content:center}
+.bseg button.on{background:#3d9bff33;color:#fff}
+#bSizes{display:grid;gap:4px}
+#bSizes button{display:flex;justify-content:space-between;gap:16px}
+#bSizes button small{color:var(--dim);font-weight:400;font-size:13px}
+#bSizes button.last{box-shadow:inset 0 0 0 1.5px #3d9bff88}
 .recent button{width:30px;height:30px;min-height:30px;padding:0;border-radius:50%;box-shadow:inset 0 0 0 1px #fff3}
 </style>
 <section id="color" class="screen" hidden>
@@ -271,9 +282,23 @@ const busy=(on,t)=>{$('busy').hidden=!on;if(t)$('busyT').textContent=t};
 const later=ms=>new Promise(r=>setTimeout(r,ms));
 try{navigator.storage?.persist?.()}catch(e){}
 
-/* ---------- page geometry: US Letter at 180 dpi, 1 inch margins ---------- */
-const DPI=240,MARGIN=DPI;
-const dims=o=>o==='l'?{W:11*DPI,H:8.5*DPI}:{W:8.5*DPI,H:11*DPI};
+/* ---------- page geometry ----------
+   Paper sizes in inches (portrait). Up to 240 dpi, but no page gets more pixels than Letter at 240 dpi,
+   so bigger paper uses a lower dpi and memory stays the same on the iPad. Small paper uses half-inch margins. */
+const PAPERS=[
+  {id:'5x8',name:'5.5 × 8.5',note:'Pocket sketchbook',w:5.5,h:8.5,m:.5},
+  {id:'8x8',name:'8 × 8',note:'Square sketchbook',w:8,h:8,m:.5},
+  {id:'letter',name:'8.5 × 11',note:'Letter',w:8.5,h:11,m:1},
+  {id:'9x12',name:'9 × 12',note:'Sketch and watercolor pad',w:9,h:12,m:1},
+  {id:'11x15',name:'11 × 15',note:'Quarter sheet watercolor',w:11,h:15,m:1}];
+const MAXPX=8.5*11*240*240;
+const paperOf=id=>PAPERS.find(q=>q.id===id)||PAPERS[3];
+const dpiFor=q=>Math.min(240,Math.sqrt(MAXPX/(q.w*q.h)));
+function dims(o,id){const q=paperOf(id),d=dpiFor(q),a=Math.round(q.w*d),b=Math.round(q.h*d);return o==='l'?{W:b,H:a,dpi:d,M:Math.round(q.m*d)}:{W:a,H:b,dpi:d,M:Math.round(q.m*d)}}
+/* dpi of an open page from its pixel size (older pages are all Letter) */
+function dpiOf(W,H){for(const q of PAPERS)for(const [a,b] of [[q.w,q.h],[q.h,q.w]]){const d=W/a;if(Math.abs(H-b*d)<3)return d}return Math.max(W,H)/11}
+let paperId='9x12';try{paperId=localStorage.getItem('colorlab.paper')||'9x12'}catch(e){}
+function setPaper(id){paperId=paperOf(id).id;try{localStorage.setItem('colorlab.paper',paperId)}catch(e){}}
 
 /* ---------- storage ---------- */
 let dbp=null;
@@ -339,7 +364,7 @@ function Zoomer(stage,stack,maxS,pad,onLayout){
 /* ---------- step 1: place photo ---------- */
 let photo=null;
 const pl={mode:'fitw',ax:.5,ay:.5,x:0,y:0,w:0,h:0,o:'p'};
-const box=()=>{const d=dims(pl.o);return{x:MARGIN,y:MARGIN,w:d.W-2*MARGIN,h:d.H-2*MARGIN,W:d.W,H:d.H}};
+const box=()=>{const d=dims(pl.o,paperId);return{x:d.M,y:d.M,w:d.W-2*d.M,h:d.H-2*d.M,W:d.W,H:d.H}};
 const pz=Zoomer($('pStage'),$('pStack'),1,{t:64,r:24,b:150,l:24},()=>drawPlace());
 function contain(){const b=box();return photo.naturalWidth/photo.naturalHeight>=b.w/b.h?'fitw':'fith'}
 function computePlace(){
@@ -368,6 +393,7 @@ const corners=()=>[[pl.x,pl.y],[pl.x+pl.w,pl.y],[pl.x,pl.y+pl.h],[pl.x+pl.w,pl.y
 function syncPlaceUI(){
   [...$('pbar').querySelectorAll('[data-m]')].forEach(b=>b.classList.toggle('on',b.dataset.m===pl.mode));
   [...$('pbar').querySelectorAll('[data-o]')].forEach(b=>b.classList.toggle('on',b.dataset.o===pl.o));
+  $('pSize').value=paperId;
   $('anchor').hidden=pl.mode!=='fill';
   [...$('anchor').children].forEach(b=>b.classList.toggle('on',+b.dataset.x===pl.ax&&+b.dataset.y===pl.ay));
 }
@@ -379,6 +405,8 @@ $('pbar').addEventListener('click',e=>{
   if(b.dataset.o&&b.dataset.o!==pl.o){pl.o=b.dataset.o;if(pl.mode==='free')pl.mode=contain();computePlace();pz.layout(box().W,box().H)}
   syncPlaceUI();drawPlace();
 });
+$('pSize').innerHTML=PAPERS.map(q=>`<option value="${q.id}">${q.name} in</option>`).join('');
+$('pSize').onchange=e=>{setPaper(e.target.value);if(pl.mode==='free')pl.mode=contain();computePlace();pz.layout(box().W,box().H);syncPlaceUI();drawPlace()};
 function pagePt(e){const r=$('pCan').getBoundingClientRect();return{x:(e.clientX-r.left)/r.width*pz.W,y:(e.clientY-r.top)/r.height*pz.H}}
 const pt2=new Map();let pdrag=null;
 const pst=$('pStage');
@@ -711,9 +739,10 @@ let PE=null;try{PE=makeGL($('tPrev'))}catch(e){}
    and, once opaque paint is used on it, a paint surface (premultiplied color + alpha, drawn over the tint).
    Ink drawn later also darkens the paint under it. The line art layer is drawn normally (alpha over). */
 const MAXL=6,NUNDO=12;
-const pageScale=()=>W?Math.max(W,H)/1980:1;
+const pageScale=()=>W?dpiOf(W,H)/180:1;
 let W=0,H=0,layers=[],active=null,stroke=null,scratch=null,scratchP=null,thumbT=null,undoS=[],redoS=[],layerN=1,lineCanvas=null,page=null;
 const target=()=>mkTarget(gl,W,H);
+const thumbWH=()=>{const k=52/Math.max(W,H);return[Math.max(1,Math.round(W*k)),Math.max(1,Math.round(H*k))]};
 const clearT=(x,r,g,b,a)=>gClear(gl,W,H,x,r,g,b,a);
 function blit(a,b){gl.bindFramebuffer(gl.READ_FRAMEBUFFER,a.f);gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER,b.f);gl.blitFramebuffer(0,0,W,H,0,0,W,H,gl.COLOR_BUFFER_BIT,gl.NEAREST);gl.bindFramebuffer(gl.READ_FRAMEBUFFER,null);gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER,null)}
 /* undo keeps only the rectangle a stroke touched (GL coordinates, origin bottom left) */
@@ -747,7 +776,7 @@ function openPage(o){
   [...layers.map(L=>L.tex),...layers.map(L=>L.pt),stroke,scratch,scratchP,thumbT].forEach(x=>freeT(gl,x));[...undoS,...redoS].forEach(freeState);scratchP=null;
   W=o.W;H=o.H;glc.width=W;glc.height=H;
   stroke=target();scratch=target();undoS=[];redoS=[];layers=[];layerN=1;active=null;
-  thumbT=mkTarget(gl,W>H?52:40,W>H?40:52);
+  thumbT=mkTarget(gl,thumbWH()[0],thumbWH()[1]);
   clearT(stroke,0,0,0,0);
   lineCanvas=o.lines||null;
   for(const sp of o.spec){
@@ -1103,7 +1132,7 @@ function readSmall(tex,tw,th){
   gl.bindFramebuffer(gl.FRAMEBUFFER,thumbT.f);const px=new Uint8Array(tw*th*4);gl.readPixels(0,0,tw,th,gl.RGBA,gl.UNSIGNED_BYTE,px);return px;
 }
 function drawThumb(L,c){
-  const tw=W>H?52:40,th=W>H?40:52;c.width=tw;c.height=th;c.style.width=tw+'px';c.style.height=th+'px';
+  const [tw,th]=thumbWH();c.width=tw;c.height=th;c.style.width=tw+'px';c.style.height=th+'px';
   const px=readSmall(L.tex,tw,th);
   if(L.pt){const q=readSmall(L.pt,tw,th);for(let i=0;i<px.length;i+=4){const a=q[i+3]/255;for(let k=0;k<3;k++)px[i+k]=px[i+k]*(1-a)+q[i+k]}}
   const tc=document.createElement('canvas');tc.width=tw;tc.height=th;const tx=tc.getContext('2d'),id=tx.createImageData(tw,th),row=tw*4;
@@ -1246,9 +1275,17 @@ window.addEventListener('pagehide',()=>{if(page&&W)save(true)});
 /* blank page (free draw) */
 $('blankBtn').onclick=e=>{e.stopPropagation();$('blankMenu').hidden=!$('blankMenu').hidden};
 document.addEventListener('click',e=>{if(!e.target.closest('#blankMenu,#blankBtn'))$('blankMenu').hidden=true});
+let blankO='p';
+function blankUI(){
+  [...$('blankMenu').querySelectorAll('[data-bo]')].forEach(b=>b.classList.toggle('on',b.dataset.bo===blankO));
+  $('bSizes').innerHTML=PAPERS.map(q=>`<button data-size="${q.id}"${q.id===paperId?' class="last"':''}><span>${q.name} in</span><small>${q.note}</small></button>`).join('');
+}
+blankUI();
 $('blankMenu').addEventListener('click',async e=>{
-  const b=e.target.closest('[data-o]');if(!b)return;$('blankMenu').hidden=true;
-  const d=dims(b.dataset.o);page={id:'p'+Date.now(),t:Date.now(),line:null,v:2,w:d.W,h:d.H};
+  const o=e.target.closest('[data-bo]');if(o){blankO=o.dataset.bo;blankUI();return}
+  const b=e.target.closest('[data-size]');if(!b)return;$('blankMenu').hidden=true;
+  setPaper(b.dataset.size);blankUI();
+  const d=dims(blankO,paperId);page={id:'p'+Date.now(),t:Date.now(),line:null,v:2,w:d.W,h:d.H};
   show('color');await later(20);openPage({W:d.W,H:d.H,lines:null,spec:[{kind:'paint'}]});save(true);
 });
 
