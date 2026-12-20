@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-title" content="Color Lab">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#1b1b1d">
-<meta name="app-version" content="2026.12.19.27">
+<meta name="app-version" content="2026.12.19.28">
 <link rel="manifest" href="colorlab.webmanifest">
 <link rel="apple-touch-icon" href="icons/colorlab-180.png">
 <link rel="icon" href="icons/colorlab-192.png">
@@ -710,7 +710,7 @@ function gFlush(E,w,h,strokeF,data,hard,bristle,seed){
 /* shape ids: 0 broad marker, 1 brush, 2 eraser, 3 pencil, 5 pointed marker, 6 outline marker, 7 paint marker.
    Light pressure tapers pencil and pointed marker down to a 1 px point; the outline marker only varies 90-110%. */
 function taper(p,t,top,knee){const lo=Math.min(1,1/sizePx(t));return p<knee?lo+(1-lo)*(p/knee):1+top*(p-knee)/(1-knee)}
-const radFor=(m,size,p)=>{const s=size/2;return m===7?s*(0.9+0.2*p):m===6?s*(0.775+0.45*p):m===9?s:m===5?s*taper(p,'marker',0,.75):m===0?s*(0.4+0.6*p):m===1?s*(0.05+0.95*p):m===3?s*taper(p,'pencil',.05,.3):s};
+const radFor=(m,size,p)=>{const s=size/2;return m===7?s*(0.9+0.2*p):m===6?s*(0.25+1.25*p):m===9?s:m===5?s*taper(p,'marker',0,.75):m===0?s*(0.4+0.6*p):m===1?s*(0.05+0.95*p):m===3?s*taper(p,'pencil',.05,.3):s};
 /* pressure: pencil shade varies slightly and a light touch feathers it thin; marker and brush change size only */
 const alphaFor=(m,p)=>m===3?0.9+0.1*p:1;
 /* brush state along a stroke: direction, distance travelled, paint load. Returns [radius, alpha, angle, load]. */
