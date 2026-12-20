@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-title" content="Color Lab">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#1b1b1d">
-<meta name="app-version" content="2026.12.19.28">
+<meta name="app-version" content="2026.12.19.29">
 <link rel="manifest" href="colorlab.webmanifest">
 <link rel="apple-touch-icon" href="icons/colorlab-180.png">
 <link rel="icon" href="icons/colorlab-192.png">
@@ -192,6 +192,9 @@ svg.lu{width:26px;height:26px;stroke-width:1.75}
 .iconbtn{width:48px;min-height:44px;padding:0;border-radius:10px;background:#2c2c31}
 .iconbtn.spin svg{animation:sp .9s linear infinite}
 #zoomLvl{position:absolute;z-index:3;left:max(14px,env(safe-area-inset-left));bottom:max(14px,env(safe-area-inset-bottom));padding:6px 12px;border-radius:999px;background:#000;color:#fff;font:600 14px Inter,sans-serif;font-variant-numeric:tabular-nums;opacity:.65;pointer-events:none}
+#eswap{position:absolute;z-index:3;left:max(14px,env(safe-area-inset-left));top:50%;transform:translateY(-50%);width:56px;height:56px;padding:0;border-radius:18px;background:#000;color:#fff;opacity:.65;border:0;transition:opacity .15s,background .15s}
+#eswap svg{width:26px;height:26px}
+#eswap.on{background:var(--acc);opacity:1;box-shadow:0 8px 24px #0008}
 #fitBtn{position:absolute;z-index:3;right:max(14px,env(safe-area-inset-right));bottom:max(14px,env(safe-area-inset-bottom));width:52px;height:52px;padding:0;border-radius:16px;background:var(--panel);border:1px solid var(--line);box-shadow:0 10px 30px #0008}
 .ver{font-size:12px;color:var(--dim);margin-top:28px}
 .blankmenu{top:calc(max(20px,env(safe-area-inset-top)) + 54px);right:max(24px,env(safe-area-inset-right));padding:8px;display:grid;gap:4px;min-width:200px}
@@ -214,6 +217,7 @@ svg.lu{width:26px;height:26px;stroke-width:1.75}
     <button id="exp" aria-label="Save image"><svg viewBox="0 0 24 24"><path d="M12 3v12M7.5 7.5L12 3l4.5 4.5"/><path d="M5 12v8h14v-8"/></svg></button>
   </div>
   <div id="zoomLvl" aria-live="polite">100%</div>
+  <button id="eswap" aria-label="Erase with the current tool" aria-pressed="false"><svg class="lu" viewBox="0 0 24 24"><path d="M21 21H8a2 2 0 0 1-1.42-.587l-3.994-3.999a2 2 0 0 1 0-2.828l10-10a2 2 0 0 1 2.829 0l5.999 6a2 2 0 0 0 0 2.828L12.834 21"/><path d="m5.082 11.09 8.828 8.828"/></svg></button>
   <button id="fitBtn" aria-label="Resize to fit"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/><rect x="8" y="8" width="8" height="8" rx="1"/></svg></button>
   <nav id="rail" class="float">
     <button data-t="pencil" aria-label="Pencil"><svg class="lu" viewBox="0 0 24 24"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/><path d="m15 5 4 4"/></svg></button>
@@ -799,7 +803,7 @@ function openPage(o){
 /* ---------- tools and color state ---------- */
 const NAMES={pencil:'Pencil',sharpie:'Outline marker',marker:'Marker',water:'Watercolor brush',erase:'Eraser'};
 const tools={pencil:{size:10,op:100,soft:0,rough:55,smooth:35},sharpie:{size:8,op:100,soft:0,smooth:0,path:true,amt:50,jit:0,pres:true},marker:{size:30,op:70,soft:20,tip:'pointed',smooth:25,medium:'ink',pop:100},water:{size:60,op:45,soft:65,smooth:15,wet:40},erase:{size:50,op:100,soft:30}};
-let tool='marker';
+let tool='marker',eraseSwap=false;
 let recent=[];
 function hsb2rgb(h,s,v){s/=100;v/=100;const f=n=>{const k=(n+h/60)%6;return v-v*s*Math.max(0,Math.min(k,4-k,1))};return[f(5),f(3),f(1)]}
 function rgb2hsb(r,g,b){const mx=Math.max(r,g,b),mn=Math.min(r,g,b),d=mx-mn;let h=0;if(d){if(mx===r)h=((g-b)/d)%6;else if(mx===g)h=(b-r)/d+2;else h=(r-g)/d+4;h*=60;if(h<0)h+=360}return{h,s:mx?d/mx*100:0,b:mx*100}}
@@ -865,7 +869,7 @@ function loadToolPop(){
   $('tSize').min=pen?0:2;$('tSize').max=pen?100:sh?40:200;$('tSize').value=s.size;$('vSize').textContent=sizeLabel();
 }
 function selectTool(t,open){
-  const wasOpen=!$('popTool').hidden&&tool===t;tool=t;
+  const wasOpen=!$('popTool').hidden&&tool===t;if(t!==tool||t==='erase')setEraseSwap(false);tool=t;
   [...$('rail').querySelectorAll('[data-t]')].forEach(b=>b.classList.toggle('on',b.dataset.t===t));
   if(open===false)return;
   $('popColor').hidden=true;$('popLayers').hidden=true;
@@ -982,6 +986,10 @@ updateChips();selectTool('marker',false);
 
 /* ---------- compositing ---------- */
 let ap=null;
+/* eraser swap: erase with the current tool's shape, size, pressure, smoothing and edge */
+
+function setEraseSwap(on){eraseSwap=!!on&&tool!=='erase';$('eswap').classList.toggle('on',eraseSwap);$('eswap').setAttribute('aria-pressed',eraseSwap)}
+$('eswap').onclick=e=>{e.stopPropagation();if(tool==='erase'){flash('Pick a drawing tool first, then tap this to erase with it.');return}setEraseSwap(!eraseSwap);flash(eraseSwap?'Erasing with the '+NAMES[tool].toLowerCase():NAMES[tool]+' is back')};
 /* renders the active layer with the current stroke applied; returns [tint, paint] results or null where unchanged */
 function liveRender(){
   const L=active,m=ap.mode;
@@ -1020,10 +1028,13 @@ function begin(e){
   if(!active.vis){active.vis=true;flash(active.name+' was hidden. It is visible again.')}
   const s=tools[tool],m=shaderMode(tool);
   const ps=pageScale();ap={mode:m,rm:shapeOf(tool),col:tipRGB().slice(),op:opOf(tool)/100,size:sizePx(tool)*ps,hard:hardFor(tool),rough:s.rough,paper:[1,1,1],ps,path:tool==='sharpie'&&tools.sharpie.path,amt:tools.sharpie.amt/100,wet:tool==='water'?tools.water.wet/100:0,seed:Math.random()*100};
-  if(tool==='water'){ap.br=.9;ap.B={dist:0,R0:ap.size/2,wet:ap.wet}}
+  const ers=eraseSwap&&tool!=='erase';
+  if(tool==='water'&&!ers){ap.br=.9;ap.B={dist:0,R0:ap.size/2,wet:ap.wet}}
   if(tool==='sharpie'&&tools.sharpie.jit)ap.J={d:0,amt:tools.sharpie.jit/100,ps,seed:Math.random()*100};bb=[1e9,1e9,-1e9,-1e9];
-  if(m===8)ensurePaint(active);
-  if(tool==='marker'||tool==='water')addRecent();
+  /* erase swap keeps the tool's shape, size and edge but removes paint at full strength */
+  if(ers){ap.mode=2;ap.op=1;ap.wet=0;ap.col=[1,1,1];if(tool==='water'||tool==='pencil')ap.hard=Math.max(ap.hard,.6)}
+  if(ap.mode===8)ensurePaint(active);
+  if(!ers&&(tool==='marker'||tool==='water'))addRecent();
   const pt=toPage(e),pend=e.pointerType==='pen'&&!(e.pressure>0),p=pend?0.2:pres(e),sm=(tools[tool].smooth||0)/100;
   st={pend,p0:pend?null:p,id:e.pointerId,touch:e.pointerType!=='pen',x:pt.x,y:pt.y,p,lr:sm*20*ps,s:{x:pt.x,y:pt.y,p},q:[{x:pt.x,y:pt.y,p}],m:null,last:{x:pt.x,y:pt.y,p},rec:[{x:pt.x,y:pt.y,p}],lt:e.timeStamp,lp:pt};
   if(!pend)stamp(pt.x,pt.y,p);dirty=true;
