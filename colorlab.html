@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-title" content="Color Lab">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#1b1b1d">
-<meta name="app-version" content="2026.12.19.29">
+<meta name="app-version" content="2026.12.19.30">
 <link rel="manifest" href="colorlab.webmanifest">
 <link rel="apple-touch-icon" href="icons/colorlab-180.png">
 <link rel="icon" href="icons/colorlab-192.png">
@@ -646,19 +646,26 @@ void main(){
  }
  a=clamp(a,0.,1.);o=vec4(base*mix(vec3(1),color,a),outA);
 }`;
+/* layer stack shader. Every layer is an affine step on the color under it: c = c*mul + add.
+   Mode 0 composites colors from a start color or a base texture. Mode 1 builds only the multiplier (add dropped),
+   so a whole stack above the active layer collapses into two textures, A and B, and the screen is
+   A*(below + active) + B. Six layers per pass; longer stacks take more passes, but only when they change. */
 const FS_D=`#version 300 es
 precision highp float;in vec2 uv;out vec4 o;
-uniform sampler2D L0,L1,L2,L3,L4,L5,L6,P0,P1,P2,P3,P4,P5,P6;uniform float K[7],O[7],HP[7];uniform vec3 paper;
+uniform sampler2D BASE,AT,BT,L0,L1,L2,L3,L4,L5,P0,P1,P2,P3,P4,P5;uniform float K[6],O[6],HP[6];
+uniform vec3 start;uniform float useBase,useAff,na;
 vec3 lay(vec3 c,sampler2D s,sampler2D q,float k,float op,float hp){
  if(k<.5)return c;vec4 t=texture(s,uv);
- if(k>1.5)return mix(c,t.rgb,t.a*op);
+ if(k>1.5)return c*(1.-t.a*op)+t.rgb*t.a*op*na;
  c*=mix(vec3(1),t.rgb,op);
- if(hp>.5){vec4 pp=texture(q,uv);c=c*(1.-pp.a*op)+pp.rgb*op;}
+ if(hp>.5){vec4 pp=texture(q,uv);c=c*(1.-pp.a*op)+pp.rgb*op*na;}
  return c;
 }
-void main(){vec3 c=paper;
- c=lay(c,L0,P0,K[0],O[0],HP[0]);c=lay(c,L1,P1,K[1],O[1],HP[1]);c=lay(c,L2,P2,K[2],O[2],HP[2]);c=lay(c,L3,P3,K[3],O[3],HP[3]);
- c=lay(c,L4,P4,K[4],O[4],HP[4]);c=lay(c,L5,P5,K[5],O[5],HP[5]);c=lay(c,L6,P6,K[6],O[6],HP[6]);o=vec4(c,1);}`;
+void main(){vec3 c=useBase>.5?texture(BASE,uv).rgb:start;
+ c=lay(c,L0,P0,K[0],O[0],HP[0]);c=lay(c,L1,P1,K[1],O[1],HP[1]);c=lay(c,L2,P2,K[2],O[2],HP[2]);
+ c=lay(c,L3,P3,K[3],O[3],HP[3]);c=lay(c,L4,P4,K[4],O[4],HP[4]);c=lay(c,L5,P5,K[5],O[5],HP[5]);
+ if(useAff>.5)c=texture(AT,uv).rgb*c+texture(BT,uv).rgb;
+ o=vec4(c,1);}`;
 function makeGL(canvas){
   const gl=canvas.getContext('webgl2',{premultipliedAlpha:false,antialias:false,alpha:false});if(!gl)return null;
   function prog(vs,fs){
@@ -670,7 +677,7 @@ function makeGL(canvas){
     return {p,u};
   }
   const SP=prog(VS_ST,FS_ST),CP=prog(VS_Q,FS_C),DP=prog(VS_Q,FS_D);
-  DP.K=gl.getUniformLocation(DP.p,'K');DP.O=gl.getUniformLocation(DP.p,'O');DP.HP=gl.getUniformLocation(DP.p,'HP');
+  DP.K=gl.getUniformLocation(DP.p,'K[0]')||gl.getUniformLocation(DP.p,'K');DP.O=gl.getUniformLocation(DP.p,'O');DP.HP=gl.getUniformLocation(DP.p,'HP');
   const quad=new Float32Array([-1,-1,1,-1,-1,1,1,1]);
   const quadVAO=gl.createVertexArray();gl.bindVertexArray(quadVAO);
   const qb=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,qb);gl.bufferData(gl.ARRAY_BUFFER,quad,gl.STATIC_DRAW);
@@ -745,7 +752,7 @@ let PE=null;try{PE=makeGL($('tPrev'))}catch(e){}
    Each paint layer has a white-based tint (ink, combined by multiply like stacked transparent markers)
    and, once opaque paint is used on it, a paint surface (premultiplied color + alpha, drawn over the tint).
    Ink drawn later also darkens the paint under it. The line art layer is drawn normally (alpha over). */
-const MAXL=6,NUNDO=12;
+const MAXL=30,NUNDO=20;
 const pageScale=()=>W?dpiOf(W,H)/180:1;
 let W=0,H=0,layers=[],active=null,stroke=null,scratch=null,scratchP=null,thumbT=null,undoS=[],redoS=[],layerN=1,lineCanvas=null,page=null;
 const target=()=>mkTarget(gl,W,H);
@@ -758,38 +765,68 @@ function snapT(tex,r){const t=mkTarget(gl,r.w,r.h);blitRect(tex.f,r.x,r.y,t.f,0,
 function putT(t,tex,r){blitRect(t.f,0,0,tex.f,r.x,r.y,r.w,r.h)}
 function clearRect(tex,r){gl.bindFramebuffer(gl.FRAMEBUFFER,tex.f);gl.enable(gl.SCISSOR_TEST);gl.scissor(r.x,r.y,r.w,r.h);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);gl.disable(gl.SCISSOR_TEST)}
 function snapState(L,r){return{L,r,t:snapT(L.tex,r),p:L.pt?snapT(L.pt,r):null}}
-function restoreState(u){putT(u.t,u.L.tex,u.r);if(u.p)putT(u.p,u.L.pt,u.r);else if(u.L.pt)clearRect(u.L.pt,u.r)}
+function restoreState(u){u.L.rev++;putT(u.t,u.L.tex,u.r);if(u.p)putT(u.p,u.L.pt,u.r);else if(u.L.pt)clearRect(u.L.pt,u.r)}
 function freeState(u){freeT(gl,u.t);if(u.p)freeT(gl,u.p)}
 function ensurePaint(L){if(!L.pt){L.pt=target();clearT(L.pt,0,0,0,0)}if(!scratchP)scratchP=target()}
 function histUI(){$('undo').disabled=!undoS.length;$('redo').disabled=!redoS.length}
 const paintLayers=()=>layers.filter(L=>L.kind==='paint');
 function upload(t,src,premul){gl.bindTexture(gl.TEXTURE_2D,t.t);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,!!premul);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,W,H,0,gl.RGBA,gl.UNSIGNED_BYTE,src);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false)}
-function newPaintLayer(name){const t=target();clearT(t,1,1,1,1);return{kind:'paint',name:name||('Layer '+(layerN++)),vis:true,op:1,tex:t,blob:null,dirty:true}}
-function display(fb,lt,lp){
+/* a new layer has no texture until something is drawn on it, so empty layers cost no memory */
+function newPaintLayer(name){return{kind:'paint',uid:uidN++,rev:0,name:name||('Layer '+(layerN++)),vis:true,op:1,tex:null,blob:null,dirty:true}}
+/* stack caches: colors below the active layer, and the A/B pair for everything above it.
+   Rebuilt only when a layer other than the active one changes (content rev, visibility, opacity, order). */
+let cBelow=null,cA=null,cB=null,cTmp=null,whiteT=null,keyBelow='',keyAbove='',uidN=1;
+function freeCaches(){[cBelow,cA,cB,cTmp].forEach(x=>freeT(gl,x));cBelow=cA=cB=cTmp=null;keyBelow=keyAbove=''}
+const lkey=L=>L.uid+':'+L.rev+':'+(L.vis?1:0)+':'+L.op+':'+(L.pt?1:0)+':'+(L.tex?1:0);
+function slotPass(fb,list,o){
   const DP=E.DP;gl.bindFramebuffer(gl.FRAMEBUFFER,fb);gl.viewport(0,0,W,H);gl.disable(gl.BLEND);gl.useProgram(DP.p);
-  const K=new Float32Array(7),O=new Float32Array(7),HP=new Float32Array(7);
-  for(let i=0;i<7;i++){
-    const L=layers[i];
-    gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(gl.TEXTURE_2D,L?(lt&&L===active?lt.t:L.tex.t):stroke.t);gl.uniform1i(DP.u['L'+i],i);
-    const pt=L&&(lp&&L===active?lp:L.pt);
-    gl.activeTexture(gl.TEXTURE7+i);gl.bindTexture(gl.TEXTURE_2D,pt?pt.t:stroke.t);gl.uniform1i(DP.u['P'+i],7+i);
+  const K=new Float32Array(6),O=new Float32Array(6),HP=new Float32Array(6);
+  if(!whiteT){whiteT=mkTarget(gl,1,1);gClear(gl,1,1,whiteT,1,1,1,1)}
+  for(let i=0;i<6;i++){
+    const it=list[i],L=it&&it.L,tex=it&&(it.t||(L.tex||whiteT)),pt=it&&(it.p||L.pt);
+    gl.activeTexture(gl.TEXTURE3+i);gl.bindTexture(gl.TEXTURE_2D,tex?tex.t:whiteT.t);gl.uniform1i(DP.u['L'+i],3+i);
+    gl.activeTexture(gl.TEXTURE9+i);gl.bindTexture(gl.TEXTURE_2D,pt?pt.t:whiteT.t);gl.uniform1i(DP.u['P'+i],9+i);
     if(L&&L.vis){K[i]=L.kind==='paint'?1:2;O[i]=L.op;HP[i]=pt?1:0}
   }
-  gl.uniform1fv(DP.K,K);gl.uniform1fv(DP.O,O);gl.uniform1fv(DP.HP,HP);gl.uniform3fv(DP.u.paper,PAPER);
+  gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,o.base?o.base.t:whiteT.t);gl.uniform1i(DP.u.BASE,0);
+  gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,o.A?o.A.t:whiteT.t);gl.uniform1i(DP.u.AT,1);
+  gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,o.B?o.B.t:whiteT.t);gl.uniform1i(DP.u.BT,2);
+  gl.uniform1fv(DP.K,K);gl.uniform1fv(DP.O,O);gl.uniform1fv(DP.HP,HP);
+  gl.uniform3fv(DP.u.start,o.start);gl.uniform1f(DP.u.useBase,o.base?1:0);gl.uniform1f(DP.u.useAff,o.A?1:0);gl.uniform1f(DP.u.na,o.na??1);
   gl.bindVertexArray(E.quadVAO);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);gl.bindVertexArray(null);
 }
+/* runs a list of layers through the stack in passes of six, landing the result in out */
+function runStack(list,out,start,na){
+  const items=list.filter(L=>L.vis).map(L=>({L}));
+  const n=Math.max(1,Math.ceil(items.length/6));if(n>1&&!cTmp)cTmp=target();
+  let src=null,dst=(n%2===1)?out:cTmp;
+  for(let k=0;k<n;k++){slotPass(dst.f,items.slice(k*6,k*6+6),{start,base:src,na});src=dst;dst=dst===out?cTmp:out}
+}
+function display(fb,lt,lp){
+  const ai=active?layers.indexOf(active):-1,below=ai<0?layers:layers.slice(0,ai),above=ai<0?[]:layers.slice(ai+1);
+  const kb=W+'x'+H+'|'+(active&&active.uid)+'|'+below.map(lkey).join(','),ka=W+'x'+H+'|'+(active&&active.uid)+'|'+above.map(lkey).join(',');
+  if(!cBelow)cBelow=target();
+  if(kb!==keyBelow){runStack(below,cBelow,PAPER,1);keyBelow=kb}
+  if(above.some(L=>L.vis)){
+    if(!cA){cA=target();cB=target()}
+    if(ka!==keyAbove){runStack(above,cA,[1,1,1],0);runStack(above,cB,[0,0,0],1);keyAbove=ka}
+  }else keyAbove='';
+  const act=active?[{L:active,t:lt&&active?lt:null,p:lp&&active?lp:null}]:[];
+  slotPass(fb,act,{start:PAPER,base:cBelow,A:keyAbove?cA:null,B:keyAbove?cB:null});
+}
+function ensureTex(L){if(!L.tex){L.tex=target();clearT(L.tex,1,1,1,1)}}
 function openPage(o){
   if(!gl){busy(true,'This device does not support WebGL2, which the paint engine needs.');return}
-  [...layers.map(L=>L.tex),...layers.map(L=>L.pt),stroke,scratch,scratchP,thumbT].forEach(x=>freeT(gl,x));[...undoS,...redoS].forEach(freeState);scratchP=null;
+  [...layers.map(L=>L.tex),...layers.map(L=>L.pt),stroke,scratch,scratchP,thumbT].forEach(x=>freeT(gl,x));freeCaches();[...undoS,...redoS].forEach(freeState);scratchP=null;
   W=o.W;H=o.H;glc.width=W;glc.height=H;
   stroke=target();scratch=target();undoS=[];redoS=[];layers=[];layerN=1;active=null;
   thumbT=mkTarget(gl,thumbWH()[0],thumbWH()[1]);
   clearT(stroke,0,0,0,0);
   lineCanvas=o.lines||null;
   for(const sp of o.spec){
-    if(sp.kind==='lines'){if(!lineCanvas)continue;const t=target();upload(t,lineCanvas);layers.push({kind:'lines',name:'Line art',vis:sp.vis!==false,op:1,tex:t})}
+    if(sp.kind==='lines'){if(!lineCanvas)continue;const t=target();upload(t,lineCanvas);layers.push({kind:'lines',uid:uidN++,rev:0,name:'Line art',vis:sp.vis!==false,op:1,tex:t})}
     else{
-      const L=newPaintLayer(sp.name);if(sp.img)upload(L.tex,sp.img);
+      const L=newPaintLayer(sp.name);if(sp.img){ensureTex(L);upload(L.tex,sp.img)}
       if(sp.pimg){ensurePaint(L);upload(L.pt,sp.pimg,true)}if(sp.pblob)L.pblob=sp.pblob;
       if(sp.vis===false)L.vis=false;if(sp.op!=null)L.op=sp.op;if(sp.blob){L.blob=sp.blob;L.dirty=false}
       layers.push(L);
@@ -999,7 +1036,7 @@ function liveRender(){
   return[scratch,null];
 }
 function commitStroke(){
-  const L=active,[lt,lp]=liveRender();
+  const L=active,[lt,lp]=liveRender();L.rev++;
   if(lt){const x=L.tex;L.tex=scratch;scratch=x}
   if(lp){const x=L.pt;L.pt=scratchP;scratchP=x}
   L.dirty=true;
@@ -1033,7 +1070,7 @@ function begin(e){
   if(tool==='sharpie'&&tools.sharpie.jit)ap.J={d:0,amt:tools.sharpie.jit/100,ps,seed:Math.random()*100};bb=[1e9,1e9,-1e9,-1e9];
   /* erase swap keeps the tool's shape, size and edge but removes paint at full strength */
   if(ers){ap.mode=2;ap.op=1;ap.wet=0;ap.col=[1,1,1];if(tool==='water'||tool==='pencil')ap.hard=Math.max(ap.hard,.6)}
-  if(ap.mode===8)ensurePaint(active);
+  ensureTex(active);if(ap.mode===8)ensurePaint(active);
   if(!ers&&(tool==='marker'||tool==='water'))addRecent();
   const pt=toPage(e),pend=e.pointerType==='pen'&&!(e.pressure>0),p=pend?0.2:pres(e),sm=(tools[tool].smooth||0)/100;
   st={pend,p0:pend?null:p,id:e.pointerId,touch:e.pointerType!=='pen',x:pt.x,y:pt.y,p,lr:sm*20*ps,s:{x:pt.x,y:pt.y,p},q:[{x:pt.x,y:pt.y,p}],m:null,last:{x:pt.x,y:pt.y,p},rec:[{x:pt.x,y:pt.y,p}],lt:e.timeStamp,lp:pt};
@@ -1162,7 +1199,8 @@ function readSmall(tex,tw,th){
 }
 function drawThumb(L,c){
   const [tw,th]=thumbWH();c.width=tw;c.height=th;c.style.width=tw+'px';c.style.height=th+'px';
-  const px=readSmall(L.tex,tw,th);
+  if(!L.tex&&!L.pt){const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,tw,th);return}
+  const px=L.tex?readSmall(L.tex,tw,th):new Uint8Array(tw*th*4).fill(255);
   if(L.pt){const q=readSmall(L.pt,tw,th);for(let i=0;i<px.length;i+=4){const a=q[i+3]/255;for(let k=0;k<3;k++)px[i+k]=px[i+k]*(1-a)+q[i+k]}}
   const tc=document.createElement('canvas');tc.width=tw;tc.height=th;const tx=tc.getContext('2d'),id=tx.createImageData(tw,th),row=tw*4;
   for(let y=0;y<th;y++)id.data.set(px.subarray((th-1-y)*row,(th-y)*row),y*row);tx.putImageData(id,0,0);
@@ -1263,7 +1301,7 @@ function save(now){
   clearTimeout(saveT);
   const run=()=>{saving=saving.then(async()=>{
     if(!page||!W)return;
-    for(const L of paintLayers())if(L.dirty||!L.blob){L.blob=await toBlob(readTex(L.tex));L.pblob=L.pt?await toBlob(readTex(L.pt,true)):null;L.dirty=false}
+    for(const L of paintLayers())if(!L.tex){L.blob=null;L.pblob=L.pt?await toBlob(readTex(L.pt,true)):null;L.dirty=false}else if(L.dirty||!L.blob){L.blob=await toBlob(readTex(L.tex));L.pblob=L.pt?await toBlob(readTex(L.pt,true)):null;L.dirty=false}
     const fc=flatten(),tc=document.createElement('canvas'),k=420/Math.max(W,H);
     tc.width=Math.round(W*k);tc.height=Math.round(H*k);tc.getContext('2d').drawImage(fc,0,0,tc.width,tc.height);
     page.v=2;page.w=W;page.h=H;delete page.paint;
