@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-title" content="Color Lab">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#1b1b1d">
-<meta name="app-version" content="2026.12.20.2">
+<meta name="app-version" content="2026.12.20.3">
 <link rel="manifest" href="colorlab.webmanifest">
 <link rel="apple-touch-icon" href="icons/colorlab-180.png">
 <link rel="icon" href="icons/colorlab-192.png">
@@ -188,6 +188,14 @@ svg.lu{width:26px;height:26px;stroke-width:1.75}
 .lrow .sub{display:block;font-weight:400;font-size:12px;color:var(--dim)}
 .lrow .eye{width:44px;padding:0}
 .lrow .eye.off{color:var(--dim);opacity:.5}
+.lrow.kid{margin-left:18px}
+.lrow.grp{background:#ffffff12;min-height:52px}
+.lrow.grp.on{background:#3d9bff2e}
+.lrow .tog{width:52px;padding:0;min-height:44px;color:var(--dim)}
+.lrow .tog svg{width:22px;height:22px}
+.lrow .fi{width:15px;height:15px;vertical-align:-2px;margin-right:6px}
+.lrow .rn{font:600 16px Inter,sans-serif;background:#0008;color:var(--txt);border:1.5px solid var(--acc);border-radius:8px;padding:6px 8px;min-width:0;width:100%;-webkit-user-select:text;user-select:text}
+#lMerge[aria-expanded=true]{background:#3d9bff40}
 .lbtns{display:flex;gap:6px;flex-wrap:wrap}
 .lbtns button{flex:1 1 auto;background:#ffffff12;font-size:14px;padding:0 10px}
 .lbtns button.sure{background:#e5394f;color:#fff}
@@ -258,8 +266,10 @@ svg.lu{width:26px;height:26px;stroke-width:1.75}
   <div id="popLayers" class="float pop" hidden>
     <div class="lhead"><h3>Layers</h3><button id="lAdd" aria-label="Add layer"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button></div>
     <div id="lList" class="llist"></div>
-    <label class="sl"><span>Layer opacity</span><b id="vLop"></b><input id="lOp" type="range" min="0" max="100"></label>
+    <label class="sl"><span id="lOpT">Layer opacity</span><b id="vLop"></b><input id="lOp" type="range" min="0" max="100"></label>
     <div class="lbtns"><button id="lUp">Move up</button><button id="lDown">Move down</button><button id="lDel">Delete</button></div>
+    <div class="lbtns"><button id="lMerge" aria-expanded="false">Merge</button><button id="lGroup">Group</button></div>
+    <div class="lbtns" id="lMergeRow" hidden><button id="mDown">Merge down</button><button id="mGroup">Merge group</button><button id="mVis">Merge visible</button></div>
   </div>
   <div id="popColor" class="float pop" hidden>
     <h3>Color</h3>
@@ -662,6 +672,7 @@ uniform sampler2D BASE,AT,BT,L0,L1,L2,L3,L4,L5,P0,P1,P2,P3,P4,P5;uniform float K
 uniform vec3 start;uniform float useBase,useAff,na;
 vec3 lay(vec3 c,sampler2D s,sampler2D q,float k,float op,float hp){
  if(k<.5)return c;vec4 t=texture(s,uv);
+ if(k>2.5)return c*mix(vec3(1),t.rgb,op)+texture(q,uv).rgb*op*na;
  if(k>1.5)return c*(1.-t.a*op)+t.rgb*t.a*op*na;
  c*=mix(vec3(1),t.rgb,op);
  if(hp>.5){vec4 pp=texture(q,uv);c=c*(1.-pp.a*op)+pp.rgb*op*na;}
@@ -672,6 +683,18 @@ void main(){vec3 c=useBase>.5?texture(BASE,uv).rgb:start;
  c=lay(c,L3,P3,K[3],O[3],HP[3]);c=lay(c,L4,P4,K[4],O[4],HP[4]);c=lay(c,L5,P5,K[5],O[5],HP[5]);
  if(useAff>.5)c=texture(AT,uv).rgb*c+texture(BT,uv).rgb;
  o=vec4(c,1);}`;
+/* group with opacity around the active layer: folds the group's own A/B pair, the color under the group (C0),
+   group opacity g and the pair for everything above the group into one A/B pair. which 0 builds A, 1 builds B. */
+const FS_F=`#version 300 es
+precision highp float;in vec2 uv;out vec4 o;uniform sampler2D OA,OB,GA,GB,C0;uniform float g,which,hasO;
+void main(){vec3 oa=hasO>.5?texture(OA,uv).rgb:vec3(1),ob=hasO>.5?texture(OB,uv).rgb:vec3(0);
+ o=which<.5?vec4(oa*g*texture(GA,uv).rgb,1):vec4(oa*((1.-g)*texture(C0,uv).rgb+g*texture(GB,uv).rgb)+ob,1);}`;
+/* merge: a stack of layers is one map c*M+P. Split it back into a layer: paint alpha a=max(P), paint color P (premultiplied),
+   tint M/(1-a). Every real stack keeps max(P) <= 1-max(M), so the split is exact apart from 8-bit rounding. */
+const FS_M=`#version 300 es
+precision highp float;in vec2 uv;out vec4 o;uniform sampler2D MA,MB;uniform float which;
+void main(){vec3 M=texture(MA,uv).rgb,P=texture(MB,uv).rgb;float a=max(max(P.r,P.g),P.b);
+ o=which<.5?vec4(a>.996?vec3(1):clamp(M/(1.-a),0.,1.),1):vec4(P,a);}`;
 function makeGL(canvas){
   const gl=canvas.getContext('webgl2',{premultipliedAlpha:false,antialias:false,alpha:false});if(!gl)return null;
   function prog(vs,fs){
@@ -682,7 +705,7 @@ function makeGL(canvas){
     const u={};const nu=gl.getProgramParameter(p,gl.ACTIVE_UNIFORMS);for(let i=0;i<nu;i++){const n=gl.getActiveUniform(p,i).name;u[n]=gl.getUniformLocation(p,n)}
     return {p,u};
   }
-  const SP=prog(VS_ST,FS_ST),CP=prog(VS_Q,FS_C),DP=prog(VS_Q,FS_D);
+  const SP=prog(VS_ST,FS_ST),CP=prog(VS_Q,FS_C),DP=prog(VS_Q,FS_D),FP=prog(VS_Q,FS_F),MP=prog(VS_Q,FS_M);
   DP.K=gl.getUniformLocation(DP.p,'K[0]')||gl.getUniformLocation(DP.p,'K');DP.O=gl.getUniformLocation(DP.p,'O');DP.HP=gl.getUniformLocation(DP.p,'HP');
   const quad=new Float32Array([-1,-1,1,-1,-1,1,1,1]);
   const quadVAO=gl.createVertexArray();gl.bindVertexArray(quadVAO);
@@ -693,7 +716,7 @@ function makeGL(canvas){
   const instBuf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,instBuf);gl.enableVertexAttribArray(1);gl.vertexAttribPointer(1,4,gl.FLOAT,false,24,0);gl.vertexAttribDivisor(1,1);
   gl.enableVertexAttribArray(2);gl.vertexAttribPointer(2,2,gl.FLOAT,false,24,16);gl.vertexAttribDivisor(2,1);
   gl.bindVertexArray(null);
-  return {gl,SP,CP,DP,quadVAO,stampVAO,instBuf};
+  return {gl,SP,CP,DP,FP,MP,quadVAO,stampVAO,instBuf};
 }
 function mkTarget(gl,w,h){
   const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);
@@ -770,7 +793,7 @@ let PE=null;try{PE=makeGL($('tPrev'))}catch(e){}
    Ink drawn later also darkens the paint under it. The line art layer is drawn normally (alpha over). */
 const MAXL=30,NUNDO=20;
 const pageScale=()=>W?dpiOf(W,H)/180:1;
-let W=0,H=0,layers=[],active=null,stroke=null,scratch=null,scratchP=null,thumbT=null,undoS=[],redoS=[],layerN=1,lineCanvas=null,page=null;
+let W=0,H=0,layers=[],active=null,selG=null,stroke=null,scratch=null,scratchP=null,thumbT=null,undoS=[],redoS=[],layerN=1,lineCanvas=null,page=null;
 const target=()=>mkTarget(gl,W,H);
 const thumbWH=()=>{const k=52/Math.max(W,H);return[Math.max(1,Math.round(W*k)),Math.max(1,Math.round(H*k))]};
 const clearT=(x,r,g,b,a)=>gClear(gl,W,H,x,r,g,b,a);
@@ -791,18 +814,24 @@ function upload(t,src,premul){gl.bindTexture(gl.TEXTURE_2D,t.t);gl.pixelStorei(g
 function newPaintLayer(name){return{kind:'paint',uid:uidN++,rev:0,name:name||('Layer '+(layerN++)),vis:true,op:1,tex:null,blob:null,dirty:true}}
 /* stack caches: colors below the active layer, and the A/B pair for everything above it.
    Rebuilt only when a layer other than the active one changes (content rev, visibility, opacity, order). */
-let cBelow=null,cA=null,cB=null,cTmp=null,whiteT=null,keyBelow='',keyAbove='',uidN=1;
-function freeCaches(){[cBelow,cA,cB,cTmp].forEach(x=>freeT(gl,x));cBelow=cA=cB=cTmp=null;keyBelow=keyAbove=''}
-const lkey=L=>L.uid+':'+L.rev+':'+(L.vis?1:0)+':'+L.op+':'+(L.pt?1:0)+':'+(L.tex?1:0);
+/* groups: one level. A layer's group is L.g = {id,name,vis,op,open}; members sit next to each other in layers.
+   A group below 100% opacity is drawn as one affine item: c -> mix(c, group(c), op). */
+const vis=L=>L.vis&&(!L.g||L.g.vis);
+const gOn=G=>!!G&&G.vis&&G.op<1;
+let cBelow=null,cA=null,cB=null,cTmp=null,cTmp2=null,gA=null,gB=null,cC0=null,cX=null,whiteT=null,keyBelow='',keyAbove='',keyG='',uidN=1,gidN=1;
+function freeX(){[cTmp2,gA,gB,cC0,cX].forEach(x=>freeT(gl,x));cTmp2=gA=gB=cC0=cX=null;keyG=''}
+function freeCaches(){[cBelow,cA,cB,cTmp].forEach(x=>freeT(gl,x));cBelow=cA=cB=cTmp=null;keyBelow=keyAbove='';freeX()}
+const lkey=L=>L.uid+':'+L.rev+':'+(L.vis?1:0)+':'+L.op+':'+(L.pt?1:0)+':'+(L.tex?1:0)+':'+(L.g?L.g.id+'/'+(L.g.vis?1:0)+'/'+L.g.op:'');
 function slotPass(fb,list,o){
   if(!whiteT){whiteT=mkTarget(gl,1,1);gClear(gl,1,1,whiteT,1,1,1,1)}
   const DP=E.DP;gl.bindFramebuffer(gl.FRAMEBUFFER,fb);gl.viewport(0,0,W,H);gl.disable(gl.BLEND);gl.useProgram(DP.p);
   const K=new Float32Array(6),O=new Float32Array(6),HP=new Float32Array(6);
   for(let i=0;i<6;i++){
-    const it=list[i],L=it&&it.L,tex=it&&(it.t||(L.tex||whiteT)),pt=it&&(it.p||L.pt);
+    const it=list[i],L=it&&it.L,tex=it&&(it.t||(L&&L.tex)||whiteT),pt=it&&(it.p||(L&&L.pt));
     gl.activeTexture(gl.TEXTURE3+i);gl.bindTexture(gl.TEXTURE_2D,tex?tex.t:whiteT.t);gl.uniform1i(DP.u['L'+i],3+i);
     gl.activeTexture(gl.TEXTURE9+i);gl.bindTexture(gl.TEXTURE_2D,pt?pt.t:whiteT.t);gl.uniform1i(DP.u['P'+i],9+i);
-    if(L&&L.vis){K[i]=L.kind==='paint'?1:2;O[i]=L.op;HP[i]=pt?1:0}
+    if(it&&it.aff){K[i]=3;O[i]=it.op}
+    else if(L&&vis(L)){K[i]=L.kind==='paint'?1:2;O[i]=L.op;HP[i]=pt?1:0}
   }
   gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,o.base?o.base.t:whiteT.t);gl.uniform1i(DP.u.BASE,0);
   gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,o.A?o.A.t:whiteT.t);gl.uniform1i(DP.u.AT,1);
@@ -811,31 +840,91 @@ function slotPass(fb,list,o){
   gl.uniform3fv(DP.u.start,o.start);gl.uniform1f(DP.u.useBase,o.base?1:0);gl.uniform1f(DP.u.useAff,o.A?1:0);gl.uniform1f(DP.u.na,o.na??1);
   gl.bindVertexArray(E.quadVAO);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);gl.bindVertexArray(null);
 }
-/* runs a list of layers through the stack in passes of six, landing the result in out */
-function runStack(list,out,start,na){
-  const items=list.filter(L=>L.vis).map(L=>({L}));
-  const n=Math.max(1,Math.ceil(items.length/6));if(n>1&&!cTmp)cTmp=target();
-  let src=null,dst=(n%2===1)?out:cTmp;
-  for(let k=0;k<n;k++){slotPass(dst.f,items.slice(k*6,k*6+6),{start,base:src,na});src=dst;dst=dst===out?cTmp:out}
+/* one full-page pass with a helper program (group fold, merge split) */
+function quadPass(P,dst,tex,uni){
+  gl.bindFramebuffer(gl.FRAMEBUFFER,dst.f);gl.viewport(0,0,W,H);gl.disable(gl.BLEND);gl.useProgram(P.p);
+  Object.entries(tex).forEach(([n,t],k)=>{gl.activeTexture(gl.TEXTURE0+k);gl.bindTexture(gl.TEXTURE_2D,(t||whiteT).t);gl.uniform1i(P.u[n],k)});
+  for(const n in uni)gl.uniform1f(P.u[n],uni[n]);
+  gl.bindVertexArray(E.quadVAO);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);gl.bindVertexArray(null);
+}
+/* visible layers in order; with flat off, members of a group below 100% are gathered into one segment */
+function segs(list,flat){
+  const out=[];
+  for(const L of list){
+    if(!vis(L))continue;
+    if(!flat&&gOn(L.g)){const s=out[out.length-1];if(s&&s.g===L.g)s.ms.push(L);else out.push({g:L.g,ms:[L]})}
+    else out.push({L});
+  }
+  return out;
+}
+/* runs a list of layers through the stack in passes of six, starting from base (a texture) or the start color, landing in out */
+function runStack(list,out,start,na,base,flat,tmp){
+  let src=base||null,run=[];
+  const step=items=>{const dst=src===out?(tmp?tmp():(cTmp||(cTmp=target()))):out;slotPass(dst.f,items,{start,base:src,na});src=dst};
+  const flushRun=()=>{for(let k=0;k<run.length;k+=6)step(run.slice(k,k+6));run=[]};
+  for(const sg of segs(list,flat)){
+    if(sg.L)run.push({L:sg.L});
+    else{flushRun();groupPair(sg.ms);step([{aff:1,t:gA,p:gB,op:sg.g.op}])}
+  }
+  flushRun();
+  if(!src)step([]);else if(src!==out)blit(src,out);
+}
+/* a group's own map as an A/B pair in gA/gB */
+function groupPair(ms){
+  if(!gA){gA=target();gB=target()}
+  const t2=()=>cTmp2||(cTmp2=target());
+  runStack(ms,gA,[1,1,1],0,null,true,t2);runStack(ms,gB,[0,0,0],1,null,true,t2);
 }
 function display(fb,lt,lp){
-  const ai=active?layers.indexOf(active):-1,below=ai<0?layers:layers.slice(0,ai),above=ai<0?[]:layers.slice(ai+1);
+  const ai=active?layers.indexOf(active):-1;
+  if(gA&&!layers.some(L=>gOn(L.g)))freeX();
+  if(ai>=0&&gOn(active.g)){displayG(fb,lt,lp,active.g,ai);return}
+  keyG='';
+  const below=ai<0?layers:layers.slice(0,ai),above=ai<0?[]:layers.slice(ai+1);
   const kb=W+'x'+H+'|'+(active&&active.uid)+'|'+below.map(lkey).join(','),ka=W+'x'+H+'|'+(active&&active.uid)+'|'+above.map(lkey).join(',');
   if(!cBelow)cBelow=target();
   if(kb!==keyBelow){runStack(below,cBelow,PAPER,1);keyBelow=kb}
-  if(above.some(L=>L.vis)){
+  if(above.some(vis)){
     if(!cA){cA=target();cB=target()}
     if(ka!==keyAbove){runStack(above,cA,[1,1,1],0);runStack(above,cB,[0,0,0],1);keyAbove=ka}
   }else keyAbove='';
   const act=active?[{L:active,t:lt&&active?lt:null,p:lp&&active?lp:null}]:[];
   slotPass(fb,act,{start:PAPER,base:cBelow,A:keyAbove?cA:null,B:keyAbove?cB:null});
 }
+/* active layer inside a group below 100%: everything except the active layer still folds into
+   one color under it (cBelow) and one A/B pair over it (cX, gA), so drawing stays one pass */
+function displayG(fb,lt,lp,G,ai){
+  let i0=ai,i1=ai;while(i0>0&&layers[i0-1].g===G)i0--;while(i1<layers.length-1&&layers[i1+1].g===G)i1++;
+  const oB=layers.slice(0,i0),gBl=layers.slice(i0,ai),gAb=layers.slice(ai+1,i1+1),oA=layers.slice(i1+1),hasO=oA.some(vis);
+  const key=W+'x'+H+'|'+active.uid+'|'+G.op+'|'+[...oB,...gBl].map(lkey).join(',')+'|'+[...gAb,...oA].map(lkey).join(',');
+  if(key!==keyG){
+    if(!cBelow)cBelow=target();if(!cA){cA=target();cB=target()}if(!gA){gA=target();gB=target()}if(!cC0)cC0=target();if(!cX)cX=target();
+    if(hasO){runStack(oA,cA,[1,1,1],0);runStack(oA,cB,[0,0,0],1)}
+    runStack(oB,cC0,PAPER,1);
+    runStack(gBl,cBelow,PAPER,1,cC0,true);
+    const t2=()=>cTmp2||(cTmp2=target());
+    runStack(gAb,gA,[1,1,1],0,null,true,t2);runStack(gAb,gB,[0,0,0],1,null,true,t2);
+    quadPass(E.FP,cX,{OA:cA,OB:cB,GA:gA,GB:null,C0:null},{g:G.op,which:0,hasO:hasO?1:0});
+    quadPass(E.FP,gA,{OA:cA,OB:cB,GA:null,GB:gB,C0:cC0},{g:G.op,which:1,hasO:hasO?1:0});
+    keyG=key;keyBelow=keyAbove='';
+  }
+  slotPass(fb,[{L:active,t:lt||null,p:lp||null}],{start:PAPER,base:cBelow,A:cX,B:gA});
+}
+/* merges a list of layers into new textures {tex, pt}. flat keeps group opacity out (the result stays in the group). */
+function mergeInto(list,flat){
+  const mA=target(),mB=target();
+  runStack(list,mA,[1,1,1],0,null,flat);runStack(list,mB,[0,0,0],1,null,flat);
+  const tex=target();quadPass(E.MP,tex,{MA:mA,MB:mB},{which:0});
+  let pt=null;if(list.some(L=>vis(L)&&L.pt)){pt=target();quadPass(E.MP,pt,{MA:mA,MB:mB},{which:1})}
+  freeT(gl,mA);freeT(gl,mB);return{tex,pt};
+}
 function ensureTex(L){if(!L.tex){L.tex=target();clearT(L.tex,1,1,1,1)}}
 function openPage(o){
   if(!gl){busy(true,'This device does not support WebGL2, which the paint engine needs.');return}
   [...layers.map(L=>L.tex),...layers.map(L=>L.pt),stroke,scratch,scratchP,thumbT].forEach(x=>freeT(gl,x));freeCaches();[...undoS,...redoS].forEach(freeState);scratchP=null;
   W=o.W;H=o.H;glc.width=W;glc.height=H;
-  stroke=target();scratch=target();undoS=[];redoS=[];layers=[];layerN=1;active=null;
+  stroke=target();scratch=target();undoS=[];redoS=[];layers=[];layerN=1;active=null;selG=null;
+  const gm={};for(const g of o.groups||[]){gm[g.id]={id:gidN++,name:g.name||'Group',vis:g.vis!==false,op:g.op??1,open:g.open!==false}}
   thumbT=mkTarget(gl,thumbWH()[0],thumbWH()[1]);
   clearT(stroke,0,0,0,0);
   lineCanvas=o.lines||null;
@@ -844,7 +933,7 @@ function openPage(o){
     else{
       const L=newPaintLayer(sp.name);if(sp.img){ensureTex(L);upload(L.tex,sp.img)}
       if(sp.pimg){ensurePaint(L);upload(L.pt,sp.pimg,true)}if(sp.pblob)L.pblob=sp.pblob;
-      if(sp.vis===false)L.vis=false;if(sp.op!=null)L.op=sp.op;if(sp.blob){L.blob=sp.blob;L.dirty=false}
+      if(sp.vis===false)L.vis=false;if(sp.op!=null)L.op=sp.op;if(sp.gid!=null&&gm[sp.gid])L.g=gm[sp.gid];if(sp.blob){L.blob=sp.blob;L.dirty=false}
       layers.push(L);
     }
   }
@@ -1086,6 +1175,7 @@ const pres=e=>e.pointerType==='pen'?(e.pressure>0?e.pressure:(st&&st.p0!=null?st
 function begin(e){
   if(!active)return;
   if(!active.vis){active.vis=true;flash(active.name+' was hidden. It is visible again.')}
+  if(active.g&&!active.g.vis){active.g.vis=true;flash(active.g.name+' was hidden. It is visible again.')}
   const s=tools[tool],m=shaderMode(tool);
   const ps=pageScale();ap={mode:m,rm:shapeOf(tool),col:tipRGB().slice(),op:opOf(tool)/100,size:sizePx(tool)*ps,hard:hardFor(tool),rough:tool==='pencil'?Math.min(100,s.rough*grade().rough):s.rough,gsoft:tool==='pencil'?grade().soft:0,paper:[1,1,1],ps,path:tool==='sharpie'&&tools.sharpie.path,amt:tools.sharpie.amt/100,wet:tool==='water'?tools.water.wet/100:0,seed:Math.random()*100};
   const ers=eraseSwap&&tool!=='erase';
@@ -1229,51 +1319,187 @@ function drawThumb(L,c){
   for(let y=0;y<th;y++)id.data.set(px.subarray((th-1-y)*row,(th-y)*row),y*row);tx.putImageData(id,0,0);
   const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,tw,th);x.drawImage(tc,0,0);
 }
+const CHEV_D='<svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>',CHEV_R='<svg viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg>';
+const FOLDER='<svg class="fi" viewBox="0 0 24 24"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg>';
+/* selG: a group picked in the panel. Drawing still goes to the active layer (the group's top layer when picked). */
+let rowTap={k:'',t:0};
+const gById=id=>{const L=layers.find(x=>x.g&&x.g.id==id);return L?L.g:null};
+const membersOf=G=>layers.filter(L=>L.g===G);
+function canMove(d){
+  if(selG){const ms=membersOf(selG),i0=layers.indexOf(ms[0]),i1=layers.indexOf(ms[ms.length-1]);return d>0?i1<layers.length-1:i0>0}
+  const i=layers.indexOf(active);if(i<0)return false;
+  return !!active.g||(i+d>=0&&i+d<layers.length);
+}
 function renderLayers(){
-  const list=$('lList');list.textContent='';
+  if(selG&&!membersOf(selG).length)selG=null;
+  const list=$('lList');list.textContent='';let lastG=null;
   for(let i=layers.length-1;i>=0;i--){
-    const L=layers[i],row=document.createElement('div');
-    row.className='lrow'+(L===active?' on':'');row.dataset.i=i;row.setAttribute('role','button');
+    const L=layers[i];
+    if(L.g&&L.g!==lastG){
+      const G=L.g,h=document.createElement('div');
+      h.className='lrow grp'+(G===selG?' on':'');h.dataset.g=G.id;h.dataset.k='g'+G.id;h.setAttribute('role','button');
+      const tg=document.createElement('button');tg.className='tog';tg.dataset.tog=G.id;tg.setAttribute('aria-label',(G.open?'Collapse ':'Expand ')+G.name);tg.innerHTML=G.open?CHEV_D:CHEV_R;
+      const nm=document.createElement('span');nm.className='nm';nm.innerHTML=FOLDER;nm.append(G.name);
+      const sub=document.createElement('span');sub.className='sub';sub.textContent='Group · '+Math.round(G.op*100)+'%';nm.append(sub);
+      const eye=document.createElement('button');eye.className='eye'+(G.vis?'':' off');eye.dataset.geye=G.id;eye.setAttribute('aria-label',(G.vis?'Hide ':'Show ')+G.name);eye.innerHTML=G.vis?EYE:EYE_OFF;
+      h.append(tg,nm,eye);list.append(h);
+    }
+    lastG=L.g||null;
+    if(L.g&&!L.g.open)continue;
+    const row=document.createElement('div');
+    row.className='lrow'+(L===active&&!selG?' on':'')+(L.g?' kid':'');row.dataset.i=i;row.dataset.k='l'+L.uid;row.setAttribute('role','button');
     const c=document.createElement('canvas');drawThumb(L,c);
     const nm=document.createElement('span');nm.className='nm';nm.textContent=L.name;
     const sub=document.createElement('span');sub.className='sub';sub.textContent=L.kind==='lines'?'Locked':Math.round(L.op*100)+'%';nm.append(sub);
     const eye=document.createElement('button');eye.className='eye'+(L.vis?'':' off');eye.dataset.eye=i;eye.setAttribute('aria-label',(L.vis?'Hide ':'Show ')+L.name);eye.innerHTML=L.vis?EYE:EYE_OFF;
     row.append(c,nm,eye);list.append(row);
   }
-  const ai=layers.indexOf(active);
-  $('lOp').value=Math.round((active?active.op:1)*100);$('vLop').textContent=$('lOp').value+'%';
-  $('lUp').disabled=ai<0||ai>=layers.length-1;$('lDown').disabled=ai<=0;
-  $('lDel').disabled=paintLayers().length<=1;$('lAdd').disabled=paintLayers().length>=MAXL;
+  const G=selG,ai=layers.indexOf(active),below=layers[ai-1];
+  $('lOpT').textContent=G?'Group opacity':'Layer opacity';
+  $('lOp').value=Math.round((G?G.op:active?active.op:1)*100);$('vLop').textContent=$('lOp').value+'%';
+  $('lUp').disabled=!canMove(1);$('lDown').disabled=!canMove(-1);
+  $('lDel').disabled=G?paintLayers().every(L=>L.g===G):paintLayers().length<=1;$('lAdd').disabled=paintLayers().length>=MAXL;
+  $('lGroup').textContent=(G||(active&&active.g))?'Ungroup':'Group';
+  $('mDown').disabled=!!G||!(active&&below&&below.kind==='paint'&&below.g===active.g);
+  $('mGroup').disabled=!(G||(active&&active.g));
+  $('mVis').disabled=paintLayers().filter(vis).length<2;
 }
 $('layersBtn').onclick=()=>{
   $('popTool').hidden=true;$('popColor').hidden=true;
   if(!$('popLayers').hidden){$('popLayers').hidden=true;return}
   renderLayers();placePop($('popLayers'),$('layersBtn'));
 };
+/* double-tap a layer or group to rename it in place */
+function startRename(k){
+  const row=$('lList').querySelector(`[data-k="${k}"]`);if(!row)return;
+  const obj=k[0]==='g'?gById(k.slice(1)):layers.find(L=>'l'+L.uid===k);if(!obj||obj.kind==='lines')return;
+  const nm=row.querySelector('.nm'),inp=document.createElement('input');
+  inp.className='rn';inp.value=obj.name;inp.maxLength=40;inp.setAttribute('enterkeyhint','done');inp.setAttribute('aria-label','Name');
+  nm.replaceWith(inp);inp.focus();inp.select();
+  let done=false;
+  const fin=ok=>{if(done)return;done=true;const v=inp.value.trim();if(ok&&v&&v!==obj.name){obj.name=v;save()}renderLayers()};
+  inp.onkeydown=ev=>{if(ev.key==='Enter'){ev.preventDefault();fin(true)}else if(ev.key==='Escape')fin(false)};
+  inp.onblur=()=>fin(true);inp.onclick=ev=>ev.stopPropagation();
+}
 $('lList').addEventListener('click',e=>{
+  if(e.target.closest('input'))return;
   const eb=e.target.closest('[data-eye]');
   if(eb){const L=layers[+eb.dataset.eye];L.vis=!L.vis;dirty=true;renderLayers();save();return}
-  const r=e.target.closest('.lrow');if(!r)return;const L=layers[+r.dataset.i];
+  const ge=e.target.closest('[data-geye]');
+  if(ge){const G=gById(ge.dataset.geye);G.vis=!G.vis;dirty=true;renderLayers();save();return}
+  const tg=e.target.closest('[data-tog]');
+  if(tg){const G=gById(tg.dataset.tog);G.open=!G.open;renderLayers();save();return}
+  const r=e.target.closest('.lrow');if(!r)return;
+  const k=r.dataset.k,dbl=rowTap.k===k&&e.timeStamp-rowTap.t<450;rowTap={k:dbl?'':k,t:e.timeStamp};
+  if(r.dataset.g){
+    const G=gById(r.dataset.g),ms=membersOf(G);selG=G;if(!ms.includes(active))active=ms[ms.length-1];
+    renderLayers();if(dbl)startRename(k);return;
+  }
+  const L=layers[+r.dataset.i];
   if(L.kind==='lines'){flash('Line art is locked. Pick a paint layer to color on.');return}
-  active=L;renderLayers();
+  selG=null;active=L;renderLayers();if(dbl)startRename(k);
 });
 $('lAdd').onclick=()=>{
   if(paintLayers().length>=MAXL){flash('Up to '+MAXL+' layers on this iPad');return}
-  const L=newPaintLayer(),i=active?layers.indexOf(active)+1:layers.length;layers.splice(i,0,L);active=L;
+  const L=newPaintLayer();let i;
+  if(selG){const ms=membersOf(selG);i=layers.indexOf(ms[ms.length-1])+1;L.g=selG;selG.open=true}
+  else{i=active?layers.indexOf(active)+1:layers.length;if(active&&active.g)L.g=active.g}
+  layers.splice(i,0,L);active=L;selG=null;
   renderLayers();dirty=true;save();
 };
-function moveActive(d){const i=layers.indexOf(active),j=i+d;if(i<0||j<0||j>=layers.length)return;[layers[i],layers[j]]=[layers[j],layers[i]];renderLayers();dirty=true;save()}
-$('lUp').onclick=()=>moveActive(1);$('lDown').onclick=()=>moveActive(-1);
-$('lOp').oninput=e=>{if(!active)return;active.op=+e.target.value/100;$('vLop').textContent=e.target.value+'%';dirty=true;const r=$('lList').querySelector('.lrow.on .sub');if(r)r.textContent=e.target.value+'%';save()};
+/* moving a layer past the edge of a group takes it in or out of the group first */
+function moveActive(d){
+  const i=layers.indexOf(active),n=layers[i+d];if(i<0)return;
+  if(active.g&&(!n||n.g!==active.g)){const G=active.g;active.g=null;flash(active.name+' moved out of '+G.name)}
+  else if(!active.g&&n&&n.g){active.g=n.g;n.g.open=true;flash(active.name+' moved into '+n.g.name)}
+  else{if(!n)return;layers[i]=n;layers[i+d]=active}
+  renderLayers();dirty=true;save();
+}
+/* a group moves past the next layer, or past a whole neighboring group */
+function moveGroup(G,d){
+  const ms=membersOf(G),i0=layers.indexOf(ms[0]),i1=layers.indexOf(ms[ms.length-1]),k=d>0?i1+1:i0-1;
+  if(k<0||k>=layers.length)return;
+  const n=layers[k];let a=k,b=k;
+  if(n.g){while(a>0&&layers[a-1].g===n.g)a--;while(b<layers.length-1&&layers[b+1].g===n.g)b++}
+  const anchor=d>0?layers[b]:layers[a],rest=layers.filter(L=>L.g!==G),j=rest.indexOf(anchor);
+  rest.splice(d>0?j+1:j,0,...ms);layers=rest;
+  renderLayers();dirty=true;save();
+}
+$('lUp').onclick=()=>selG?moveGroup(selG,1):moveActive(1);$('lDown').onclick=()=>selG?moveGroup(selG,-1):moveActive(-1);
+$('lOp').oninput=e=>{
+  const v=+e.target.value/100;$('vLop').textContent=e.target.value+'%';dirty=true;
+  if(selG){selG.op=v;const r=$('lList').querySelector('.lrow.grp.on .sub');if(r)r.textContent='Group · '+e.target.value+'%'}
+  else if(active){active.op=v;const r=$('lList').querySelector('.lrow.on .sub');if(r)r.textContent=e.target.value+'%'}
+  save();
+};
+/* destructive buttons ask for a second tap */
+function twoTap(b,label,fn){
+  if(!b.classList.contains('sure')){
+    document.querySelectorAll('#popLayers .sure').forEach(x=>{x.classList.remove('sure');x.textContent=x.dataset.t});
+    b.dataset.t=b.dataset.t||b.textContent;b.classList.add('sure');b.textContent=label;clearTimeout(b._t);
+    b._t=setTimeout(()=>{b.classList.remove('sure');b.textContent=b.dataset.t},2500);return;
+  }
+  clearTimeout(b._t);b.classList.remove('sure');b.textContent=b.dataset.t;fn();
+}
+/* removes layers along with their undo steps and textures */
+function dropLayers(list){
+  for(const L of list){
+    for(const arr of [undoS,redoS])for(let k=arr.length-1;k>=0;k--)if(arr[k].L===L){freeState(arr[k]);arr.splice(k,1)}
+    freeT(gl,L.tex);freeT(gl,L.pt);L.tex=L.pt=null;
+  }
+  layers=layers.filter(L=>!list.includes(L));
+}
+function afterLayerOp(){histUI();renderLayers();dirty=true;save()}
 $('lDel').onclick=()=>{
-  const b=$('lDel');if(paintLayers().length<=1||!active)return;
-  if(!b.classList.contains('sure')){b.classList.add('sure');b.textContent='Tap to delete';setTimeout(()=>{b.classList.remove('sure');b.textContent='Delete'},2500);return}
-  b.classList.remove('sure');b.textContent='Delete';
-  const L=active,i=layers.indexOf(L);
-  for(const arr of [undoS,redoS])for(let k=arr.length-1;k>=0;k--)if(arr[k].L===L){freeState(arr[k]);arr.splice(k,1)}
-  layers.splice(i,1);freeT(gl,L.tex);freeT(gl,L.pt);
-  const below=layers.slice(0,i).filter(x=>x.kind==='paint');active=below.length?below[below.length-1]:paintLayers()[0];
-  histUI();renderLayers();dirty=true;save();
+  if(selG){
+    const G=selG,ms=membersOf(G);if(paintLayers().every(L=>L.g===G)){flash('Keep at least one paint layer outside this group.');return}
+    twoTap($('lDel'),'Tap to delete group',()=>{
+      const i=layers.indexOf(ms[0]);dropLayers(ms);selG=null;
+      const below=layers.slice(0,i).filter(x=>x.kind==='paint');active=below.length?below[below.length-1]:paintLayers()[0];afterLayerOp();
+    });return;
+  }
+  if(paintLayers().length<=1||!active)return;
+  twoTap($('lDel'),'Tap to delete',()=>{
+    const i=layers.indexOf(active);dropLayers([active]);
+    const below=layers.slice(0,i).filter(x=>x.kind==='paint');active=below.length?below[below.length-1]:paintLayers()[0];afterLayerOp();
+  });
+};
+const nextGroupName=()=>'Group '+(Math.max(0,...layers.filter(L=>L.g).map(L=>+(/^Group (\d+)$/.exec(L.g.name)||[0,0])[1]))+1);
+$('lGroup').onclick=()=>{
+  const G=selG||(active&&active.g);
+  if(G){membersOf(G).forEach(L=>L.g=null);selG=null;flash(G.name+' ungrouped')}
+  else{if(!active)return;const N={id:gidN++,name:nextGroupName(),vis:true,op:1,open:true};active.g=N;selG=N;flash(N.name+' made. Use Move up or Move down on other layers to add them.')}
+  renderLayers();dirty=true;save();
+};
+$('lMerge').onclick=()=>{const r=$('lMergeRow');r.hidden=!r.hidden;$('lMerge').setAttribute('aria-expanded',!r.hidden)};
+function closeMerge(){$('lMergeRow').hidden=true;$('lMerge').setAttribute('aria-expanded','false')}
+/* the merged layer replaces the old ones at the lowest one's place; merging can't be undone */
+function placeMerged(olds,r,name,g){
+  const idx=Math.min(...olds.map(L=>layers.indexOf(L))),M=newPaintLayer(name);
+  M.tex=r.tex;M.pt=r.pt;M.g=g||null;dropLayers(olds);layers.splice(idx,0,M);return M;
+}
+/* keeps each group's members together (only hidden layers can end up apart, so the picture doesn't change) */
+function tidyGroups(){const out=[],done=new Set();for(const L of layers){if(!L.g){out.push(L);continue}if(done.has(L.g))continue;done.add(L.g);out.push(...membersOf(L.g))}layers=out}
+$('mDown').onclick=()=>{
+  const i=layers.indexOf(active),b=layers[i-1];
+  if(!b||b.kind!=='paint'||b.g!==active.g){flash('There is no paint layer below this one in the same group.');return}
+  if(!active.vis||!b.vis||(active.g&&!active.g.vis)){flash('Show both layers to merge them.');return}
+  twoTap($('mDown'),'Tap to merge',()=>{const A=active;active=placeMerged([b,A],mergeInto([b,A],true),b.name,b.g);selG=null;closeMerge();flash(A.name+' merged into '+b.name);afterLayerOp()});
+};
+$('mGroup').onclick=()=>{
+  const G=selG||(active&&active.g);if(!G)return;const ms=membersOf(G);
+  if(!G.vis||ms.some(L=>!L.vis)){flash('Show the group and all its layers to merge it.');return}
+  twoTap($('mGroup'),'Tap to merge',()=>{active=placeMerged(ms,mergeInto(ms,false),G.name,null);selG=null;closeMerge();flash(G.name+' merged into one layer');afterLayerOp()});
+};
+$('mVis').onclick=()=>{
+  const parts=[];let cur=[];
+  for(const L of layers){if(L.kind==='lines'){parts.push(cur);cur=[];continue}if(vis(L))cur.push(L)}
+  parts.push(cur);const todo=parts.filter(x=>x.length>1);
+  if(!todo.length){flash('Two or more visible layers are needed.');return}
+  twoTap($('mVis'),'Tap to merge',()=>{
+    let last=null;for(const x of todo)last=placeMerged(x,mergeInto(x,false),x[0].name,null);
+    tidyGroups();active=last;selG=null;closeMerge();flash('Visible layers merged');afterLayerOp();
+  });
 };
 
 /* ---------- coloring canvas input ---------- */
@@ -1336,7 +1562,8 @@ function save(now){
     const fc=flatten(),tc=document.createElement('canvas'),k=420/Math.max(W,H);
     tc.width=Math.round(W*k);tc.height=Math.round(H*k);tc.getContext('2d').drawImage(fc,0,0,tc.width,tc.height);
     page.v=2;page.w=W;page.h=H;delete page.paint;
-    page.layers=layers.map(L=>L.kind==='lines'?{kind:'lines',vis:L.vis}:{kind:'paint',name:L.name,vis:L.vis,op:L.op,png:L.blob,ppng:L.pblob||null});
+    page.layers=layers.map(L=>L.kind==='lines'?{kind:'lines',vis:L.vis}:{kind:'paint',name:L.name,vis:L.vis,op:L.op,png:L.blob,ppng:L.pblob||null,gid:L.g?L.g.id:null});
+    page.groups=[...new Set(layers.map(L=>L.g).filter(Boolean))].map(G=>({id:G.id,name:G.name,vis:G.vis,op:G.op,open:G.open}));
     page.thumb=await toBlob(tc,'image/jpeg',0.85);page.t=Date.now();
     await dbPut(page);
   }).catch(()=>{})};
@@ -1355,7 +1582,7 @@ async function openSaved(id){
       spec=[{kind:'paint',name:'Layer 1',img:p.paint?await loadImg(URL.createObjectURL(p.paint)):null},{kind:'lines'}];
     }
     const Wd=p.w||(lc&&lc.width),Hd=p.h||(lc&&lc.height);if(!Wd)throw new Error('page size missing');
-    show('color');await later(20);openPage({W:Wd,H:Hd,lines:lc,spec});
+    show('color');await later(20);openPage({W:Wd,H:Hd,lines:lc,spec,groups:p.v===2?p.groups:null});
   }catch(e){show('home');busy(true,'This page could not be opened ('+(e&&e.message||'unknown error')+').');await later(2600)}
   busy(false);
 }
