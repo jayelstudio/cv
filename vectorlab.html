@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-title" content="Vector Lab">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#1b1b1d">
-<meta name="app-version" content="2026.12.21.3">
+<meta name="app-version" content="2026.12.21.4">
 <title>Vector Lab</title>
 <link rel="manifest" href="vectorlab.webmanifest">
 <link rel="apple-touch-icon" href="icons/colorlab-180.png">
@@ -63,8 +63,8 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.75;str
   <label class="sl"><span>Size</span><b id="vSize"></b><input id="tSize" type="range" min="1" max="40" step=".5"></label>
   <label class="sl"><span>Pressure</span><b id="vPres"></b><input id="tPres" type="range" min="0" max="100"></label>
   <label class="sl"><span>Smoothing</span><b id="vSmooth"></b><input id="tSmooth" type="range" min="0" max="100"></label>
-  <label class="sl"><span>Taper start</span><b id="vTin"></b><input id="tTin" type="range" min="0" max="100"></label>
-  <label class="sl"><span>Taper end</span><b id="vTout"></b><input id="tTout" type="range" min="0" max="100"></label>
+  <label class="sl"><span>Pressure curve</span><b id="vCurve"></b><input id="tCurve" type="range" min="0" max="100"></label>
+  <label class="sl"><span>Pressure taper</span><b id="vTaper"></b><input id="tTaper" type="range" min="0" max="100"></label>
 </div>
 <div id="popErase" class="float pop" hidden>
   <h3>Eraser</h3>
@@ -114,7 +114,7 @@ function flash(t){const m=$('msg');m.textContent=t;m.hidden=false;clearTimeout(f
    changes unless erased, moved or recolored. The eraser cuts its exact footprint out of shapes. */
 const PW=816,PH=1056;
 let strokes=[],uid=1;
-const S={size:6,pres:70,smooth:40,tin:15,tout:25,color:'#111111',esize:16,emode:'partial'};
+const S={size:6,pres:80,smooth:40,curve:50,taper:40,color:'#111111',esize:16,emode:'partial'};
 try{Object.assign(S,JSON.parse(localStorage.getItem('vectorlab.settings')||'{}'))}catch(e){}
 const saveSettings=()=>{try{localStorage.setItem('vectorlab.settings',JSON.stringify(S))}catch(e){}};
 const COLORS=['#111111','#5b5b60','#c8102e','#e8710a','#f2c200','#2e9e44','#1565c0','#6a1b9a','#8d5524','#ffffff'];
@@ -242,7 +242,7 @@ $('rail').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(!
   if(t!=='select'){sel=null;selUI();redraw()}});
 $('swBtn').onclick=()=>{const o=!$('popColor').hidden;closePops();$('popColor').hidden=o};
 function bindSl(id,key,fmt){const i=$('t'+id),v=$('v'+id);i.value=S[key];v.textContent=fmt(S[key]);i.oninput=()=>{S[key]=+i.value;v.textContent=fmt(S[key]);saveSettings()}}
-bindSl('Size','size',v=>v+' pt');bindSl('Pres','pres',v=>v+'%');bindSl('Smooth','smooth',v=>v+'%');bindSl('Tin','tin',v=>v+'%');bindSl('Tout','tout',v=>v+'%');bindSl('ESize','esize',v=>v+' pt');
+bindSl('Size','size',v=>v+' pt');bindSl('Pres','pres',v=>v+'%');bindSl('Smooth','smooth',v=>v+'%');bindSl('Curve','curve',v=>(v<40?'Light':v>60?'Firm':'Even')+' · '+v);bindSl('Taper','taper',v=>v?v+'%':'Off');bindSl('ESize','esize',v=>v+' pt');
 function eModeUI(){[...$('eMode').children].forEach(b=>b.classList.toggle('on',b.dataset.m===S.emode))}
 $('eMode').onclick=e=>{const b=e.target.closest('[data-m]');if(!b)return;S.emode=b.dataset.m;eModeUI();saveSettings()};eModeUI();
 function swUI(){$('swBtn').style.background=S.color;$('sws').textContent='';for(const c of COLORS){const b=document.createElement('button');b.style.background=c;b.dataset.c=c;b.classList.toggle('on',c===S.color);$('sws').append(b)}}
@@ -251,17 +251,21 @@ function sureTap(b,label,fn){if(!b.classList.contains('sure')){b.dataset.t=b.dat
 $('clear').onclick=()=>sureTap($('clear'),'Tap to clear',()=>{if(strokes.length){sel=null;selUI();commit([])}});
 
 /* ---------- pen ----------
-   Input: dedupe repeated samples, string stabilizer (smoothing), steady pressure. Width = size, reduced by light pressure.
-   Points are thinned as they arrive and a kept point never changes, so the drawn line is final as it appears.
-   Only the end taper (it needs to know where the line ends) is applied when the Pencil lifts. */
+   Pressure: normal drawing pressure (about 0.03 to 0.65 on Apple Pencil) is stretched over the full width range, then
+   shaped by the curve (light: thick with a light touch, firm: needs a harder press). Pressure taper stretches your own
+   pressure changes at both ends of the line over a set length: land lightly and the start grows over that length,
+   ease off as you lift and the end thins over it. Lift at full pressure and the end stays blunt, like a real pen.
+   Points are thinned as they arrive and a kept point never changes; only the end taper is applied on lift. */
 let st=null;
-const wOf=p=>S.size*(1-S.pres/100*(1-Math.pow(Math.max(0,Math.min(1,p)),.75)));
-const taperLen=v=>v/100*Math.max(S.size*8,60);
-const tinK=d=>{const a=taperLen(S.tin);return a?Math.max(.08,Math.min(1,d/a)):1};
+const P_LO=.03,P_HI=.65;
+function wOf(p){const n=Math.max(0,Math.min(1,(p-P_LO)/(P_HI-P_LO))),c=Math.pow(n,Math.pow(2,(S.curve-50)/30));return Math.max(.04*S.size,S.size*(1-S.pres/100*(1-c)))}
+const taperLen=()=>S.taper/100*Math.max(S.size*12,90);
+const ease=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t)};
+/* start: from the touch-down width, the line grows toward the pressure width over the taper length */
+function startW(w,d){const L=taperLen();if(!L||d>=L||w<=st.w0)return w;return st.w0+(w-st.w0)*ease(d/L)}
 function penDown(x,y,p){
-  const P=[x,y,wOf(p)*tinK(0),0];
-  st={S:[x,y],p,last:P,k:[P],cand:[],eps:Math.min(.12,.2/V.s),fin:new Path2D()};
-  addRing(st.fin,dotPiece(P));drawPen();
+  st={S:[x,y],p,pRaw:p,cand:[],eps:Math.min(.12,.2/V.s),fin:new Path2D()};st.w0=wOf(p);
+  const P=[x,y,st.w0,0];st.last=P;st.k=[P];addRing(st.fin,dotPiece(P));drawPen();
 }
 /* streaming simplify: a candidate point is dropped while a straight piece from the last kept point still passes within
    eps of every dropped point (position and width); otherwise the previous point is kept for good */
@@ -285,22 +289,29 @@ function drawPen(){
 function penMove(x,y,p){
   const lr=S.smooth/100*14/Math.max(.35,V.s),d=Math.hypot(x-st.S[0],y-st.S[1]);
   if(d>lr){const k=1-lr/d;st.S[0]+=(x-st.S[0])*k;st.S[1]+=(y-st.S[1])*k}
-  st.p+=(p-st.p)*.3;
+  /* quick pressure response; every sample counts, even when the Pencil barely moves (that's where lift-off happens) */
+  st.p+=(p-st.p)*.6;st.pRaw=p;
   const L=st.last,step=Math.hypot(st.S[0]-L[0],st.S[1]-L[1]);if(step<.9/V.s)return;
-  const dd=L[3]+step,P=[st.S[0],st.S[1],wOf(st.p)*tinK(dd),dd];st.last=P;feedPt(P);drawPen();
+  const dd=L[3]+step,P=[st.S[0],st.S[1],startW(wOf(st.p),dd),dd];st.last=P;feedPt(P);drawPen();
 }
 function penUp(x,y){
   if(!st)return;const L=st.last,step=Math.hypot(x-L[0],y-L[1]);
-  if(step>.5){const P=[x,y,L[2],L[3]+step];feedPt(P)}
+  /* the end point takes the last pressure the Pencil reported before lifting */
+  const wEnd=Math.min(wOf(Math.min(st.p,st.pRaw)),L[2]);
+  if(step>.5)feedPt([x,y,wEnd,L[3]+step]);else if(st.cand.length)st.cand[st.cand.length-1]=[L[0],L[1],wEnd,L[3]];else feedPt([L[0],L[1],wEnd,L[3]+.01]);
   if(st.cand.length)keepPt(st.cand[st.cand.length-1]);
-  let pts=st.k;const b=taperLen(S.tout);
-  if(b&&pts.length>1){
-    /* the tail gets extra points along its existing path (the path itself doesn't move) so the taper follows its length */
-    const tot=pts[pts.length-1][3],from=tot-b,stepT=Math.max(.3,b/30),dense=[pts[0]];
-    for(let i=1;i<pts.length;i++){const A=pts[i-1],B=pts[i],L=B[3]-A[3];
-      if(B[3]>from&&L>stepT)for(let d=Math.max(A[3],from)+stepT;d<B[3]-stepT*.5;d+=stepT){const t=(d-A[3])/L;dense.push([A[0]+(B[0]-A[0])*t,A[1]+(B[1]-A[1])*t,A[2]+(B[2]-A[2])*t,d])}
-      dense.push(B)}
-    pts=dense.map(p=>[p[0],p[1],p[2]*Math.max(.08,Math.min(1,(tot-p[3])/b)),p[3]]);
+  let pts=st.k;const Lt=taperLen();
+  if(Lt&&pts.length>1){
+    /* end: find where the width last stopped falling, then spread that fall over at least the taper length */
+    const n=pts.length,tot=pts[n-1][3],we=pts[n-1][2];let j=n-1;while(j>0&&pts[j-1][2]>pts[j][2]+.03*S.size)j--;
+    const plateau=pts[j][2];
+    if(plateau-we>.05*S.size){
+      const span=Math.max(Lt,tot-pts[j][3]),from=tot-span,stepT=Math.max(.3,span/40),dense=[pts[0]];
+      for(let i=1;i<n;i++){const A=pts[i-1],B=pts[i],Ls=B[3]-A[3];
+        if(B[3]>from&&Ls>stepT)for(let d=Math.max(A[3],from)+stepT;d<B[3]-stepT*.5;d+=stepT){const t=(d-A[3])/Ls;dense.push([A[0]+(B[0]-A[0])*t,A[1]+(B[1]-A[1])*t,A[2]+(B[2]-A[2])*t,d])}
+        dense.push(B)}
+      pts=dense.map(q=>q[3]<=from?q:[q[0],q[1],Math.min(q[2],we+(plateau-we)*ease((tot-q[3])/span)),q[3]]);
+    }
   }
   st=null;const sh=mkShape(mergePieces(pieces(pts)),S.color);drawLive(null);commit([...strokes,sh]);
 }
