@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-title" content="Vector Lab">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#1b1b1d">
-<meta name="app-version" content="2026.12.21.5">
+<meta name="app-version" content="2026.12.21.6">
 <title>Vector Lab</title>
 <link rel="manifest" href="vectorlab.webmanifest">
 <link rel="apple-touch-icon" href="icons/colorlab-180.png">
@@ -193,6 +193,21 @@ const mergePieces=parts=>{try{return tidy(PC.union(...parts.map(x=>[x])))}catch(
 /* older saves: stroke centerlines become shapes the same way */
 const strokeToPoly=pts=>mergePieces(pieces(simplify(pts,.12)));
 const addRing=(P,r)=>{P.moveTo(r[0][0],r[0][1]);for(let i=1;i<r.length;i++)P.lineTo(r[i][0],r[i][1]);P.closePath()};
+/* a new shape merges with every same-color shape it touches (like a blob brush). A touched shape is left separate
+   when a different-color shape stacked between them overlaps it, since merging would lift it above that color. */
+const bbHit=(a,b)=>!(a[2]<b[0]||b[2]<a[0]||a[3]<b[1]||b[3]<a[1]);
+function overlaps(p1,b1,s){if(!bbHit(b1,s.bb))return false;try{return PC.intersection(p1,s.poly).length>0}catch(e){return false}}
+function addShape(poly,color){
+  const bb=polyBB(poly),hit=[];
+  strokes.forEach((s,i)=>{
+    if(s.color!==color||!overlaps(poly,bb,s))return;
+    for(let k=i+1;k<strokes.length;k++){const o=strokes[k];if(o.color!==color&&overlaps(s.poly,s.bb,o))return}
+    hit.push(s);
+  });
+  if(!hit.length)return[...strokes,mkShape(poly,color)];
+  let m=poly;try{m=tidy(PC.union(poly,...hit.map(s=>s.poly)))}catch(e){return[...strokes,mkShape(poly,color)]}
+  return[...strokes.filter(s=>!hit.includes(s)),mkShape(m,color)];
+}
 /* eraser footprint between two points: a capsule */
 const capsule=(a,b,R)=>hull([...circle(a[0],a[1],R,18).slice(0,-1),...circle(b[0],b[1],R,18).slice(0,-1)]);
 
@@ -323,7 +338,7 @@ function penUp(x,y){
       pts=dense.map(q=>q[3]<=from?q:[q[0],q[1],Math.min(q[2],we+(plateau-we)*ease((tot-q[3])/span)),q[3]]);
     }
   }
-  st=null;const sh=mkShape(mergePieces(pieces(pts)),S.color);drawLive(null);commit([...strokes,sh]);
+  st=null;const poly=mergePieces(pieces(pts));drawLive(null);commit(addShape(poly,S.color));
 }
 
 /* ---------- eraser ----------
