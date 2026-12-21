@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-title" content="Color Lab">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#1b1b1d">
-<meta name="app-version" content="2026.12.20.7">
+<meta name="app-version" content="2026.12.20.8">
 <link rel="manifest" href="colorlab.webmanifest">
 <link rel="apple-touch-icon" href="icons/colorlab-180.png">
 <link rel="icon" href="icons/colorlab-192.png">
@@ -56,6 +56,10 @@ input[type=range]::-moz-range-thumb{width:24px;height:24px;border:0;border-radiu
 .hhead label{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border-radius:10px;background:#2c2c31;font-weight:600;cursor:pointer}
 .hhead label.pri{background:var(--acc)}
 .hhead input{display:none}
+.hhead .hbtn{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 14px;border-radius:10px;background:#2c2c31;font-weight:600}
+.bkbox{background:#1f1f23;border-radius:18px;padding:22px 24px;max-width:420px;text-align:left;justify-items:stretch}
+.bkbox h2{margin:0;font-size:19px}.bkbox #bkInfo{color:#ffffffcc;line-height:1.5}
+.bkrow{display:flex;gap:10px;justify-content:flex-end}.bkrow button{background:#ffffff14;padding:0 18px}.bkrow button.pri{background:var(--acc)}
 .grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:22px 16px}
 .tile{cursor:pointer;display:grid;gap:8px}
 .tile .th{aspect-ratio:4/3;overflow:hidden;box-shadow:0 6px 24px #0008;display:grid;place-items:center;position:relative;background:none;padding:0;min-height:0;width:100%;border-radius:4px}
@@ -69,6 +73,8 @@ input[type=range]::-moz-range-thumb{width:24px;height:24px;border:0;border-radiu
   <div class="hhead">
     <h1>Gallery</h1>
     <button id="refreshBtn" class="iconbtn" aria-label="Check for updates and reload"><svg viewBox="0 0 24 24"><path d="M20 11.5A8 8 0 1 0 17.7 17"/><path d="M20.5 4.5v7h-7"/></svg></button>
+    <button id="bkBtn" class="hbtn"><svg viewBox="0 0 24 24"><path d="M12 15V3M7.5 10.5 12 15l4.5-4.5"/><path d="M4 15v5h16v-5"/></svg>Back up</button>
+    <label class="hbtn"><svg viewBox="0 0 24 24"><path d="M12 3v12M7.5 7.5 12 3l4.5 4.5"/><path d="M4 15v5h16v-5"/></svg>Restore<input id="rsIn" type="file" accept=".zip,application/zip"></label>
     <label class="pri"><svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Camera<input id="cam" type="file" accept="image/*" capture="environment"></label>
     <label><svg viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M3.5 16l5-5 4 4 3-3 5 5"/><circle cx="15.5" cy="9" r="1.5"/></svg>Photo<input id="lib" type="file" accept="image/*"></label>
     <button id="blankBtn" style="background:#2c2c31;font-weight:600"><svg viewBox="0 0 24 24"><path d="M6.5 3.5h8l3.5 3.5v13.5h-11.5z"/><path d="M12 10v7M8.5 13.5h7"/></svg>Blank page</button>
@@ -329,6 +335,7 @@ svg.lu{width:26px;height:26px;stroke-width:1.75}
 </style>
 <div id="busy" class="ov" hidden><div class="box"><div class="spin"></div><div id="busyT">Working…</div></div></div>
 <div id="msg" class="msg" hidden></div>
+<div id="bkOv" class="ov" hidden><div class="box bkbox"><h2>Backup ready</h2><div id="bkInfo"></div><div class="bkrow"><button id="bkSave" class="pri">Save backup</button><button id="bkX">Cancel</button></div></div></div>
 <div id="out" class="ov" hidden><div class="box"><img id="outImg" alt="Your colored page"><div>Press and hold the image to save it to Photos.</div><button id="outX" class="pri">Done</button></div></div>
 
 <script>
@@ -366,6 +373,59 @@ const dbAll=()=>tx('readonly',s=>s.getAll()).catch(()=>[]);
 const dbGet=id=>tx('readonly',s=>s.get(id)).catch(()=>null);
 const dbDel=id=>tx('readwrite',s=>s.delete(id)).catch(()=>{});
 const toBlob=(c,type='image/png',q)=>new Promise(r=>c.toBlob(r,type,q));
+/* ask iOS to keep this app's storage even when the iPad runs low on space */
+const persistReq=(async()=>{try{if(!navigator.storage||!navigator.storage.persist)return null;return (await navigator.storage.persisted())||(await navigator.storage.persist())}catch(e){return null}})();
+
+/* ---------- backup and restore ----------
+   A backup is a plain zip (stored, not compressed: the layers are already PNG): manifest.json describes every page,
+   and each image in a page (line art, layers, thumbnail) is its own file. Files can open it and show the PNGs. */
+const CRC=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
+function crc32(u){let c=0xFFFFFFFF;for(let i=0;i<u.length;i++)c=CRC[(c^u[i])&255]^(c>>>8);return(c^0xFFFFFFFF)>>>0}
+async function makeZip(entries){
+  const enc=new TextEncoder(),parts=[],cd=[];let off=0;const d=new Date(),dt=((d.getHours()<<11)|(d.getMinutes()<<5)|(d.getSeconds()>>1)),dd=(((d.getFullYear()-1980)<<9)|((d.getMonth()+1)<<5)|d.getDate());
+  for(const e of entries){
+    const data=e.blob||new Blob([e.text]),u=new Uint8Array(await data.arrayBuffer()),crc=crc32(u),name=enc.encode(e.name),n=u.length;
+    const h=new DataView(new ArrayBuffer(30));h.setUint32(0,0x04034b50,true);h.setUint16(4,20,true);h.setUint16(6,0x0800,true);h.setUint16(8,0,true);
+    h.setUint16(10,dt,true);h.setUint16(12,dd,true);h.setUint32(14,crc,true);h.setUint32(18,n,true);h.setUint32(22,n,true);h.setUint16(26,name.length,true);h.setUint16(28,0,true);
+    parts.push(h.buffer,name,data);
+    const c=new DataView(new ArrayBuffer(46));c.setUint32(0,0x02014b50,true);c.setUint16(4,20,true);c.setUint16(6,20,true);c.setUint16(8,0x0800,true);c.setUint16(10,0,true);
+    c.setUint16(12,dt,true);c.setUint16(14,dd,true);c.setUint32(16,crc,true);c.setUint32(20,n,true);c.setUint32(24,n,true);c.setUint16(28,name.length,true);c.setUint32(42,off,true);
+    cd.push(c.buffer,name);off+=30+name.length+n;
+  }
+  let cdLen=0;for(const x of cd)cdLen+=x.byteLength;
+  const z=new DataView(new ArrayBuffer(22));z.setUint32(0,0x06054b50,true);z.setUint16(8,entries.length,true);z.setUint16(10,entries.length,true);z.setUint32(12,cdLen,true);z.setUint32(16,off,true);
+  return new Blob([...parts,...cd,z.buffer],{type:'application/zip'});
+}
+/* reads a zip: stored entries, or deflated ones if the zip was made again elsewhere */
+async function readZip(file){
+  const tailLen=Math.min(file.size,65558),tail=new DataView(await file.slice(file.size-tailLen).arrayBuffer());let e=-1;
+  for(let i=tailLen-22;i>=0;i--)if(tail.getUint32(i,true)===0x06054b50){e=i;break}
+  if(e<0)throw new Error('not a zip file');
+  const cnt=tail.getUint16(e+10,true),cdOff=tail.getUint32(e+16,true),cdLen=tail.getUint32(e+12,true),cd=new DataView(await file.slice(cdOff,cdOff+cdLen).arrayBuffer()),dec=new TextDecoder(),out={};
+  for(let i=0,q=0;i<cnt;i++){
+    const m=cd.getUint16(q+10,true),cs=cd.getUint32(q+20,true),nl=cd.getUint16(q+28,true),xl=cd.getUint16(q+30,true),cl=cd.getUint16(q+32,true),lo=cd.getUint32(q+42,true);
+    const name=dec.decode(new Uint8Array(cd.buffer,cd.byteOffset+q+46,nl));q+=46+nl+xl+cl;
+    const lh=new DataView(await file.slice(lo,lo+30).arrayBuffer()),start=lo+30+lh.getUint16(26,true)+lh.getUint16(28,true);
+    let b=file.slice(start,start+cs);
+    if(m===8)b=await new Response(b.stream().pipeThrough(new DecompressionStream('deflate-raw'))).blob();else if(m!==0)continue;
+    out[name]=b;
+  }
+  return out;
+}
+/* blobs inside a page become files; the rest goes into the manifest */
+function packPage(pg,entries){
+  const ext=t=>/jpe?g/.test(t)?'jpg':/png/.test(t)?'png':'bin';let n=0;
+  const walk=v=>{if(v instanceof Blob){const name='pages/'+pg.id+'/'+(n++)+'.'+ext(v.type);entries.push({name,blob:v});return{$blob:name,type:v.type}}
+    if(Array.isArray(v))return v.map(walk);if(v&&typeof v==='object'){const o={};for(const k in v)o[k]=walk(v[k]);return o}return v};
+  return walk(pg);
+}
+function unpackPage(o,files){
+  const walk=v=>{if(v&&typeof v==='object'&&!Array.isArray(v)&&v.$blob){const f=files[v.$blob];if(!f)throw new Error('missing '+v.$blob);return new Blob([f],{type:v.type||''})}
+    if(Array.isArray(v))return v.map(walk);if(v&&typeof v==='object'){const r={};for(const k in v)r[k]=walk(v[k]);return r}return v};
+  return walk(o);
+}
+let bkFile=null;
+const bkDay=()=>{const d=new Date(),z=x=>String(x).padStart(2,'0');return d.getFullYear()+'-'+z(d.getMonth()+1)+'-'+z(d.getDate())};
 const loadImg=src=>new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=src});
 
 /* ---------- gallery ---------- */
@@ -1853,6 +1913,54 @@ $('refreshBtn').onclick=async()=>{
     if(latest&&latest===VERSION){flash('You have the latest version ('+VERSION+')');b.classList.remove('spin');return}
     flash('Updating to '+(latest||'the latest version')+'…');setTimeout(()=>location.reload(),600);
   }catch(e){flash('Could not reach the server. Check your connection.');b.classList.remove('spin')}
+};
+
+/* back up: build the zip first (can take a moment), then a second tap shares it, since iPad only opens the share sheet right after a tap */
+$('bkBtn').onclick=async()=>{
+  busy(true,'Preparing backup…');
+  try{
+    const pages=await dbAll();if(!pages.length){busy(true,'There are no pages to back up yet.');await later(1600);busy(false);return}
+    const entries=[],list=pages.sort((a,b)=>(b.t||0)-(a.t||0)).map(pg=>packPage(pg,entries));
+    entries.unshift({name:'manifest.json',text:JSON.stringify({app:'Color Lab',format:1,version:VERSION,created:Date.now(),pages:list})});
+    const zip=await makeZip(entries),name='Color Lab backup '+bkDay()+'.zip';
+    bkFile=new File([zip],name,{type:'application/zip'});
+    const mb=(zip.size/1048576).toFixed(zip.size<1048576*10?1:0),prot=await persistReq,last=localStorage.getItem('colorlab.lastBackup');
+    $('bkInfo').innerHTML='';
+    const line=t=>{const d=document.createElement('div');d.textContent=t;$('bkInfo').append(d)};
+    line(pages.length+(pages.length===1?' page':' pages')+' with all layers, '+mb+' MB.');
+    line('Choose Save to Files to keep it in Files or iCloud Drive.');
+    line(prot===true?'Storage protection is on.':'Storage protection is off, so a backup matters more.');
+    if(last)line('Last backup: '+new Date(+last).toLocaleDateString());
+    busy(false);$('bkOv').hidden=false;
+  }catch(e){busy(true,'The backup could not be made ('+(e&&e.message||'unknown error')+').');await later(2400);busy(false)}
+};
+$('bkSave').onclick=async()=>{
+  if(!bkFile)return;const f=bkFile;
+  const done=()=>{try{localStorage.setItem('colorlab.lastBackup',String(Date.now()))}catch(e){}$('bkOv').hidden=true;bkFile=null};
+  if(navigator.canShare&&navigator.canShare({files:[f]})){
+    try{await navigator.share({files:[f],title:f.name});done();flash('Backup saved')}
+    catch(e){if(e.name!=='AbortError'){flash('Sharing failed. Downloading instead.');dl(f);done()}}
+  }else{dl(f);done()}
+};
+function dl(f){const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000)}
+$('bkX').onclick=()=>{$('bkOv').hidden=true;bkFile=null};
+/* restore: adds pages from a backup; a page that is already here keeps whichever copy was changed last */
+$('rsIn').onchange=async e=>{
+  const f=e.target.files&&e.target.files[0];e.target.value='';if(!f)return;
+  busy(true,'Restoring…');
+  try{
+    const files=await readZip(f),mf=files['manifest.json'];if(!mf)throw new Error('this is not a Color Lab backup');
+    const m=JSON.parse(await mf.text());if(m.app!=='Color Lab'||!Array.isArray(m.pages))throw new Error('this is not a Color Lab backup');
+    let added=0,updated=0,kept=0;
+    for(const o of m.pages){
+      const pg=unpackPage(o,files),cur=await dbGet(pg.id);
+      if(cur&&(cur.t||0)>=(pg.t||0)){kept++;continue}
+      await tx('readwrite',st=>st.put(pg));cur?updated++:added++;
+    }
+    await renderGallery();
+    busy(true,[added&&added+' added',updated&&updated+' updated',kept&&kept+' already up to date'].filter(Boolean).join(', ')+'.');await later(2200);
+  }catch(err){busy(true,'Restore failed ('+(err&&err.message||'unknown error')+').');await later(2600)}
+  busy(false);
 };
 
 renderGallery();
