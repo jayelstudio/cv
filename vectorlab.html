@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-title" content="Vector Lab">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#1b1b1d">
-<meta name="app-version" content="2026.12.21.2">
+<meta name="app-version" content="2026.12.21.3">
 <title>Vector Lab</title>
 <link rel="manifest" href="vectorlab.webmanifest">
 <link rel="apple-touch-icon" href="icons/colorlab-180.png">
@@ -177,26 +177,19 @@ function simplifyRing(r,eps){
   const a=simplify(open.slice(0,far+1),eps),b=simplify([...open.slice(far),open[0]],eps);const o=a.concat(b.slice(1,-1)).map(p=>[p[0],p[1]]);
   if(o.length<3)return r;o.push(o[0]);return o;
 }
-const tidy=poly=>poly.map(pg=>pg.map(r=>simplifyRing(r,.06))).filter(pg=>pg[0].length>=4);
-/* a finished stroke becomes one shape, built the way a round pen draws: a straight four-sided piece for each segment
-   (sides set by the line's width at both ends) plus a circle at both ends and at every turn, all merged.
-   Sharp turns keep their round pen tip instead of being cut flat. */
-function strokeToPoly(pts){
-  pts=simplify(pts,.12);const n=pts.length;
-  if(n===1||(n===2&&dist(pts[0],pts[1])<.3))return[[circle(pts[0][0],pts[0][1],Math.max(.3,pts[0][2]/2),24)]];
-  const rOf=p=>Math.max(.15,p[2]/2),seg=r=>Math.max(10,Math.min(36,Math.round(r*4))),parts=[];
-  let pdx=0,pdy=0;
-  for(let i=0;i<n-1;i++){
-    const a=pts[i],b=pts[i+1];let dx=b[0]-a[0],dy=b[1]-a[1];const l=Math.hypot(dx,dy);if(l<1e-6)continue;dx/=l;dy/=l;
-    const ra=rOf(a),rb=rOf(b);
-    parts.push([hull([[a[0]-dy*ra,a[1]+dx*ra],[b[0]-dy*rb,b[1]+dx*rb],[b[0]+dy*rb,b[1]-dx*rb],[a[0]+dy*ra,a[1]-dx*ra]])]);
-    /* circle at the start, and at any joint where the line turns more than about 4 degrees */
-    if(i===0||pdx*dx+pdy*dy<.9975)parts.push([circle(a[0],a[1],ra,seg(ra))]);
-    pdx=dx;pdy=dy;
-  }
-  const e=pts[n-1];parts.push([circle(e[0],e[1],rOf(e),seg(rOf(e)))]);
-  try{return tidy(PC.union(...parts))}catch(err){return parts}
-}
+const tidy=poly=>poly.map(pg=>pg.map(r=>simplifyRing(r,.02))).filter(pg=>pg[0].length>=4);
+/* a stroke is built the way a round pen draws: a straight four-sided piece per segment (sides set by the width at both
+   ends) plus a circle at every point. The same pieces are drawn while the Pencil moves and merged into one shape when it
+   lifts, so the line never changes shape on lift. Every piece winds the same way, so overlaps fill solid. */
+const rOf=p=>Math.max(.15,p[2]/2),cseg=r=>Math.max(10,Math.min(36,Math.round(r*4)));
+const segPiece=(a,b)=>{let dx=b[0]-a[0],dy=b[1]-a[1];const l=Math.hypot(dx,dy);if(l<1e-6)return null;dx/=l;dy/=l;const ra=rOf(a),rb=rOf(b);
+  return hull([[a[0]-dy*ra,a[1]+dx*ra],[b[0]-dy*rb,b[1]+dx*rb],[b[0]+dy*rb,b[1]-dx*rb],[a[0]+dy*ra,a[1]-dx*ra]])};
+const dotPiece=p=>circle(p[0],p[1],rOf(p),cseg(rOf(p)));
+function pieces(pts){const o=[];for(let i=0;i<pts.length;i++){o.push(dotPiece(pts[i]));if(i){const q=segPiece(pts[i-1],pts[i]);if(q)o.push(q)}}return o}
+const mergePieces=parts=>{try{return tidy(PC.union(...parts.map(x=>[x])))}catch(err){return parts.map(x=>[x])}};
+/* older saves: stroke centerlines become shapes the same way */
+const strokeToPoly=pts=>mergePieces(pieces(simplify(pts,.12)));
+const addRing=(P,r)=>{P.moveTo(r[0][0],r[0][1]);for(let i=1;i<r.length;i++)P.lineTo(r[i][0],r[i][1]);P.closePath()};
 /* eraser footprint between two points: a capsule */
 const capsule=(a,b,R)=>hull([...circle(a[0],a[1],R,18).slice(0,-1),...circle(b[0],b[1],R,18).slice(0,-1)]);
 
@@ -219,7 +212,7 @@ function redraw(){
 function drawLive(s,ring){
   lx.setTransform(1,0,0,1,0,0);lx.clearRect(0,0,live.width,live.height);
   lx.setTransform(dpr*V.s,0,0,dpr*V.s,dpr*V.x,dpr*V.y);
-  if(s){lx.fillStyle=s.color;lx.fill(new Path2D(outline(s.pts)))}
+  if(s){lx.fillStyle=s.color;lx.fill(s.path)}
   if(ring){lx.beginPath();lx.arc(ring[0],ring[1],ring[2],0,7);lx.lineWidth=1.5/V.s;lx.strokeStyle='#0008';lx.stroke();lx.lineWidth=.8/V.s;lx.strokeStyle='#fff';lx.stroke()}
 }
 
@@ -258,29 +251,58 @@ function sureTap(b,label,fn){if(!b.classList.contains('sure')){b.dataset.t=b.dat
 $('clear').onclick=()=>sureTap($('clear'),'Tap to clear',()=>{if(strokes.length){sel=null;selUI();commit([])}});
 
 /* ---------- pen ----------
-   Input: dedupe repeated samples, string stabilizer (smoothing), steady pressure. Width = size, reduced by light pressure
-   through a gentle curve. Tapers are measured along the stroke; the end taper is applied when the Pencil lifts. */
+   Input: dedupe repeated samples, string stabilizer (smoothing), steady pressure. Width = size, reduced by light pressure.
+   Points are thinned as they arrive and a kept point never changes, so the drawn line is final as it appears.
+   Only the end taper (it needs to know where the line ends) is applied when the Pencil lifts. */
 let st=null;
 const wOf=p=>S.size*(1-S.pres/100*(1-Math.pow(Math.max(0,Math.min(1,p)),.75)));
 const taperLen=v=>v/100*Math.max(S.size*8,60);
-function taper(pts,final){
-  const a=taperLen(S.tin),b=taperLen(S.tout);if(!a&&!(final&&b))return pts;
-  let tot=0;const D=[0];for(let i=1;i<pts.length;i++){tot+=dist(pts[i-1],pts[i]);D.push(tot)}
-  return pts.map((p,i)=>{let k=1;if(a)k=Math.min(k,D[i]/a);if(final&&b)k=Math.min(k,(tot-D[i])/b);return[p[0],p[1],p[2]*Math.max(.08,Math.min(1,k))]});
+const tinK=d=>{const a=taperLen(S.tin);return a?Math.max(.08,Math.min(1,d/a)):1};
+function penDown(x,y,p){
+  const P=[x,y,wOf(p)*tinK(0),0];
+  st={S:[x,y],p,last:P,k:[P],cand:[],eps:Math.min(.12,.2/V.s),fin:new Path2D()};
+  addRing(st.fin,dotPiece(P));drawPen();
 }
-function penDown(x,y,p){st={raw:[],S:[x,y],p,pts:[[x,y,wOf(p)]]};}
+/* streaming simplify: a candidate point is dropped while a straight piece from the last kept point still passes within
+   eps of every dropped point (position and width); otherwise the previous point is kept for good */
+function feedPt(P){
+  const K=st.k[st.k.length-1],C=st.cand;
+  if(C.length){
+    let ok=C.length<64;const dx=P[0]-K[0],dy=P[1]-K[1],l2=dx*dx+dy*dy;
+    for(let i=0;ok&&i<C.length;i++){const c=C[i],t=l2?Math.max(0,Math.min(1,((c[0]-K[0])*dx+(c[1]-K[1])*dy)/l2)):0;
+      if(Math.hypot(c[0]-K[0]-dx*t,c[1]-K[1]-dy*t)+Math.abs(c[2]-(K[2]+(P[2]-K[2])*t))/2>st.eps)ok=false}
+    if(!ok)keepPt(C[C.length-1]),st.cand=[];
+  }
+  st.cand.push(P);
+}
+function keepPt(Q){const K=st.k[st.k.length-1];st.k.push(Q);const q=segPiece(K,Q);if(q)addRing(st.fin,q);addRing(st.fin,dotPiece(Q))}
+/* kept pieces plus a provisional piece from the last kept point to the Pencil tip */
+function drawPen(){
+  const P=new Path2D(st.fin),K=st.k[st.k.length-1],T=st.cand.length?st.cand[st.cand.length-1]:null;
+  if(T){const q=segPiece(K,T);if(q)addRing(P,q);addRing(P,dotPiece(T))}
+  drawLive({color:S.color,path:P});
+}
 function penMove(x,y,p){
   const lr=S.smooth/100*14/Math.max(.35,V.s),d=Math.hypot(x-st.S[0],y-st.S[1]);
   if(d>lr){const k=1-lr/d;st.S[0]+=(x-st.S[0])*k;st.S[1]+=(y-st.S[1])*k}
   st.p+=(p-st.p)*.3;
-  const L=st.pts[st.pts.length-1];if(Math.hypot(st.S[0]-L[0],st.S[1]-L[1])<.9/V.s)return;
-  st.pts.push([st.S[0],st.S[1],wOf(st.p)]);
-  drawLive({color:S.color,pts:taper(st.pts,false)});
+  const L=st.last,step=Math.hypot(st.S[0]-L[0],st.S[1]-L[1]);if(step<.9/V.s)return;
+  const dd=L[3]+step,P=[st.S[0],st.S[1],wOf(st.p)*tinK(dd),dd];st.last=P;feedPt(P);drawPen();
 }
 function penUp(x,y){
-  if(!st)return;const L=st.pts[st.pts.length-1];if(Math.hypot(x-L[0],y-L[1])>.5)st.pts.push([x,y,L[2]]);
-  let pts=taper(st.pts,true);
-  st=null;const sh=mkShape(strokeToPoly(pts),S.color);drawLive(null);commit([...strokes,sh]);
+  if(!st)return;const L=st.last,step=Math.hypot(x-L[0],y-L[1]);
+  if(step>.5){const P=[x,y,L[2],L[3]+step];feedPt(P)}
+  if(st.cand.length)keepPt(st.cand[st.cand.length-1]);
+  let pts=st.k;const b=taperLen(S.tout);
+  if(b&&pts.length>1){
+    /* the tail gets extra points along its existing path (the path itself doesn't move) so the taper follows its length */
+    const tot=pts[pts.length-1][3],from=tot-b,stepT=Math.max(.3,b/30),dense=[pts[0]];
+    for(let i=1;i<pts.length;i++){const A=pts[i-1],B=pts[i],L=B[3]-A[3];
+      if(B[3]>from&&L>stepT)for(let d=Math.max(A[3],from)+stepT;d<B[3]-stepT*.5;d+=stepT){const t=(d-A[3])/L;dense.push([A[0]+(B[0]-A[0])*t,A[1]+(B[1]-A[1])*t,A[2]+(B[2]-A[2])*t,d])}
+      dense.push(B)}
+    pts=dense.map(p=>[p[0],p[1],p[2]*Math.max(.08,Math.min(1,(tot-p[3])/b)),p[3]]);
+  }
+  st=null;const sh=mkShape(mergePieces(pieces(pts)),S.color);drawLive(null);commit([...strokes,sh]);
 }
 
 /* ---------- eraser ----------
@@ -386,7 +408,7 @@ addEventListener('resize',()=>{resize();fit()});
 /* write right away when the app goes to the background, so the last change is never lost */
 addEventListener('visibilitychange',()=>{if(document.hidden&&saveNow){clearTimeout(saveT);saveNow()}});addEventListener('pagehide',()=>{if(saveNow){clearTimeout(saveT);saveNow()}});
 resize();fit();load();
-window.VL={get strokes(){return strokes},polyArea,strokeToPoly,toSVG,get V(){return V},S};
+window.VL={get strokes(){return strokes},polyArea,strokeToPoly,get st(){return st},toSVG,get V(){return V},S};
 }
 </script>
 </body>
