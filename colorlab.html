@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-title" content="Color Lab">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#1b1b1d">
-<meta name="app-version" content="2026.12.20.5">
+<meta name="app-version" content="2026.12.20.6">
 <link rel="manifest" href="colorlab.webmanifest">
 <link rel="apple-touch-icon" href="icons/colorlab-180.png">
 <link rel="icon" href="icons/colorlab-192.png">
@@ -160,6 +160,7 @@ svg.lu{width:26px;height:26px;stroke-width:1.75}
 #rail .recentb button.on small{color:var(--acc)}
 .pop.wide{width:min(450px,calc(100vw - 120px))}
 .bhead{display:flex;align-items:center;justify-content:space-between}
+.bh2{display:flex;gap:6px}.bhead button.sure,#bReset.sure{background:#e5394f;color:#fff}
 .bhead button{background:#ffffff12;font-size:14px;gap:6px}.bhead svg{width:20px;height:20px}
 .blib{display:grid;grid-template-columns:132px minmax(0,1fr);gap:10px;height:min(62vh,470px)}
 .bcats{display:grid;gap:4px;align-content:start}
@@ -292,9 +293,10 @@ svg.lu{width:26px;height:26px;stroke-width:1.75}
       <label class="sl"><span>Start</span><b id="vTin"></b><input id="tTin" type="range" min="0" max="100"></label>
       <label class="sl"><span>End</span><b id="vTout"></b><input id="tTout" type="range" min="0" max="100"></label>
     </div>
+    <div class="lbtns"><button id="bReset">Reset brush</button></div>
   </div>
   <div id="popBrush" class="float pop wide" hidden>
-    <div class="bhead"><h3 id="pbTitle">Brushes</h3><button id="bSet"><svg class="lu" viewBox="0 0 24 24"><path d="M10 5H3M12 19H3M14 3v4M16 17v4M21 12h-9M21 19h-5M21 5h-7M8 10v4M8 12H3"/></svg>Settings</button></div>
+    <div class="bhead"><h3 id="pbTitle">Brushes</h3><span class="bh2"><button id="bResetAll">Reset all</button><button id="bSet"><svg class="lu" viewBox="0 0 24 24"><path d="M10 5H3M12 19H3M14 3v4M16 17v4M21 12h-9M21 19h-5M21 5h-7M8 10v4M8 12H3"/></svg>Settings</button></span></div>
     <div class="blib"><div id="bCats" class="bcats"></div><div id="bList" class="blist"></div></div>
   </div>
   <div id="popLayers" class="float pop" hidden>
@@ -807,7 +809,9 @@ function taper(p,t,top,knee){const lo=Math.min(1,1/sizePx(t));return p<knee?lo+(
 /* soft brush: pressure goes through a curve (light .. firm), then sets size and flow down to a minimum */
 const softP=p=>Math.pow(Math.max(0,Math.min(1,p)),Math.pow(2,(tools.soft.curve-50)/36));
 const softR=p=>1-tools.soft.psize/100*(1-softP(p));
-const softA=p=>tools.soft.flow/100*(1-tools.soft.pflow/100*(1-softP(p)));
+/* soft brush dabs sit 5% of the diameter apart so edges stay smooth with no beading; flow per dab is scaled
+   so a stroke builds up as if dabs were 15% apart (Photoshop-like feel) */
+const SOFT_SP=.1,softA=p=>{const f=tools.soft.flow/100*(1-tools.soft.pflow/100*(1-softP(p)));return 1-Math.pow(1-Math.min(.999,f),SOFT_SP/.3)};
 /* taper: lengths scale with brush size; d is distance along the stroke, tot the whole length (unknown while drawing) */
 const taperLen=(v,size,ps)=>v/100*Math.max(size*4,80*(ps||1));
 function taperK(d,tot,size,ps){
@@ -1088,31 +1092,34 @@ function loadToolPop(){
    The eraser erases with any brush and keeps its own size and settings per brush. */
 const ICON={sketch:`<svg class="lu" viewBox="0 0 24 24"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/><path d="m15 5 4 4"/></svg>`,draw:`<svg class="li" viewBox="0 0 24 24"><g transform="rotate(-45 12 12)"><path d="M31 5.5H12v13h19"/><path d="M12 8.5H7.5v7H12"/><path d="M7.5 10.2L2 11.5v1L7.5 13.8"/><path d="M19 5.5v13"/></g></svg>`,mark:`<svg class="li" viewBox="0 0 24 24"><g transform="rotate(-45 12 12)"><path d="M31 6H11v12h20"/><path d="M11 9H7.2v6H11"/><path d="M7.2 9.2C4 10 2 11 1.4 12c.6 1 2.6 2 5.8 2.8"/></g></svg>`,water:`<svg class="lu" viewBox="0 0 24 24"><path d="M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5s-3.5-4-4-6.5c-.5 2.5-2 4.9-4 6.5C6 11.1 5 13 5 15a7 7 0 0 0 7 7z"/></svg>`,air:`<svg class="lu" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="6.4" opacity=".6"/><circle cx="12" cy="12" r="9.6" opacity=".28"/></svg>`,erasers:`<svg class="lu" viewBox="0 0 24 24"><path d="M21 21H8a2 2 0 0 1-1.42-.587l-3.994-3.999a2 2 0 0 1 0-2.828l10-10a2 2 0 0 1 2.829 0l5.999 6a2 2 0 0 0 0 2.828L12.834 21"/><path d="m5.082 11.09 8.828 8.828"/></svg>`};
 const CATS=[{id:'sketch',name:'Sketching'},{id:'draw',name:'Drawing'},{id:'mark',name:'Markers'},{id:'water',name:'Watercolor'},{id:'air',name:'Airbrushing'},{id:'erasers',name:'Erasers',eraseOnly:true}];
+/* tuned defaults per brush; Reset brings a brush back to these */
 const BRUSHES=[
-  {id:'2h',cat:'sketch',name:'2H pencil',ab:'2H',eng:'pencil',o:{grade:'2H'}},
-  {id:'hb',cat:'sketch',name:'HB pencil',ab:'HB',eng:'pencil',o:{grade:'HB'}},
-  {id:'2b',cat:'sketch',name:'2B pencil',ab:'2B',eng:'pencil',o:{grade:'2B'}},
-  {id:'6b',cat:'sketch',name:'6B pencil',ab:'6B',eng:'pencil',o:{grade:'6B'}},
-  {id:'cpencil',cat:'sketch',name:'Colored pencil',ab:'Color',eng:'pencil',o:{grade:'color'}},
-  {id:'outline',cat:'draw',name:'Outline marker',ab:'Outline',eng:'sharpie',o:{}},
-  {id:'fineliner',cat:'draw',name:'Fineliner',ab:'Fine',eng:'sharpie',o:{size:4,pres:false,path:false}},
-  {id:'ink',cat:'mark',name:'Ink marker',ab:'Ink',eng:'marker',o:{medium:'ink',tip:'pointed'}},
-  {id:'chisel',cat:'mark',name:'Chisel marker',ab:'Chisel',eng:'marker',o:{medium:'ink',tip:'broad',size:40}},
-  {id:'paintm',cat:'mark',name:'Paint marker',ab:'Paint',eng:'marker',o:{medium:'paint',size:20}},
-  {id:'wash',cat:'water',name:'Round wash',ab:'Wash',eng:'water',o:{}},
-  {id:'wetwash',cat:'water',name:'Wet wash',ab:'Wet',eng:'water',o:{wet:85,size:90}},
-  {id:'drybrush',cat:'water',name:'Dry brush',ab:'Dry',eng:'water',o:{wet:5,size:40}},
-  {id:'soft',cat:'air',name:'Soft brush',ab:'Soft',eng:'soft',o:{}},
-  {id:'medair',cat:'air',name:'Medium airbrush',ab:'Medium',eng:'soft',o:{soft:55,flow:30}},
-  {id:'hardair',cat:'air',name:'Hard airbrush',ab:'Hard',eng:'soft',o:{soft:4,flow:70,psize:30}},
-  {id:'eraser',cat:'erasers',name:'Eraser',ab:'Eraser',eng:'erase',o:{}},
-  {id:'harderaser',cat:'erasers',name:'Hard eraser',ab:'Hard',eng:'erase',o:{soft:0}}];
+  {id:'2h',cat:'sketch',name:'2H pencil',ab:'2H',eng:'pencil',o:{grade:'2H',size:6,rough:60,smooth:30}},
+  {id:'hb',cat:'sketch',name:'HB pencil',ab:'HB',eng:'pencil',o:{grade:'HB',size:10,rough:55,smooth:30}},
+  {id:'2b',cat:'sketch',name:'2B pencil',ab:'2B',eng:'pencil',o:{grade:'2B',size:15,rough:50,smooth:30}},
+  {id:'6b',cat:'sketch',name:'6B pencil',ab:'6B',eng:'pencil',o:{grade:'6B',size:24,rough:45,smooth:25}},
+  {id:'cpencil',cat:'sketch',name:'Colored pencil',ab:'Color',eng:'pencil',o:{grade:'color',size:14,rough:50,smooth:30}},
+  {id:'outline',cat:'draw',name:'Outline marker',ab:'Outline',eng:'sharpie',o:{size:8,path:true,amt:45,jit:0,pres:true}},
+  {id:'fineliner',cat:'draw',name:'Fineliner',ab:'Fine',eng:'sharpie',o:{size:3,path:true,amt:25,jit:0,pres:false}},
+  {id:'ink',cat:'mark',name:'Ink marker',ab:'Ink',eng:'marker',o:{medium:'ink',tip:'pointed',size:24,op:75,soft:15,smooth:30}},
+  {id:'chisel',cat:'mark',name:'Chisel marker',ab:'Chisel',eng:'marker',o:{medium:'ink',tip:'broad',size:40,op:70,soft:10,smooth:30}},
+  {id:'paintm',cat:'mark',name:'Paint marker',ab:'Paint',eng:'marker',o:{medium:'paint',size:18,pop:100,smooth:30}},
+  {id:'wash',cat:'water',name:'Round wash',ab:'Wash',eng:'water',o:{size:60,wet:45,smooth:20}},
+  {id:'wetwash',cat:'water',name:'Wet wash',ab:'Wet',eng:'water',o:{size:100,wet:80,smooth:25}},
+  {id:'drybrush',cat:'water',name:'Dry brush',ab:'Dry',eng:'water',o:{size:45,wet:8,smooth:15}},
+  {id:'soft',cat:'air',name:'Soft brush',ab:'Soft',eng:'soft',o:{size:120,op:100,flow:15,soft:100,smooth:30,stab:0,psize:20,pflow:85,curve:45,tin:0,tout:0}},
+  {id:'medair',cat:'air',name:'Medium airbrush',ab:'Medium',eng:'soft',o:{size:80,op:100,flow:25,soft:60,smooth:30,stab:0,psize:35,pflow:70,curve:50,tin:0,tout:0}},
+  {id:'hardair',cat:'air',name:'Hard airbrush',ab:'Hard',eng:'soft',o:{size:40,op:100,flow:80,soft:8,smooth:30,stab:0,psize:50,pflow:30,curve:50,tin:0,tout:0}},
+  {id:'eraser',cat:'erasers',name:'Eraser',ab:'Eraser',eng:'erase',o:{size:60,op:100,soft:40}},
+  {id:'harderaser',cat:'erasers',name:'Hard eraser',ab:'Hard',eng:'erase',o:{size:30,op:100,soft:0}}];
 const brushById=id=>BRUSHES.find(b=>b.id===id);
 const ENG_DEF=JSON.parse(JSON.stringify(tools));
 const clone=o=>JSON.parse(JSON.stringify(o));
-const BKEY='colorlab.brushes.v1';
+const BKEY='colorlab.brushes.v2';
 let mode='paint',curB='ink',eraB='eraser',recB=['hb','outline','ink','soft'],libCat=null,bsaveT=null;
-for(const b of BRUSHES){b.s={...clone(ENG_DEF[b.eng]),...b.o};b.es=clone(b.s)}
+const brushDef=b=>({...clone(ENG_DEF[b.eng]),...clone(b.o)});
+for(const b of BRUSHES){b.s=brushDef(b);b.es=brushDef(b)}
+try{const o=JSON.parse(localStorage.getItem('colorlab.brushes.v1')||'null');if(o&&!localStorage.getItem(BKEY)){localStorage.setItem(BKEY,JSON.stringify({cur:o.cur,era:o.era,rec:o.rec}));localStorage.removeItem('colorlab.brushes.v1')}}catch(e){}
 try{const d=JSON.parse(localStorage.getItem(BKEY)||'null');if(d){
   for(const b of BRUSHES){const v=d.s&&d.s[b.id];if(v){Object.assign(b.s,v.s||{},b.o.grade?{grade:b.o.grade}:{});Object.assign(b.es,v.es||{})}}
   if(brushById(d.cur)&&brushById(d.cur).cat!=='erasers')curB=d.cur;if(brushById(d.era))eraB=d.era;
@@ -1179,6 +1186,15 @@ function brushThumb(b,er,c){
   try{applyBrush(b,er);drawStroke(LC,LE,w,h,{thumb:true,er:er&&b.eng!=='erase'});c.getContext('2d').drawImage(LC,0,0,w,h)}
   finally{tools[b.eng]=keep;tool=t0;tipKey=''}
 }
+/* reset: two taps, like delete */
+function confirmTap(b,label,fn){
+  if(!b.classList.contains('sure')){b.dataset.t=b.dataset.t||b.textContent;b.classList.add('sure');b.textContent=label;clearTimeout(b._t);b._t=setTimeout(()=>{b.classList.remove('sure');b.textContent=b.dataset.t},2500);return}
+  clearTimeout(b._t);b.classList.remove('sure');b.textContent=b.dataset.t;fn();
+}
+$('bReset').onclick=e=>{e.stopPropagation();const b=curBrush();confirmTap($('bReset'),'Tap to reset',()=>{
+  if(erasing())b.es=brushDef(b);else b.s=brushDef(b);applyBrush(b,erasing());saveBrushes();loadToolPop();renderPreview();flash(b.name+' reset')})};
+$('bResetAll').onclick=()=>confirmTap($('bResetAll'),'Tap to reset all',()=>{
+  for(const b of BRUSHES){b.s=brushDef(b);b.es=brushDef(b)}applyBrush(curBrush(),erasing());saveBrushes();renderLibrary();flash('All brushes reset')});
 $('popTool').addEventListener('input',syncBrush);$('popTool').addEventListener('click',()=>setTimeout(syncBrush,0));
 function openColor(sl){
   $('popTool').hidden=true;$('popLayers').hidden=true;$('popBrush').hidden=true;
@@ -1225,7 +1241,7 @@ function stampsAlong(pts,m,size,wet,jit,ps){
   const put=(x,y,p)=>{let r=radFor(m,size,p),a=alphaFor(m,p),ang=0,ld=1;if(m===10){const k=tk();r*=k;a*=.4+.6*k}if(B)[r,a,ang,ld]=brushDab(B,x,y,r,a);if(J)[x,y,r]=jitDab(J,x,y,r);out.push(x,y,r,a,ang,ld)};
   for(const q of pts){
     if(!prev){put(q.x,q.y,q.p);prev=q;continue}
-    const dx=q.x-prev.x,dy=q.y-prev.y,d=Math.hypot(dx,dy),step=m===10?Math.max(0.5,radFor(m,size,q.p)*0.3*tk()):Math.max(0.6,radFor(m,size,q.p)*0.1),n=Math.floor(d/step);
+    const dx=q.x-prev.x,dy=q.y-prev.y,d=Math.hypot(dx,dy),step=m===10?Math.max(0.5,radFor(m,size,q.p)*SOFT_SP*tk()):Math.max(0.6,radFor(m,size,q.p)*0.1),n=Math.floor(d/step);
     for(let i=1;i<=n;i++){const t=i*step/d;dd+=step;put(prev.x+dx*t,prev.y+dy*t,prev.p+(q.p-prev.p)*t)}
     if(n>0){const t=n*step/d;prev={x:prev.x+dx*t,y:prev.y+dy*t,p:prev.p+(q.p-prev.p)*t}}
   }
@@ -1373,7 +1389,7 @@ function begin(e){
 /* stamps at even spacing along a straight piece, carrying the remainder forward */
 function walkTo(x,y,p){
   const dx=x-st.x,dy=y-st.y,dist=Math.hypot(dx,dy);if(!dist)return;
-  const step=ap.soft?Math.max(0.5,radius(p)*0.3*taperK(ap.d,null,ap.size,ap.ps)):Math.max(0.5,radius(p)*0.1),n=Math.floor(dist/step);
+  const step=ap.soft?Math.max(0.5,radius(p)*SOFT_SP*taperK(ap.d,null,ap.size,ap.ps)):Math.max(0.5,radius(p)*0.1),n=Math.floor(dist/step);
   for(let i=1;i<=n;i++){const t=i*step/dist;if(ap.soft)ap.d+=step;stamp(st.x+dx*t,st.y+dy*t,st.p+(p-st.p)*t)}
   if(n>0){const t=n*step/dist;st.x+=dx*t;st.y+=dy*t;st.p+=(p-st.p)*t}
 }
@@ -1402,7 +1418,7 @@ function extend(e){
   if(ap.B){const dt=Math.max(1,e.timeStamp-st.lt),v=Math.hypot(pt.x-st.lp.x,pt.y-st.lp.y)/dt;ap.B.v=ap.B.v==null?v:ap.B.v*0.92+v*0.08;st.lt=e.timeStamp;st.lp=pt}
   /* string stabilizer: the line only follows once the Pencil is more than lr away */
   const d=Math.hypot(raw.x-S.x,raw.y-S.y);if(d>st.lr){const k=1-st.lr/d;S.x+=(raw.x-S.x)*k;S.y+=(raw.y-S.y)*k}
-  S.p+=(raw.p-S.p)*0.5;
+  S.p+=(raw.p-S.p)*(ap.soft?0.22:0.5);
   st.last=raw;st.rec.push(raw);feed({x:S.x,y:S.y,p:S.p});
 }
 function finishCurve(){
@@ -1457,7 +1473,7 @@ function smoothPath(rec,a){
 /* end taper: once the stroke's length is known, draw it again from its recorded path with both tapers */
 function restroke(){
   const P=st.path;if(P.length<2)return;
-  const tot=P[P.length-1].d,step=(p,d)=>Math.max(0.5,radius(p)*0.3*taperK(d,tot,ap.size,ap.ps));
+  const tot=P[P.length-1].d,step=(p,d)=>Math.max(0.5,radius(p)*SOFT_SP*taperK(d,tot,ap.size,ap.ps));
   const put=(x,y,p,d)=>{const k=taperK(d,tot,ap.size,ap.ps);pushDab(x,y,radius(p)*k,alphaP(p)*(.4+.6*k))};
   clearT(stroke,0,0,0,0);queue=[];put(P[0].x,P[0].y,P[0].p,0);
   let d=0,next=step(P[0].p,0);
