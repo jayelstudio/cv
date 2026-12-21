@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-title" content="Vector Lab">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#1b1b1d">
-<meta name="app-version" content="2026.12.21.4">
+<meta name="app-version" content="2026.12.21.5">
 <title>Vector Lab</title>
 <link rel="manifest" href="vectorlab.webmanifest">
 <link rel="apple-touch-icon" href="icons/colorlab-180.png">
@@ -109,10 +109,13 @@ const VERSION=document.querySelector('meta[name=app-version]').content;
 function flash(t){const m=$('msg');m.textContent=t;m.hidden=false;clearTimeout(flash.t);flash.t=setTimeout(()=>m.hidden=true,1800)}
 
 /* ---------- document ----------
-   Page is US Letter in SVG units (96 per inch). While drawing, a stroke is a centerline of points [x, y, width].
+   Page units are screen points. While drawing, a stroke is a centerline of points [x, y, width].
    When the Pencil lifts it becomes a shape: a filled polygon (with holes where needed). From then on it never
    changes unless erased, moved or recolored. The eraser cuts its exact footprint out of shapes. */
-const PW=816,PH=1056;
+/* the page is the iPad's screen in landscape, in screen points (1180 x 820 on an iPad Air), and exports at the
+   screen's pixel resolution (x2 on Retina). Taken from the device that first makes the page, then saved with it. */
+const SCR=[Math.max(screen.width,screen.height)||1180,Math.min(screen.width,screen.height)||820];
+let PW=SCR[0],PH=SCR[1],RES=Math.max(1,Math.round(window.devicePixelRatio||2));
 let strokes=[],uid=1;
 const S={size:6,pres:80,smooth:40,curve:50,taper:40,color:'#111111',esize:16,emode:'partial'};
 try{Object.assign(S,JSON.parse(localStorage.getItem('vectorlab.settings')||'{}'))}catch(e){}
@@ -196,7 +199,8 @@ const capsule=(a,b,R)=>hull([...circle(a[0],a[1],R,18).slice(0,-1),...circle(b[0
 /* ---------- view ---------- */
 const base=$('base'),live=$('live'),bx=base.getContext('2d'),lx=live.getContext('2d');
 let V={s:1,x:0,y:0},dpr=1,sel=null;
-function fit(){const w=innerWidth,h=innerHeight,s=Math.min((w-200)/PW,(h-110)/PH);V={s,x:(w-PW*s)/2-30,y:(h-PH*s)/2+20};redraw()}
+/* fit: the whole page on screen (100% on the iPad it was made on) */
+function fit(){const w=innerWidth,h=innerHeight,s=Math.min(w/PW,h/PH);V={s,x:(w-PW*s)/2,y:(h-PH*s)/2};redraw()}
 function resize(){dpr=window.devicePixelRatio||1;for(const c of[base,live]){c.width=Math.round(innerWidth*dpr);c.height=Math.round(innerHeight*dpr)}redraw()}
 const toPage=(cx,cy)=>[(cx-V.x)/V.s,(cy-V.y)/V.s];
 function redraw(){
@@ -226,11 +230,17 @@ let dbp=null;
 const db=()=>dbp||(dbp=new Promise((res,rej)=>{const r=indexedDB.open('vectorlab',1);r.onupgradeneeded=()=>r.result.createObjectStore('docs');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}));
 let saveT=null,saveNow=null;
 const r2=v=>Math.round(v*100)/100;
-function save(){clearTimeout(saveT);saveT=setTimeout(saveNow=async()=>{saveNow=null;try{const d=await db();d.transaction('docs','readwrite').objectStore('docs').put({v:2,shapes:strokes.map(s=>({c:s.color,g:s.poly.map(pg=>pg.map(r=>r.map(p=>[r2(p[0]),r2(p[1])])))}))},'main')}catch(e){}},600)}
+function save(){clearTimeout(saveT);saveT=setTimeout(saveNow=async()=>{saveNow=null;try{const d=await db();d.transaction('docs','readwrite').objectStore('docs').put({v:3,pw:PW,ph:PH,res:RES,shapes:strokes.map(s=>({c:s.color,g:s.poly.map(pg=>pg.map(r=>r.map(p=>[r2(p[0]),r2(p[1])])))}))},'main')}catch(e){}},600)}
 /* older saves hold stroke centerlines: they turn into shapes once, on open */
 async function load(){try{const d=await db();const v=await new Promise(r=>{const q=d.transaction('docs').objectStore('docs').get('main');q.onsuccess=()=>r(q.result);q.onerror=()=>r(null)});
-  if(v&&v.shapes)strokes=v.shapes.map(o=>mkShape(o.g,o.c));
-  else if(v&&v.strokes){strokes=v.strokes.map(o=>mkShape(strokeToPoly(o.p),o.c));save()}}catch(e){}changed()}
+  if(v&&v.pw){PW=v.pw;PH=v.ph;RES=v.res||RES}
+  if(v&&v.shapes){
+    let sh=v.shapes;
+    /* a page made before screen-size pages was US Letter (816 x 1056): scale it to fit the new page, centered */
+    if(!v.pw){const k=Math.min(PW/816,PH/1056),ox=(PW-816*k)/2,oy=(PH-1056*k)/2;sh=sh.map(o=>({c:o.c,g:o.g.map(pg=>pg.map(r=>r.map(q=>[q[0]*k+ox,q[1]*k+oy])))}));save()}
+    strokes=sh.map(o=>mkShape(o.g,o.c));
+  }
+  else if(v&&v.strokes){const k=Math.min(PW/816,PH/1056),ox=(PW-816*k)/2,oy=(PH-1056*k)/2;strokes=v.strokes.map(o=>mkShape(strokeToPoly(o.p.map(q=>[q[0]*k+ox,q[1]*k+oy,q[2]*k])),o.c));save()}}catch(e){}fit();changed()}
 
 /* ---------- tools ---------- */
 let tool='pen';
@@ -401,9 +411,9 @@ stage.addEventListener('wheel',e=>{e.preventDefault();const k=Math.exp(-e.deltaY
 stage.addEventListener('dblclick',()=>fit());
 
 /* ---------- export ----------
-   One <path> per stroke, filled, in page units with the page size in inches, so it opens at the right size. */
+   One <path> per shape, filled, in page units (screen points); width and height are the screen pixel size. */
 function toSVG(){
-  const parts=[`<?xml version="1.0" encoding="UTF-8"?>`,`<svg xmlns="http://www.w3.org/2000/svg" width="8.5in" height="11in" viewBox="0 0 ${PW} ${PH}">`,`<rect width="${PW}" height="${PH}" fill="#ffffff"/>`];
+  const parts=[`<?xml version="1.0" encoding="UTF-8"?>`,`<svg xmlns="http://www.w3.org/2000/svg" width="${PW*RES}" height="${PH*RES}" viewBox="0 0 ${PW} ${PH}">`,`<rect width="${PW}" height="${PH}" fill="#ffffff"/>`];
   let cur=null;for(const s of strokes){if(s.color!==cur){if(cur)parts.push('</g>');parts.push(`<g fill="${s.color}">`);cur=s.color}parts.push(`<path d="${s.d}"/>`)}
   if(cur)parts.push('</g>');parts.push('</svg>');return parts.join('\n');
 }
