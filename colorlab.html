@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-title" content="Color Lab">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#1b1b1d">
-<meta name="app-version" content="2026.12.20.6">
+<meta name="app-version" content="2026.12.20.7">
 <link rel="manifest" href="colorlab.webmanifest">
 <link rel="apple-touch-icon" href="icons/colorlab-180.png">
 <link rel="icon" href="icons/colorlab-192.png">
@@ -1383,7 +1383,7 @@ function begin(e){
   ensureTex(active);if(ap.mode===8||ap.mode===9)ensurePaint(active);
   if(!ers&&(tool==='marker'||tool==='water'||tool==='soft'))addRecent();
   const pt=toPage(e),pend=e.pointerType==='pen'&&!(e.pressure>0),p=pend?0.2:pres(e),sm=(tools[tool].smooth||0)/100;
-  st={path:[],pend,p0:pend?null:p,id:e.pointerId,touch:e.pointerType!=='pen',x:pt.x,y:pt.y,p,lr:sm*20*ps,s:{x:pt.x,y:pt.y,p},q:[{x:pt.x,y:pt.y,p}],m:null,last:{x:pt.x,y:pt.y,p},rec:[{x:pt.x,y:pt.y,p}],lt:e.timeStamp,lp:pt};
+  st={lt0:e.timeStamp,lx0:e.clientX,ly0:e.clientY,path:[],pend,p0:pend?null:p,id:e.pointerId,touch:e.pointerType!=='pen',x:pt.x,y:pt.y,p,lr:sm*20*ps,s:{x:pt.x,y:pt.y,p},q:[{x:pt.x,y:pt.y,p}],m:null,last:{x:pt.x,y:pt.y,p},rec:[{x:pt.x,y:pt.y,p}],lt:e.timeStamp,lp:pt};
   if(!pend)stamp(pt.x,pt.y,p);dirty=true;
 }
 /* stamps at even spacing along a straight piece, carrying the remainder forward */
@@ -1402,6 +1402,9 @@ function curveSeg(a,c,b){
 function feed(P){
   const q=st.q,L=q[q.length-1];
   if(Math.hypot(P.x-L.x,P.y-L.y)<1.2*ap.ps){L.p=P.p;return}
+  /* soft brushes: ignore small steps backward against the direction of travel (input jitter); real turns are larger */
+  if(ap.soft&&q.length>1){const K=q[q.length-2],dx=L.x-K.x,dy=L.y-K.y,ex=P.x-L.x,ey=P.y-L.y;
+    if(dx*ex+dy*ey<0&&Math.hypot(ex,ey)<radius(P.p)*.5){L.p=P.p;return}}
   q.push(P);
   if(q.length===2){st.m=mid(q[0],q[1]);walkTo(st.m.x,st.m.y,st.m.p)}
   else{const c=q[q.length-2],b=mid(c,P);curveSeg(st.m,c,b);st.m=b;if(q.length>3)q.shift()}
@@ -1737,7 +1740,15 @@ stage.addEventListener('pointermove',e=>{
   if(cz.touches.size<2)ringFollow(e,st&&e.pointerId===st.id?st.p:1);
   /* hover (iPads with Pencil hover): no contact, so fade if the hover events stop */
   if(e.pointerType==='pen'&&!(st&&e.pointerId===st.id)&&!e.buttons)ringHide(TIP_HOLD,true);
-  if(st&&e.pointerId===st.id){const evs=e.getCoalescedEvents?e.getCoalescedEvents():[];for(const ev of (evs.length?evs:[e]))extend(ev);dirty=true;return}
+  if(st&&e.pointerId===st.id){
+    /* iPad Safari can hand back samples it already delivered; drawing them again steps the line backward,
+       which shows as beads on brushes that build up. Only take samples newer than the last one used. */
+    const evs=e.getCoalescedEvents?e.getCoalescedEvents():[];
+    for(const ev of (evs.length?evs:[e])){
+      if(ev.timeStamp<st.lt0||(ev.timeStamp===st.lt0&&ev.clientX===st.lx0&&ev.clientY===st.ly0))continue;
+      st.lt0=ev.timeStamp;st.lx0=ev.clientX;st.ly0=ev.clientY;extend(ev);
+    }
+    dirty=true;return}
   if(cz.touches.has(e.pointerId)){cz.touches.set(e.pointerId,cz.xy(e));cz.update()}
 });
 function up(e){
