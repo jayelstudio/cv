@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-title" content="Vector Lab">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#1b1b1d">
-<meta name="app-version" content="2026.12.21.6">
+<meta name="app-version" content="2026.12.22.1">
 <title>Vector Lab</title>
 <link rel="manifest" href="vectorlab.webmanifest">
 <link rel="apple-touch-icon" href="icons/colorlab-180.png">
@@ -55,6 +55,7 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.75;str
 <nav id="rail" class="float">
   <button data-t="pen" class="on" aria-label="Vector pen"><svg class="i" viewBox="0 0 24 24"><path d="M15.707 21.293a1 1 0 0 1-1.414 0l-1.586-1.586a1 1 0 0 1 0-1.414l5.586-5.586a1 1 0 0 1 1.414 0l1.586 1.586a1 1 0 0 1 0 1.414z"/><path d="m18 13-1.375-6.874a1 1 0 0 0-.746-.776L3.235 2.028a1 1 0 0 0-1.207 1.207L5.35 15.879a1 1 0 0 0 .776.746L13 18"/><path d="m2.3 2.3 7.286 7.286"/><circle cx="11" cy="11" r="2"/></svg></button>
   <button data-t="erase" aria-label="Eraser"><svg class="i" viewBox="0 0 24 24"><path d="M21 21H8a2 2 0 0 1-1.42-.587l-3.994-3.999a2 2 0 0 1 0-2.828l10-10a2 2 0 0 1 2.829 0l5.999 6a2 2 0 0 0 0 2.828L12.834 21"/><path d="m5.082 11.09 8.828 8.828"/></svg></button>
+  <button data-t="fill" aria-label="Fill"><svg class="i" viewBox="0 0 24 24"><path d="m19 11-8-8-8.6 8.6a2 2 0 0 0 0 2.8l5.2 5.2c.8.8 2 .8 2.8 0L19 11Z"/><path d="m5 2 5 5"/><path d="M2 13h15"/><path d="M22 20a2 2 0 1 1-4 0c0-1.6 1.7-2.4 2-4 .3 1.6 2 2.4 2 4Z"/></svg></button>
   <button data-t="select" aria-label="Select and move"><svg class="i" viewBox="0 0 24 24"><path d="M4.037 4.688a.495.495 0 0 1 .651-.651l16 6.5a.5.5 0 0 1-.063.947l-6.124 1.58a2 2 0 0 0-1.438 1.435l-1.579 6.126a.5.5 0 0 1-.947.063z"/></svg></button>
   <button id="swBtn" class="sw" aria-label="Color"></button>
 </nav>
@@ -213,24 +214,29 @@ const capsule=(a,b,R)=>hull([...circle(a[0],a[1],R,18).slice(0,-1),...circle(b[0
 
 /* ---------- view ---------- */
 const base=$('base'),live=$('live'),bx=base.getContext('2d'),lx=live.getContext('2d');
-let V={s:1,x:0,y:0},dpr=1,sel=null;
+/* view: scale s, rotation r (radians), offset x,y. screen = R(r)*s*page + (x,y) */
+let V={s:1,r:0,x:0,y:0},dpr=1,sel=null;
+const vm=()=>{const c=Math.cos(V.r)*V.s,n=Math.sin(V.r)*V.s;return[c,n,-n,c,V.x,V.y]};
+const setView=(ctx)=>{const m=vm();ctx.setTransform(dpr*m[0],dpr*m[1],dpr*m[2],dpr*m[3],dpr*m[4],dpr*m[5])};
+/* place the view so page point P lands at screen point C */
+function anchor(P,C){const c=Math.cos(V.r)*V.s,n=Math.sin(V.r)*V.s;V.x=C[0]-(c*P[0]-n*P[1]);V.y=C[1]-(n*P[0]+c*P[1])}
 /* fit: the whole page on screen (100% on the iPad it was made on) */
-function fit(){const w=innerWidth,h=innerHeight,s=Math.min(w/PW,h/PH);V={s,x:(w-PW*s)/2,y:(h-PH*s)/2};redraw()}
+function fit(){const w=innerWidth,h=innerHeight,s=Math.min(w/PW,h/PH);V={s,r:0,x:(w-PW*s)/2,y:(h-PH*s)/2};redraw()}
 function resize(){dpr=window.devicePixelRatio||1;for(const c of[base,live]){c.width=Math.round(innerWidth*dpr);c.height=Math.round(innerHeight*dpr)}redraw()}
-const toPage=(cx,cy)=>[(cx-V.x)/V.s,(cy-V.y)/V.s];
+const toPage=(cx,cy)=>{const dx=cx-V.x,dy=cy-V.y,c=Math.cos(V.r),n=Math.sin(V.r);return[(c*dx+n*dy)/V.s,(-n*dx+c*dy)/V.s]};
 function redraw(){
   bx.setTransform(1,0,0,1,0,0);bx.clearRect(0,0,base.width,base.height);
-  bx.setTransform(dpr*V.s,0,0,dpr*V.s,dpr*V.x,dpr*V.y);
+  setView(bx);
   bx.shadowColor='#0007';bx.shadowBlur=18*dpr;bx.fillStyle='#fff';bx.fillRect(0,0,PW,PH);bx.shadowBlur=0;
   bx.save();bx.beginPath();bx.rect(0,0,PW,PH);bx.clip();
   for(const s of strokes){bx.fillStyle=s.color;bx.fill(pathOf(s))}
   bx.restore();
   if(sel){const b=sel.bb,p=4/V.s;bx.strokeStyle='#3d9bff';bx.lineWidth=1.5/V.s;bx.setLineDash([6/V.s,4/V.s]);bx.strokeRect(b[0]-p,b[1]-p,b[2]-b[0]+2*p,b[3]-b[1]+2*p);bx.setLineDash([])}
-  $('info').textContent=Math.round(V.s*100)+'% · '+strokes.length+(strokes.length===1?' shape':' shapes');
+  const deg=Math.round(((V.r*180/Math.PI)%360+360)%360);$('info').textContent=Math.round(V.s*100)+'%'+(deg?' · '+deg+'°':'')+' · '+strokes.length+(strokes.length===1?' shape':' shapes');
 }
 function drawLive(s,ring){
   lx.setTransform(1,0,0,1,0,0);lx.clearRect(0,0,live.width,live.height);
-  lx.setTransform(dpr*V.s,0,0,dpr*V.s,dpr*V.x,dpr*V.y);
+  setView(lx);
   if(s){lx.fillStyle=s.color;lx.fill(s.path)}
   if(ring){lx.beginPath();lx.arc(ring[0],ring[1],ring[2],0,7);lx.lineWidth=1.5/V.s;lx.strokeStyle='#0008';lx.stroke();lx.lineWidth=.8/V.s;lx.strokeStyle='#fff';lx.stroke()}
 }
@@ -362,6 +368,33 @@ function eraseCaps(caps){
 function flushErase(){if(!er)return;er.raf=0;if(!er.caps.length)return;const r=eraseCaps(er.caps);er.caps=[];if(r){strokes=r;redraw()}}
 function queueErase(p){er.caps.push(capsule(er.last,p,S.esize/2));er.last=p;if(!er.raf)er.raf=requestAnimationFrame(flushErase)}
 
+/* ---------- fill ----------
+   Tap inside an area closed off by shapes (any colors) to fill it. The fill reaches under the surrounding lines and sits
+   below them, so no hairline gap shows at the edge. Same color as the lines: it merges into them. Tap on a shape: recolor it. */
+const inRing=(p,r)=>{let c=false;for(let i=0,j=r.length-1;i<r.length;j=i++){const a=r[i],b=r[j];if((a[1]>p[1])!==(b[1]>p[1])&&p[0]<(b[0]-a[0])*(p[1]-a[1])/(b[1]-a[1])+a[0])c=!c}return c};
+function fillAt(p){
+  for(let i=strokes.length-1;i>=0;i--){const s=strokes[i];if(!bbHit(s.bb,[p[0],p[1],p[0],p[1]])||!HIT.isPointInPath(pathOf(s),p[0],p[1]))continue;
+    if(s.color===S.color){flash('Already this color');return}commit(strokes.map(x=>x===s?mkShape(s.poly,S.color):x));return}
+  if(!strokes.length){flash('Nothing to fill yet');return}
+  let U;try{U=PC.union(...strokes.map(s=>s.poly))}catch(e){flash('Could not fill here');return}
+  for(const pg of U){
+    if(!inRing(p,pg[0]))continue;
+    const k=pg.findIndex((r,i)=>i>0&&inRing(p,r));if(k<0)continue;
+    let region;
+    try{const others=U.filter(o=>o!==pg);region=[[pg[0],...pg.filter((r,i)=>i>0&&i!==k)]];if(others.length)region=PC.difference(region,...others)}catch(e){flash('Could not fill here');return}
+    /* keep only the piece that holds the tapped area */
+    region=region.filter(rp=>inRing(p,rp[0]));if(!region.length){flash('Could not fill here');return}
+    region=tidy(region);const rb=polyBB(region);
+    const same=strokes.filter(s=>s.color===S.color&&overlaps(region,rb,s)),under=strokes.findIndex(s=>overlaps(region,rb,s));
+    let next;
+    if(same.length){let m;try{m=tidy(PC.union(region,...same.map(s=>s.poly)))}catch(e){m=region}const at=strokes.indexOf(same[0]),n=mkShape(m,S.color);
+      next=strokes.filter(s=>!same.includes(s));next.splice(Math.min(at,next.length),0,n)}
+    else{next=strokes.slice();next.splice(under<0?next.length:under,0,mkShape(region,S.color))}
+    commit(next);return;
+  }
+  flash('This area is not closed, so there is nothing to fill');
+}
+
 /* ---------- select and move ---------- */
 let mv=null;
 const HIT=document.createElement('canvas').getContext('2d');
@@ -383,6 +416,7 @@ function startTool(e){
   closePops();const s=sample(e);act={id:e.pointerId,t:s.t,x:e.clientX,y:e.clientY,touch:e.pointerType==='touch'};
   if(tool==='pen'){if(e.pointerType==='pen'&&!(e.pressure>0))act.pend=true;else penDown(s.p[0],s.p[1],s.pr)}
   else if(tool==='erase'){er={last:s.p,start:strokes,caps:[],raf:0};drawLive(null,[s.p[0],s.p[1],S.esize/2]);queueErase(s.p)}
+  else if(tool==='fill'){fillAt(s.p)}
   else{const h=pick(s.p);if(h){sel=h;mv={from:s.p,orig:h,dx:0,dy:0}}else{sel=null;mv=null}selUI();redraw()}
 }
 function moveTool(e){
@@ -404,7 +438,7 @@ stage.addEventListener('pointerdown',e=>{
   if(e.pointerType==='pen'||e.pointerType==='mouse'||(!penSeen&&e.pointerType==='touch'&&!touches.size&&!act)){if(!act)startTool(e);return}
   /* a second finger turns a finger stroke into a pinch */
   if(act&&act.touch){if(er){strokes=er.start;er=null}st=null;mv=null;touches.set(act.id,[act.x,act.y]);act=null;drawLive(null);redraw()}
-  touches.set(e.pointerId,[e.clientX,e.clientY]);gest=null;
+  touches.set(e.pointerId,[e.clientX,e.clientY]);startGest();
 });
 stage.addEventListener('pointermove',e=>{
   if(act&&e.pointerId===act.id){
@@ -414,15 +448,21 @@ stage.addEventListener('pointermove',e=>{
   }
   if(!touches.has(e.pointerId))return;touches.set(e.pointerId,[e.clientX,e.clientY]);
   const T=[...touches.values()];
-  if(T.length===1){if(!gest||gest.n!==1)gest={n:1,x:T[0][0],y:T[0][1],v:{...V}};V.x=gest.v.x+T[0][0]-gest.x;V.y=gest.v.y+T[0][1]-gest.y;redraw();return}
+  if(T.length===1){if(!gest||gest.n!==1)startGest();V.x=gest.v.x+T[0][0]-gest.x;V.y=gest.v.y+T[0][1]-gest.y;redraw();return}
   const c=[(T[0][0]+T[1][0])/2,(T[0][1]+T[1][1])/2],d=Math.hypot(T[0][0]-T[1][0],T[0][1]-T[1][1]);
-  if(!gest||gest.n!==2)gest={n:2,c,d,v:{...V}};
-  const s=Math.max(.2,Math.min(12,gest.v.s*d/gest.d)),px=(gest.c[0]-gest.v.x)/gest.v.s,py=(gest.c[1]-gest.v.y)/gest.v.s;
-  V={s,x:c[0]-px*s,y:c[1]-py*s};redraw();
+  const ang=Math.atan2(T[1][1]-T[0][1],T[1][0]-T[0][0]);
+  if(!gest||gest.n!==2)startGest();
+  let da=ang-gest.ang;da=Math.atan2(Math.sin(da),Math.cos(da));let r=gest.v.r+da;r=Math.atan2(Math.sin(r),Math.cos(r));const q=Math.PI/2,k=Math.round(r/q);if(Math.abs(r-k*q)<4*Math.PI/180)r=k*q;
+  V.s=Math.max(.2,Math.min(12,gest.v.s*d/gest.d));V.r=r;anchor(gest.P,c);redraw();
 });
-function up(e){if(act&&e.pointerId===act.id){if(e.type==='pointercancel'){st=null;drawLive(null);if(er){strokes=er.start;er=null;redraw()}act=null}else endTool(e);return}touches.delete(e.pointerId);gest=null}
+/* a gesture measures from where the fingers first touched (or from the fingers left after one lifts) */
+function startGest(){const T=[...touches.values()];
+  if(T.length===1)gest={n:1,x:T[0][0],y:T[0][1],v:{...V}};
+  else if(T.length>=2){const c=[(T[0][0]+T[1][0])/2,(T[0][1]+T[1][1])/2];gest={n:2,c,d:Math.hypot(T[0][0]-T[1][0],T[0][1]-T[1][1])||1,ang:Math.atan2(T[1][1]-T[0][1],T[1][0]-T[0][0]),v:{...V},P:toPage(c[0],c[1])}}
+  else gest=null}
+function up(e){if(act&&e.pointerId===act.id){if(e.type==='pointercancel'){st=null;drawLive(null);if(er){strokes=er.start;er=null;redraw()}act=null}else endTool(e);return}if(touches.delete(e.pointerId))startGest()}
 stage.addEventListener('pointerup',up);stage.addEventListener('pointercancel',up);
-stage.addEventListener('wheel',e=>{e.preventDefault();const k=Math.exp(-e.deltaY*.002),s=Math.max(.2,Math.min(12,V.s*k)),px=(e.clientX-V.x)/V.s,py=(e.clientY-V.y)/V.s;V={s,x:e.clientX-px*s,y:e.clientY-py*s};redraw()},{passive:false});
+stage.addEventListener('wheel',e=>{e.preventDefault();const P=toPage(e.clientX,e.clientY);V.s=Math.max(.2,Math.min(12,V.s*Math.exp(-e.deltaY*.002)));anchor(P,[e.clientX,e.clientY]);redraw()},{passive:false});
 stage.addEventListener('dblclick',()=>fit());
 
 /* ---------- export ----------
