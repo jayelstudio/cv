@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-title" content="Vector Lab">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#1b1b1d">
-<meta name="app-version" content="2026.12.22.2">
+<meta name="app-version" content="2026.12.22.3">
 <title>Vector Lab</title>
 <link rel="manifest" href="vectorlab.webmanifest">
 <link rel="apple-touch-icon" href="icons/colorlab-180.png">
@@ -54,6 +54,7 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.75;str
 <div id="selBar" class="float" hidden><button id="sDup">Duplicate</button><button id="sDel">Delete</button><button id="sDone">Done</button></div>
 <nav id="rail" class="float">
   <button data-t="pen" class="on" aria-label="Vector pen"><svg class="i" viewBox="0 0 24 24"><path d="M15.707 21.293a1 1 0 0 1-1.414 0l-1.586-1.586a1 1 0 0 1 0-1.414l5.586-5.586a1 1 0 0 1 1.414 0l1.586 1.586a1 1 0 0 1 0 1.414z"/><path d="m18 13-1.375-6.874a1 1 0 0 0-.746-.776L3.235 2.028a1 1 0 0 0-1.207 1.207L5.35 15.879a1 1 0 0 0 .776.746L13 18"/><path d="m2.3 2.3 7.286 7.286"/><circle cx="11" cy="11" r="2"/></svg></button>
+  <button data-t="brush" aria-label="Brush pen"><svg class="i" viewBox="0 0 24 24"><path d="m11 10 3 3"/><path d="M6.5 21A3.5 3.5 0 1 0 3 17.5a2.62 2.62 0 0 1-.708 1.792A1 1 0 0 0 3 21z"/><path d="M9.969 17.031 21.378 5.624a1 1 0 0 0-3.002-3.002L6.967 14.031"/></svg></button>
   <button data-t="erase" aria-label="Eraser"><svg class="i" viewBox="0 0 24 24"><path d="M21 21H8a2 2 0 0 1-1.42-.587l-3.994-3.999a2 2 0 0 1 0-2.828l10-10a2 2 0 0 1 2.829 0l5.999 6a2 2 0 0 0 0 2.828L12.834 21"/><path d="m5.082 11.09 8.828 8.828"/></svg></button>
   <button data-t="fill" aria-label="Fill"><svg class="i" viewBox="0 0 24 24"><path d="m19 11-8-8-8.6 8.6a2 2 0 0 0 0 2.8l5.2 5.2c.8.8 2 .8 2.8 0L19 11Z"/><path d="m5 2 5 5"/><path d="M2 13h15"/><path d="M22 20a2 2 0 1 1-4 0c0-1.6 1.7-2.4 2-4 .3 1.6 2 2.4 2 4Z"/></svg></button>
   <button data-t="select" aria-label="Select and move"><svg class="i" viewBox="0 0 24 24"><path d="M4.037 4.688a.495.495 0 0 1 .651-.651l16 6.5a.5.5 0 0 1-.063.947l-6.124 1.58a2 2 0 0 0-1.438 1.435l-1.579 6.126a.5.5 0 0 1-.947.063z"/></svg></button>
@@ -67,6 +68,18 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.75;str
   <label class="sl"><span>Pressure curve</span><b id="vCurve"></b><input id="tCurve" type="range" min="0" max="100"></label>
   <label class="sl"><span>Pressure taper</span><b id="vTaper"></b><input id="tTaper" type="range" min="0" max="100"></label>
   <button id="penReset">Reset brush</button>
+</div>
+<div id="popBrushP" class="float pop" hidden>
+  <h3>Brush pen</h3>
+  <label class="sl"><span>Size</span><b id="vbSize"></b><input id="tbSize" type="range" min="1" max="60" step=".5"></label>
+  <label class="sl"><span>Pressure</span><b id="vbPres"></b><input id="tbPres" type="range" min="0" max="100"></label>
+  <label class="sl"><span>Speed thinning</span><b id="vbSpeed"></b><input id="tbSpeed" type="range" min="0" max="100"></label>
+  <label class="sl"><span>Tip angle</span><b id="vbAngle"></b><input id="tbAngle" type="range" min="0" max="180"></label>
+  <label class="sl"><span>Tip roundness</span><b id="vbRound"></b><input id="tbRound" type="range" min="10" max="100"></label>
+  <label class="sl"><span>Smoothing</span><b id="vbSmooth"></b><input id="tbSmooth" type="range" min="0" max="100"></label>
+  <label class="sl"><span>Pressure curve</span><b id="vbCurve"></b><input id="tbCurve" type="range" min="0" max="100"></label>
+  <label class="sl"><span>Pressure taper</span><b id="vbTaper"></b><input id="tbTaper" type="range" min="0" max="100"></label>
+  <button id="brushReset">Reset brush</button>
 </div>
 <div id="popErase" class="float pop" hidden>
   <h3>Eraser</h3>
@@ -122,7 +135,11 @@ let strokes=[],uid=1;
 const PEN_DEF={size:10,pres:70,smooth:30,curve:50,taper:30};
 const S={...PEN_DEF,color:'#111111',esize:16,emode:'partial'};
 try{Object.assign(S,JSON.parse(localStorage.getItem('vectorlab.settings')||'{}'))}catch(e){}
-const saveSettings=()=>{try{localStorage.setItem('vectorlab.settings',JSON.stringify(S))}catch(e){}};
+const saveSettings=()=>{try{localStorage.setItem('vectorlab.settings',JSON.stringify(S));localStorage.setItem('vectorlab.brush',JSON.stringify(B))}catch(e){}};
+/* brush pen: its own settings. Pointed ends always; speed thins fast strokes; the tip is an angled, flattened brush */
+const BRUSH_DEF={size:14,pres:85,smooth:30,curve:50,taper:35,speed:40,angle:45,round:55};
+const B={...BRUSH_DEF};try{Object.assign(B,JSON.parse(localStorage.getItem('vectorlab.brush')||'{}'))}catch(e){}
+let PS=S;
 const COLORS=['#111111','#5b5b60','#c8102e','#e8710a','#f2c200','#2e9e44','#1565c0','#6a1b9a','#8d5524','#ffffff'];
 
 /* ---------- geometry ---------- */
@@ -267,15 +284,15 @@ async function load(){try{const d=await db();const v=await new Promise(r=>{const
 
 /* ---------- tools ---------- */
 let tool='pen';
-const pops={pen:'popPen',erase:'popErase'};
-function closePops(){['popPen','popErase','popColor'].forEach(i=>$(i).hidden=true)}
+const pops={pen:'popPen',brush:'popBrushP',erase:'popErase'};
+function closePops(){['popPen','popBrushP','popErase','popColor'].forEach(i=>$(i).hidden=true)}
 $('rail').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(!b)return;const t=b.dataset.t,again=t===tool;
-  tool=t;[...$('rail').querySelectorAll('[data-t]')].forEach(x=>x.classList.toggle('on',x.dataset.t===t));
+  tool=t;PS=t==='brush'?B:S;[...$('rail').querySelectorAll('[data-t]')].forEach(x=>x.classList.toggle('on',x.dataset.t===t));
   const p=pops[t];const open=p&&!$(p).hidden;closePops();if(again&&p&&!open)$(p).hidden=false;
   if(t!=='select'){sel=null;selUI();redraw()}});
 $('swBtn').onclick=()=>{const o=!$('popColor').hidden;closePops();$('popColor').hidden=o};
-const SL={};
-function bindSl(id,key,fmt){const i=$('t'+id),v=$('v'+id),show=()=>{i.value=S[key];v.textContent=fmt(S[key])};SL[key]=show;show();i.oninput=()=>{S[key]=+i.value;v.textContent=fmt(S[key]);saveSettings()}}
+const SL={},SLB={};
+function bindSl(id,key,fmt,O=S){const i=$('t'+id),v=$('v'+id),show=()=>{i.value=O[key];v.textContent=fmt(O[key])};(O===S?SL:SLB)[key]=show;show();i.oninput=()=>{O[key]=+i.value;v.textContent=fmt(O[key]);saveSettings()}}
 bindSl('Size','size',v=>v+' pt');bindSl('Pres','pres',v=>v+'%');bindSl('Smooth','smooth',v=>v+'%');bindSl('Curve','curve',v=>(v<40?'Light':v>60?'Firm':'Even')+' · '+v);bindSl('Taper','taper',v=>v?v+'%':'Off');bindSl('ESize','esize',v=>v+' pt');
 function eModeUI(){[...$('eMode').children].forEach(b=>b.classList.toggle('on',b.dataset.m===S.emode))}
 $('eMode').onclick=e=>{const b=e.target.closest('[data-m]');if(!b)return;S.emode=b.dataset.m;eModeUI();saveSettings()};eModeUI();
@@ -284,6 +301,10 @@ $('sws').onclick=e=>{const b=e.target.closest('[data-c]');if(!b)return;S.color=b
 function sureTap(b,label,fn){if(!b.classList.contains('sure')){b.dataset.t=b.dataset.t||b.textContent;b.classList.add('sure');b.textContent=label;clearTimeout(b._t);b._t=setTimeout(()=>{b.classList.remove('sure');b.textContent=b.dataset.t},2500);return}clearTimeout(b._t);b.classList.remove('sure');b.textContent=b.dataset.t;fn()}
 /* reset brush: two taps, back to the pen defaults (color stays) */
 $('penReset').onclick=()=>sureTap($('penReset'),'Tap to reset',()=>{Object.assign(S,PEN_DEF);for(const k in PEN_DEF)SL[k]&&SL[k]();saveSettings();flash('Pen reset')});
+{const cv=v=>(v<40?'Light':v>60?'Firm':'Even')+' · '+v,pc=v=>v+'%';
+ bindSl('bSize','size',v=>v+' pt',B);bindSl('bPres','pres',pc,B);bindSl('bSpeed','speed',v=>v?v+'%':'Off',B);bindSl('bAngle','angle',v=>v+'°',B);
+ bindSl('bRound','round',v=>v>=100?'Round':v+'%',B);bindSl('bSmooth','smooth',pc,B);bindSl('bCurve','curve',cv,B);bindSl('bTaper','taper',v=>v?v+'%':'Off',B)}
+$('brushReset').onclick=()=>sureTap($('brushReset'),'Tap to reset',()=>{Object.assign(B,BRUSH_DEF);for(const k in BRUSH_DEF)SLB[k]&&SLB[k]();saveSettings();flash('Brush pen reset')});
 $('clear').onclick=()=>sureTap($('clear'),'Tap to clear',()=>{if(strokes.length){sel=null;selUI();commit([])}});
 
 /* ---------- pen ----------
@@ -294,13 +315,17 @@ $('clear').onclick=()=>sureTap($('clear'),'Tap to clear',()=>{if(strokes.length)
    Points are thinned as they arrive and a kept point never changes; only the end taper is applied on lift. */
 let st=null;
 const P_LO=.03,P_HI=.65;
-function wOf(p){const n=Math.max(0,Math.min(1,(p-P_LO)/(P_HI-P_LO))),c=Math.pow(n,Math.pow(2,(S.curve-50)/30));return Math.max(.04*S.size,S.size*(1-S.pres/100*(1-c)))}
-const taperLen=()=>S.taper/100*Math.max(S.size*12,90);
+function wOf(p){const n=Math.max(0,Math.min(1,(p-P_LO)/(P_HI-P_LO))),c=Math.pow(n,Math.pow(2,(PS.curve-50)/30)*(PS===B?1.25:1));return Math.max((PS===B?.02:.04)*PS.size,PS.size*(1-PS.pres/100*(1-c)))}
+/* brush pen: fast strokes get thinner, and the angled flat tip makes some directions thicker than others */
+const isBrush=()=>PS===B;
+const BMIN=()=>.03*B.size;
+function brushK(dx,dy){const r=B.round/100,a=Math.atan2(dy,dx)-B.angle*Math.PI/180;return(r+(1-r)*Math.abs(Math.sin(a)))*(1/(1+B.speed/100*1.6*st.v))}
+const taperLen=()=>{const t=PS.taper/100*Math.max(PS.size*12,90);return isBrush()?Math.max(t,B.size*2):t};
 const ease=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t)};
 /* start: from the touch-down width, the line grows toward the pressure width over the taper length */
 function startW(w,d){const L=taperLen();if(!L||d>=L||w<=st.w0)return w;return st.w0+(w-st.w0)*ease(d/L)}
 function penDown(x,y,p){
-  st={S:[x,y],p,pRaw:p,cand:[],eps:Math.min(.12,.2/V.s),fin:new Path2D()};st.w0=wOf(p);
+  st={S:[x,y],p,pRaw:p,cand:[],eps:Math.min(.12,.2/V.s),fin:new Path2D(),v:0,dir:null,t:performance.now()};st.w0=isBrush()?BMIN():wOf(p);
   const P=[x,y,st.w0,0];st.last=P;st.k=[P];addRing(st.fin,dotPiece(P));drawPen();
 }
 /* streaming simplify: a candidate point is dropped while a straight piece from the last kept point still passes within
@@ -322,26 +347,33 @@ function drawPen(){
   if(T){const q=segPiece(K,T);if(q)addRing(P,q);addRing(P,dotPiece(T))}
   drawLive({color:S.color,path:P});
 }
-function penMove(x,y,p){
-  const lr=S.smooth/100*14/Math.max(.35,V.s),d=Math.hypot(x-st.S[0],y-st.S[1]);
+function penMove(x,y,p,t){
+  const lr=PS.smooth/100*14/Math.max(.35,V.s),d=Math.hypot(x-st.S[0],y-st.S[1]);
   if(d>lr){const k=1-lr/d;st.S[0]+=(x-st.S[0])*k;st.S[1]+=(y-st.S[1])*k}
   /* quick pressure response; every sample counts, even when the Pencil barely moves (that's where lift-off happens) */
   st.p+=(p-st.p)*.6;st.pRaw=p;
   const L=st.last,step=Math.hypot(st.S[0]-L[0],st.S[1]-L[1]);if(step<.9/V.s)return;
-  const dd=L[3]+step,P=[st.S[0],st.S[1],startW(wOf(st.p),dd),dd];st.last=P;feedPt(P);drawPen();
+  const dd=L[3]+step;let w=wOf(st.p);
+  if(isBrush()){
+    /* speed in screen points per ms, smoothed; direction smoothed so the tip angle doesn't flicker */
+    const dt=Math.max(1,(t||performance.now())-st.t);st.t=t||performance.now();st.v+=(step*V.s/dt-st.v)*.3;
+    const ux=(st.S[0]-L[0])/step,uy=(st.S[1]-L[1])/step;st.dir=st.dir?[st.dir[0]*.6+ux*.4,st.dir[1]*.6+uy*.4]:[ux,uy];
+    w*=brushK(st.dir[0],st.dir[1]);
+  }
+  const P=[st.S[0],st.S[1],startW(w,dd),dd];st.last=P;feedPt(P);drawPen();
 }
 function penUp(x,y){
   if(!st)return;const L=st.last,step=Math.hypot(x-L[0],y-L[1]);
   /* the end point takes the last pressure the Pencil reported before lifting */
-  const wEnd=Math.min(wOf(Math.min(st.p,st.pRaw)),L[2]);
+  const wEnd=isBrush()?BMIN():Math.min(wOf(Math.min(st.p,st.pRaw)),L[2]);
   if(step>.5)feedPt([x,y,wEnd,L[3]+step]);else if(st.cand.length)st.cand[st.cand.length-1]=[L[0],L[1],wEnd,L[3]];else feedPt([L[0],L[1],wEnd,L[3]+.01]);
   if(st.cand.length)keepPt(st.cand[st.cand.length-1]);
   let pts=st.k;const Lt=taperLen();
   if(Lt&&pts.length>1){
     /* end: find where the width last stopped falling, then spread that fall over at least the taper length */
-    const n=pts.length,tot=pts[n-1][3],we=pts[n-1][2];let j=n-1;while(j>0&&pts[j-1][2]>pts[j][2]+.03*S.size)j--;
+    const n=pts.length,tot=pts[n-1][3],we=pts[n-1][2];let j=n-1;while(j>0&&pts[j-1][2]>pts[j][2]+.03*PS.size)j--;
     const plateau=pts[j][2];
-    if(plateau-we>.05*S.size){
+    if(plateau-we>.05*PS.size){
       const span=Math.max(Lt,tot-pts[j][3]),from=tot-span,stepT=Math.max(.3,span/40),dense=[pts[0]];
       for(let i=1;i<n;i++){const A=pts[i-1],B=pts[i],Ls=B[3]-A[3];
         if(B[3]>from&&Ls>stepT)for(let d=Math.max(A[3],from)+stepT;d<B[3]-stepT*.5;d+=stepT){const t=(d-A[3])/Ls;dense.push([A[0]+(B[0]-A[0])*t,A[1]+(B[1]-A[1])*t,A[2]+(B[2]-A[2])*t,d])}
@@ -419,20 +451,20 @@ const stage=$('stage');let penSeen=false;const touches=new Map();let gest=null,a
 function sample(e){return{p:toPage(e.clientX,e.clientY),pr:e.pointerType==='pen'?(e.pressure||0):.5,t:e.timeStamp}}
 function startTool(e){
   closePops();const s=sample(e);act={id:e.pointerId,t:s.t,x:e.clientX,y:e.clientY,touch:e.pointerType==='touch'};
-  if(tool==='pen'){if(e.pointerType==='pen'&&!(e.pressure>0))act.pend=true;else penDown(s.p[0],s.p[1],s.pr)}
+  if(tool==='pen'||tool==='brush'){if(e.pointerType==='pen'&&!(e.pressure>0))act.pend=true;else penDown(s.p[0],s.p[1],s.pr)}
   else if(tool==='erase'){er={last:s.p,start:strokes,caps:[],raf:0};drawLive(null,[s.p[0],s.p[1],S.esize/2]);queueErase(s.p)}
   else if(tool==='fill'){fillAt(s.p)}
   else{const h=pick(s.p);if(h){sel=h;mv={from:s.p,orig:h,dx:0,dy:0}}else{sel=null;mv=null}selUI();redraw()}
 }
 function moveTool(e){
   const s=sample(e);
-  if(tool==='pen'){if(act.pend){if(!(e.pressure>0))return;act.pend=false;penDown(s.p[0],s.p[1],s.pr);return}if(st)penMove(s.p[0],s.p[1],s.pr||st.p)}
+  if(tool==='pen'||tool==='brush'){if(act.pend){if(!(e.pressure>0))return;act.pend=false;penDown(s.p[0],s.p[1],s.pr);return}if(st)penMove(s.p[0],s.p[1],s.pr||st.p,s.t)}
   else if(tool==='erase'){drawLive(null,[s.p[0],s.p[1],S.esize/2]);queueErase(s.p)}
   else if(mv){mv.dx=s.p[0]-mv.from[0];mv.dy=s.p[1]-mv.from[1];const n=moved(mv.orig,mv.dx,mv.dy);strokes=strokes.map(x=>x===sel?n:x);sel=n;redraw()}
 }
 function endTool(e){
   const s=e?sample(e):null;
-  if(tool==='pen'){if(st)penUp(s?s.p[0]:st.S[0],s?s.p[1]:st.S[1])}
+  if(tool==='pen'||tool==='brush'){if(st)penUp(s?s.p[0]:st.S[0],s?s.p[1]:st.S[1])}
   else if(tool==='erase'&&er){cancelAnimationFrame(er.raf);er.raf=0;flushErase();drawLive(null);const before=er.start,after=strokes;er=null;if(after!==before){strokes=before;commit(after)}}
   else if(mv){const before=strokes.map(x=>x===sel?mv.orig:x),after=strokes;mv=null;if(after.some((x,i)=>x!==before[i])){strokes=before;commit(after)}}
   act=null;
@@ -489,7 +521,7 @@ addEventListener('resize',()=>{resize();fit()});
 /* write right away when the app goes to the background, so the last change is never lost */
 addEventListener('visibilitychange',()=>{if(document.hidden&&saveNow){clearTimeout(saveT);saveNow()}});addEventListener('pagehide',()=>{if(saveNow){clearTimeout(saveT);saveNow()}});
 resize();fit();load();
-window.VL={get strokes(){return strokes},polyArea,strokeToPoly,get st(){return st},toSVG,get V(){return V},S};
+window.VL={B,get strokes(){return strokes},polyArea,strokeToPoly,get st(){return st},toSVG,get V(){return V},S};
 }
 </script>
 </body>
