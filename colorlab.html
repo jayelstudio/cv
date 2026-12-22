@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-title" content="Color Lab">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#1b1b1d">
-<meta name="app-version" content="2026.12.20.8">
+<meta name="app-version" content="2026.12.22.1">
 <link rel="manifest" href="colorlab.webmanifest">
 <link rel="apple-touch-icon" href="icons/colorlab-180.png">
 <link rel="icon" href="icons/colorlab-192.png">
@@ -156,8 +156,8 @@ input[type=range]::-moz-range-thumb{width:24px;height:24px;border:0;border-radiu
 svg.li{width:30px;height:30px;stroke-width:1.35}
 svg.lu{width:26px;height:26px;stroke-width:1.75}
 #popTool{max-height:calc(100vh - 20px);overflow-y:auto;overscroll-behavior:contain}
-#softExtra{display:grid;gap:10px}#softExtra[hidden]{display:none}
-#softExtra h4{margin:6px 0 -2px;font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--dim)}
+#softExtra,#erExtra{display:grid;gap:10px}
+#softExtra h4,#erExtra h4{margin:6px 0 -2px;font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--dim)}
 /* pencil, brush and eraser icons: Lucide (lucide.dev), ISC license */
 .recentb{display:flex;flex-direction:column;gap:2px;padding:4px 0;margin:2px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
 #rail .recentb button{height:52px;display:flex;flex-direction:column;gap:1px}
@@ -230,7 +230,19 @@ svg.lu{width:26px;height:26px;stroke-width:1.75}
 .msg{position:fixed;left:50%;top:70px;transform:translateX(-50%);background:#000d;color:#fff;padding:8px 16px;border-radius:999px;font-size:14px;z-index:8;pointer-events:none}
 .iconbtn{width:48px;min-height:44px;padding:0;border-radius:10px;background:#2c2c31}
 .iconbtn.spin svg{animation:sp .9s linear infinite}
-#zoomLvl{position:absolute;z-index:3;left:max(14px,env(safe-area-inset-left));bottom:max(14px,env(safe-area-inset-bottom));padding:6px 12px;border-radius:999px;background:#000;color:#fff;font:600 14px Inter,sans-serif;font-variant-numeric:tabular-nums;opacity:.65;pointer-events:none}
+#blBar{position:absolute;z-index:3;left:max(14px,env(safe-area-inset-left));bottom:max(14px,env(safe-area-inset-bottom));display:flex;align-items:center;gap:8px;pointer-events:none}
+#penBtn{pointer-events:auto;position:relative;min-height:33px;padding:0 12px;border-radius:999px;background:#000;color:#fff;font:600 14px Inter,sans-serif;opacity:.65}
+#penBtn::after{content:"";position:absolute;inset:-8px -6px}
+#penBtn.on{background:var(--acc);opacity:1}
+#penOut{position:absolute;z-index:2;left:max(14px,env(safe-area-inset-left));bottom:calc(max(14px,env(safe-area-inset-bottom)) + 44px);width:204px;padding:10px 14px;border-radius:14px;background:#000c;color:#fff;font:500 13px/1.6 Inter,sans-serif;font-variant-numeric:tabular-nums;pointer-events:none}
+#penOut div{display:flex;justify-content:space-between;gap:10px;white-space:nowrap}
+#penOut span{color:#ffffffa6}#penOut b{font-weight:600;transition:opacity .2s}
+#penOut.idle b{opacity:.5}
+#penOut i{display:block;height:4px;border-radius:2px;background:#fff3;margin:3px 0 5px;overflow:hidden}
+#penOut i u{display:block;height:100%;width:100%;background:var(--acc);transform-origin:0 0;transform:scaleX(0)}
+#roDir svg{width:14px;height:14px;stroke-width:2.4;vertical-align:-2px;margin-right:5px}
+#eswap,#eraseBtn{touch-action:none;-webkit-touch-callout:none}
+#zoomLvl{padding:6px 12px;border-radius:999px;background:#000;color:#fff;font:600 14px Inter,sans-serif;font-variant-numeric:tabular-nums;opacity:.65;pointer-events:none}
 #eswap{position:absolute;z-index:3;left:max(14px,env(safe-area-inset-left));top:50%;transform:translateY(-50%);width:56px;height:56px;padding:0;border-radius:18px;background:#000;color:#fff;opacity:.65;border:0;transition:opacity .15s,background .15s}
 #eswap svg{width:26px;height:26px}
 #eswap.on{background:var(--acc);opacity:1;box-shadow:0 8px 24px #0008}
@@ -256,7 +268,19 @@ svg.lu{width:26px;height:26px;stroke-width:1.75}
     <button id="cBack">Gallery</button>
     <button id="exp" aria-label="Save image"><svg viewBox="0 0 24 24"><path d="M12 3v12M7.5 7.5L12 3l4.5 4.5"/><path d="M5 12v8h14v-8"/></svg></button>
   </div>
-  <div id="zoomLvl" aria-live="polite">100%</div>
+  <div id="penOut" class="idle" hidden>
+    <div><span>Input</span><b id="roIn">No pen yet</b></div>
+    <div><span>Pressure</span><b id="roP">-</b></div><i><u id="roBar"></u></i>
+    <div><span>Peak pressure</span><b id="roPk">-</b></div>
+    <div><span>Contact</span><b id="roSide">-</b></div>
+    <div><span>Angle</span><b id="roAlt">-</b></div>
+    <div><span>Leans toward</span><b id="roDir">-</b></div>
+    <div id="roRollR" hidden><span>Barrel roll</span><b id="roRoll">-</b></div>
+    <div><span>Speed</span><b id="roV">-</b></div>
+    <div><span>Position</span><b id="roXY">-</b></div>
+    <div><span>Samples</span><b id="roHz">-</b></div>
+  </div>
+  <div id="blBar"><div id="zoomLvl" aria-live="polite">100%</div><button id="penBtn" aria-label="Pen readout" aria-pressed="false">Pen</button></div>
   <button id="eswap" aria-label="Erase with the current tool" aria-pressed="false"><svg class="lu" viewBox="0 0 24 24"><path d="M21 21H8a2 2 0 0 1-1.42-.587l-3.994-3.999a2 2 0 0 1 0-2.828l10-10a2 2 0 0 1 2.829 0l5.999 6a2 2 0 0 0 0 2.828L12.834 21"/><path d="m5.082 11.09 8.828 8.828"/></svg></button>
   <button id="fitBtn" aria-label="Resize to fit"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/><rect x="8" y="8" width="8" height="8" rx="1"/></svg></button>
   <nav id="rail" class="float">
@@ -289,6 +313,11 @@ svg.lu{width:26px;height:26px;stroke-width:1.75}
     <div class="slots g5" id="rowGrade" hidden><button data-gr="2H">2H</button><button data-gr="HB">HB</button><button data-gr="2B">2B</button><button data-gr="6B">6B</button><button data-gr="color">Color</button></div>
     <label class="sl" id="rowRough" hidden><span>Roughness</span><b id="vRough"></b><input id="tRough" type="range" min="0" max="100"></label>
     <label class="sl" id="rowSoft"><span>Softness</span><b id="vSoft"></b><input id="tSoft" type="range" min="0" max="100"></label>
+    <div id="erExtra" hidden>
+      <h4>Pressure</h4>
+      <label class="sl"><span>Size</span><b id="vESize"></b><input id="tESize" type="range" min="0" max="100"></label>
+      <label class="sl"><span>Strength</span><b id="vEFlow"></b><input id="tEFlow" type="range" min="0" max="100"></label>
+    </div>
     <div id="softExtra" hidden>
       <label class="sl"><span>Stabilization</span><b id="vStab"></b><input id="tStab" type="range" min="0" max="100"></label>
       <h4>Pressure</h4>
@@ -879,9 +908,12 @@ function taperK(d,tot,size,ps){
   if(a>0)k=Math.min(k,d/a);if(tot!=null&&b>0)k=Math.min(k,(tot-d)/b);
   return Math.max(.06,Math.min(1,k));
 }
-const radFor=(m,size,p)=>{const s=size/2;return m===10?Math.max(.5,s*softR(p)):m===7?s*(0.9+0.2*p):m===6?s*(0.25+1.25*p):m===9?s:m===5?s*taper(p,'marker',0,.75):m===0?s*(0.4+0.6*p):m===1?s*(0.05+0.95*p):m===3?s*grade().w*taper(p,'pencil',grade().top,.3):s};
+/* eraser: pressure sets how wide it cuts and how much it lifts. Full effect at 60% reported pressure, which is a firm
+   Pencil press; a finger or mouse always erases fully. */
+const erP=p=>Math.max(0,Math.min(1,p/.6));
+const radFor=(m,size,p)=>{const s=size/2;return m===2?Math.max(.5,s*(1-tools.erase.psize/100*(1-erP(p)))):m===10?Math.max(.5,s*softR(p)):m===7?s*(0.9+0.2*p):m===6?s*(0.25+1.25*p):m===9?s:m===5?s*taper(p,'marker',0,.75):m===0?s*(0.4+0.6*p):m===1?s*(0.05+0.95*p):m===3?s*grade().w*taper(p,'pencil',grade().top,.3):s};
 /* pressure: pencil shade varies slightly and a light touch feathers it thin; marker and brush change size only */
-const alphaFor=(m,p)=>{if(m===10)return softA(p);if(m!==3)return 1;const g=grade();return g.lo+(1-g.lo)*p};
+const alphaFor=(m,p)=>{if(m===2)return 1-tools.erase.pflow/100*(1-erP(p));if(m===10)return softA(p);if(m!==3)return 1;const g=grade();return g.lo+(1-g.lo)*p};
 /* brush state along a stroke: direction, distance travelled, paint load. Returns [radius, alpha, angle, load]. */
 function brushDab(B,x,y,r,a){
   if(B.lx!=null){const dx=x-B.lx,dy=y-B.ly,d=Math.hypot(dx,dy);B.dist+=d;if(d>0.01){const na=Math.atan2(dy,dx);if(B.ang==null)B.ang=na;else{const df=((na-B.ang+3*Math.PI)%(2*Math.PI))-Math.PI;B.ang+=df*.35}}}
@@ -1073,7 +1105,7 @@ function openPage(o){
 
 /* ---------- tools and color state ---------- */
 const NAMES={pencil:'Pencil',sharpie:'Outline marker',marker:'Marker',soft:'Soft brush',water:'Watercolor brush',erase:'Eraser'};
-const tools={pencil:{size:10,op:100,soft:0,rough:55,smooth:35,grade:'HB'},sharpie:{size:8,op:100,soft:0,smooth:0,path:true,amt:50,jit:0,pres:true},marker:{size:30,op:70,soft:20,tip:'pointed',smooth:25,medium:'ink',pop:100},water:{size:60,op:45,soft:65,smooth:15,wet:40},soft:{size:90,op:100,flow:20,soft:100,smooth:20,stab:0,psize:60,pflow:80,curve:50,tin:0,tout:0},erase:{size:50,op:100,soft:30}};
+const tools={pencil:{size:10,op:100,soft:0,rough:55,smooth:35,grade:'HB'},sharpie:{size:8,op:100,soft:0,smooth:0,path:true,amt:50,jit:0,pres:true},marker:{size:30,op:70,soft:20,tip:'pointed',smooth:25,medium:'ink',pop:100},water:{size:60,op:45,soft:65,smooth:15,wet:40},soft:{size:90,op:100,flow:20,soft:100,smooth:20,stab:0,psize:60,pflow:80,curve:50,tin:0,tout:0},erase:{size:50,op:100,soft:30,psize:40,pflow:80}};
 let tool='marker',eraseSwap=false;
 let recent=[];
 function hsb2rgb(h,s,v){s/=100;v/=100;const f=n=>{const k=(n+h/60)%6;return v-v*s*Math.max(0,Math.min(k,4-k,1))};return[f(5),f(3),f(1)]}
@@ -1132,7 +1164,8 @@ function loadToolPop(){
   const s=tools[tool],pen=tool==='pencil',mk=tool==='marker',sh=tool==='sharpie',vis=(id,on)=>$(id).hidden=!on;
   $('ptTitle').textContent=(erasing()?'Eraser · ':'')+curBrush().name;
   vis('rowOp',['marker','erase','soft'].includes(tool)&&!isPaint(tool));vis('rowSoft',['marker','erase','soft'].includes(tool)&&!isPaint(tool));
-  vis('rowFlow',tool==='soft');vis('softExtra',tool==='soft');
+  vis('rowFlow',tool==='soft');vis('softExtra',tool==='soft');vis('erExtra',tool==='erase');
+  if(tool==='erase')for(const [k,id] of [['psize','ESize'],['pflow','EFlow']]){$('t'+id).value=s[k];$('v'+id).textContent=s[k]+'%'}
   if(tool==='soft')for(const [k,id] of [['flow','Flow'],['stab','Stab'],['psize','PSize'],['pflow','PFlow'],['curve','PCurve'],['tin','Tin'],['tout','Tout']]){$('t'+id).value=s[k];$('v'+id).textContent=softLabel(k)}
   vis('rowRough',pen);vis('rowGrade',false);if(pen)[...$('rowGrade').children].forEach(b=>b.classList.toggle('on',b.dataset.gr===(tools.pencil.grade||'HB')));vis('rowWet',tool==='water');if(tool==='water'){$('tWet').value=s.wet;$('vWet').textContent=s.wet+'%'}vis('rowSmooth',['pencil','marker','water','soft'].includes(tool));
   vis('rowTip',false);vis('rowMedium',false);vis('rowPath',sh);vis('rowAmt',sh&&tools.sharpie.path);vis('rowJit',sh);vis('rowPres',sh);
@@ -1170,12 +1203,13 @@ const BRUSHES=[
   {id:'soft',cat:'air',name:'Soft brush',ab:'Soft',eng:'soft',o:{size:120,op:100,flow:15,soft:100,smooth:30,stab:0,psize:20,pflow:85,curve:45,tin:0,tout:0}},
   {id:'medair',cat:'air',name:'Medium airbrush',ab:'Medium',eng:'soft',o:{size:80,op:100,flow:25,soft:60,smooth:30,stab:0,psize:35,pflow:70,curve:50,tin:0,tout:0}},
   {id:'hardair',cat:'air',name:'Hard airbrush',ab:'Hard',eng:'soft',o:{size:40,op:100,flow:80,soft:8,smooth:30,stab:0,psize:50,pflow:30,curve:50,tin:0,tout:0}},
-  {id:'eraser',cat:'erasers',name:'Eraser',ab:'Eraser',eng:'erase',o:{size:60,op:100,soft:40}},
-  {id:'harderaser',cat:'erasers',name:'Hard eraser',ab:'Hard',eng:'erase',o:{size:30,op:100,soft:0}}];
+  {id:'eraser',cat:'erasers',name:'Eraser',ab:'Eraser',eng:'erase',o:{size:60,op:100,soft:40,psize:40,pflow:80}},
+  {id:'harderaser',cat:'erasers',name:'Hard eraser',ab:'Hard',eng:'erase',o:{size:30,op:100,soft:0,psize:60,pflow:0}}];
 const brushById=id=>BRUSHES.find(b=>b.id===id);
 const ENG_DEF=JSON.parse(JSON.stringify(tools));
 const clone=o=>JSON.parse(JSON.stringify(o));
 const BKEY='colorlab.brushes.v2';
+let tmpE=null,holdE=false,penE=false;
 let mode='paint',curB='ink',eraB='eraser',recB=['hb','outline','ink','soft'],libCat=null,bsaveT=null;
 const brushDef=b=>({...clone(ENG_DEF[b.eng]),...clone(b.o)});
 for(const b of BRUSHES){b.s=brushDef(b);b.es=brushDef(b)}
@@ -1185,7 +1219,7 @@ try{const d=JSON.parse(localStorage.getItem(BKEY)||'null');if(d){
   if(brushById(d.cur)&&brushById(d.cur).cat!=='erasers')curB=d.cur;if(brushById(d.era))eraB=d.era;
   if(Array.isArray(d.rec))recB=d.rec.filter(id=>brushById(id)&&brushById(id).cat!=='erasers').slice(0,4);
 }}catch(e){}
-function saveBrushes(){clearTimeout(bsaveT);bsaveT=setTimeout(()=>{try{localStorage.setItem(BKEY,JSON.stringify({cur:curB,era:eraB,rec:recB,s:Object.fromEntries(BRUSHES.map(b=>[b.id,{s:b.s,es:b.es}]))}))}catch(e){}},300)}
+function saveBrushes(){clearTimeout(bsaveT);bsaveT=setTimeout(()=>{try{localStorage.setItem(BKEY,JSON.stringify({cur:curB,era:tmpE?tmpE.era:eraB,rec:recB,s:Object.fromEntries(BRUSHES.map(b=>[b.id,{s:b.s,es:b.es}]))}))}catch(e){}},300)}
 const erasing=()=>mode==='erase';
 const curBrush=()=>brushById(erasing()?eraB:curB);
 /* copies the live engine settings back into the active brush */
@@ -1201,11 +1235,20 @@ function renderRail(){
 function selectBrush(id,m,open){
   const b=brushById(id);if(!b)return;
   if(m==='paint'&&b.cat==='erasers')return;
+  if(tmpE){holdE=penE=false;syncTemp(true)}
   mode=m;if(m==='erase')eraB=id;else{curB=id;if(!recB.includes(id)){recB=[id,...recB].slice(0,4)}}
   setEraseSwap(false);applyBrush(b,m==='erase');renderRail();saveBrushes();
   if(open)openSettings(m==='erase'?$('eraseBtn'):($('recentB').querySelector(`[data-b="${id}"]`)||$('brushBtn')));
   else if(!$('popTool').hidden){loadToolPop();renderPreview()}
   if(!$('popBrush').hidden)renderLibrary();
+}
+/* temporary eraser: on while an eraser button is held or a stylus reports its eraser end, then back to the brush.
+   Uses the eraser picked in the library. A stroke in progress always finishes with the tool it started with. */
+function syncTemp(force){
+  const want=holdE||penE;if(want===!!tmpE||(!force&&st))return;
+  if(want){tmpE={mode,era:eraB,sw:eraseSwap};mode='erase';if(brushById(eraB).cat!=='erasers')eraB='eraser';setEraseSwap(false);applyBrush(curBrush(),true);$('eswap').classList.add('on')}
+  else{const o=tmpE;tmpE=null;mode=o.mode;eraB=o.era;applyBrush(curBrush(),erasing());setEraseSwap(o.sw)}
+  renderRail();
 }
 function openSettings(anchor){$('popBrush').hidden=true;$('popColor').hidden=true;$('popLayers').hidden=true;loadToolPop();placePop($('popTool'),anchor);renderPreview()}
 function toggleLibrary(anchor){
@@ -1279,6 +1322,7 @@ $('tRough').oninput=e=>{tools.pencil.rough=+e.target.value;$('vRough').textConte
 const softLabel=k=>{const v=tools.soft[k];return k==='curve'?(v<40?'Light':v>60?'Firm':'Even')+' · '+v:v+'%'};
 for(const [k,id] of [['flow','Flow'],['stab','Stab'],['psize','PSize'],['pflow','PFlow'],['curve','PCurve'],['tin','Tin'],['tout','Tout']])
   $('t'+id).oninput=e=>{tools.soft[k]=+e.target.value;$('v'+id).textContent=softLabel(k);renderPreview()};
+for(const [k,id] of [['psize','ESize'],['pflow','EFlow']])$('t'+id).oninput=e=>{tools.erase[k]=+e.target.value;$('v'+id).textContent=e.target.value+'%';renderPreview()};
 $('tSoft').oninput=e=>{tools[tool].soft=+e.target.value;$('vSoft').textContent=e.target.value+'%';renderPreview();centerRing()};
 
 /* actual-size stroke preview in the tool panel */
@@ -1779,6 +1823,63 @@ $('mVis').onclick=()=>{
 
 /* ---------- coloring canvas input ---------- */
 const stage=$('stage'),cz=Zoomer(stage,$('stack'),8,{t:64,r:96,b:24,l:24});let penSeen=false,swallow=new Set();
+/* hold an eraser button with a finger to erase with the Pencil; a quick tap still switches as before */
+let holdId=null,holdT0=0,holdTm=null,holdUsed=false,noClick=0;
+function holdOn(){clearTimeout(holdTm);if(holdId!=null&&!holdE){holdE=true;syncTemp()}}
+function holdOff(){clearTimeout(holdTm);holdId=null;holdE=false;syncTemp()}
+for(const id of ['eswap','eraseBtn']){
+  const b=$(id);
+  b.addEventListener('pointerdown',e=>{if(holdId!=null)holdOff();holdId=e.pointerId;holdT0=performance.now();holdUsed=false;try{b.setPointerCapture(e.pointerId)}catch(x){}clearTimeout(holdTm);holdTm=setTimeout(holdOn,280)});
+  const off=e=>{if(holdId==null)return;
+    /* iPad may cancel the finger as the Pencil lands: give that stroke a moment to start as an erase */
+    if(/cancel/.test(e.type)){clearTimeout(holdTm);holdTm=setTimeout(holdOff,250);return}
+    if(holdUsed||performance.now()-holdT0>600)noClick=performance.now()+400;holdOff()};
+  for(const t of ['pointerup','pointercancel','touchend','touchcancel'])b.addEventListener(t,off);
+  b.addEventListener('contextmenu',e=>e.preventDefault());
+  b.addEventListener('click',e=>{if(performance.now()<noClick){e.stopImmediatePropagation();e.preventDefault()}},true);
+}
+const tempOff=()=>{penE=false;holdOff()};
+window.addEventListener('blur',tempOff);document.addEventListener('visibilitychange',()=>{if(document.hidden)tempOff()});
+
+/* ---------- pen readout ----------
+   Shows what the browser reports for the pen. Speed is worked out from the samples. Values hold, dimmed, after a lift. */
+let roOn=true;try{roOn=localStorage.getItem('colorlab.penReadout')!=='0'}catch(e){}
+let roS=[],roE=null,roPeak=0,roDown=false,roEr=false,roLifted=false,roTm=null;
+function roShow(){$('penOut').hidden=!roOn;$('penBtn').classList.toggle('on',roOn);$('penBtn').setAttribute('aria-pressed',roOn);if(roOn&&roE)roDraw()}
+$('penBtn').onclick=()=>{roOn=!roOn;try{localStorage.setItem('colorlab.penReadout',roOn?'1':'0')}catch(e){}roShow()};
+/* angle above the screen (90 = upright) and compass direction of the lean (0 = right, clockwise), in degrees */
+function penAngles(e){
+  if(e.altitudeAngle!=null&&e.azimuthAngle!=null)return[e.altitudeAngle*180/Math.PI,((e.azimuthAngle*180/Math.PI)%360+360)%360];
+  const x=Math.tan((e.tiltX||0)*Math.PI/180),y=Math.tan((e.tiltY||0)*Math.PI/180),t=Math.hypot(x,y);
+  return[90-Math.atan(t)*180/Math.PI,(Math.atan2(y,x)*180/Math.PI+360)%360];
+}
+const SIDE_DEG=40; /* below this the Pencil is lying on its side */
+function roAdd(e,down,start){
+  if(e.pointerType!=='pen')return;
+  if(start){roS=[];roPeak=0}
+  roE=e;roDown=down;roLifted=false;roEr=penE;if(down)roPeak=Math.max(roPeak,e.pressure);
+  roS.push([e.timeStamp,e.clientX,e.clientY]);while(roS.length>2&&e.timeStamp-roS[0][0]>500)roS.shift();
+  if(roOn&&!roTm)roTm=setTimeout(()=>{roTm=null;roDraw()},60);
+}
+function roLift(){if(!roE)return;roDown=false;roLifted=true;if(roOn)roDraw()}
+function roDraw(){
+  const e=roE,n=roS.length,T=(id,t)=>$(id).textContent=t;if(!e||!W)return;
+  const [alt,az]=penAngles(e),pc=v=>(v*100).toFixed(1)+'%';
+  $('penOut').classList.toggle('idle',!roDown);
+  T('roIn',roEr?'Eraser end':roDown?'Pencil':roLifted?'Pencil (lifted)':'Pencil (hover)');
+  if(e.pressure>0||!roDown){T('roP',pc(e.pressure));$('roBar').style.transform='scaleX('+e.pressure+')'}
+  T('roPk',pc(roPeak));T('roSide',alt<SIDE_DEG?'Side':'Tip');T('roAlt',Math.round(alt)+'°');
+  if(alt>88)T('roDir','Upright');
+  else $('roDir').innerHTML='<svg viewBox="0 0 24 24" style="transform:rotate('+az.toFixed(0)+'deg)"><path d="M4 12h16M14 6l6 6-6 6"/></svg>'+Math.round(az)+'°';
+  if(e.twist)$('roRollR').hidden=false;T('roRoll',(e.twist||0)+'°');
+  /* speed over the last 80 ms, sample rate over the last half second */
+  let i=n-1,d=0;while(i>0&&(i===n-1||roS[n-1][0]-roS[i-1][0]<=80)){d+=Math.hypot(roS[i][1]-roS[i-1][1],roS[i][2]-roS[i-1][2]);i--}
+  const dt=n?roS[n-1][0]-roS[i][0]:0,span=n?roS[n-1][0]-roS[0][0]:0;
+  T('roV',dt>0?Math.round(d/dt*1000)+' px/s':'0 px/s');
+  const q=toPage(e);T('roXY',Math.round(q.x)+', '+Math.round(q.y));
+  if(span>40)T('roHz',Math.round((n-1)/span*1000)+' /s');
+}
+roShow();
 $('fitBtn').onclick=()=>cz.fit();
 /* zoom readout: actual page pixels per screen pixel, like Procreate (100% = one page pixel per screen pixel) */
 {const base=cz.apply;cz.apply=()=>{base();if(W)$('zoomLvl').textContent=Math.round(cz.f*cz.v.s*(window.devicePixelRatio||1)*100)+'%'}}
@@ -1787,7 +1888,10 @@ $('zout').onclick=()=>cz.zoomAt(cz.center(),cz.v.s/1.5);
 stage.addEventListener('pointerdown',e=>{
   if(!W)return;e.preventDefault();try{stage.setPointerCapture(e.pointerId)}catch(x){}
   if(popOpen()){closePops();swallow.add(e.pointerId);return}
-  if(e.pointerType==='pen'){penSeen=true;if(!st)begin(e);ringFollow(e,pres(e));return}
+  if(e.pointerType==='pen'){penSeen=true;
+    /* eraser end of a stylus: the standard web signal is button 5 (bit 32). Apple Pencil has none. */
+    if(!st){penE=e.button===5||!!(e.buttons&32);holdOn();if(holdE)holdUsed=true;syncTemp();begin(e)}
+    roAdd(e,true,true);ringFollow(e,pres(e));return}
   if(e.pointerType==='mouse'&&!st){begin(e);ringFollow(e,pres(e));return}
   ringHide(0); /* a finger on the glass clears the Pencil cursor right away */
   cz.touches.set(e.pointerId,cz.xy(e));
@@ -1799,14 +1903,14 @@ stage.addEventListener('pointermove',e=>{
   if(e.pointerType==='pen')penSeen=true;
   if(cz.touches.size<2)ringFollow(e,st&&e.pointerId===st.id?st.p:1);
   /* hover (iPads with Pencil hover): no contact, so fade if the hover events stop */
-  if(e.pointerType==='pen'&&!(st&&e.pointerId===st.id)&&!e.buttons)ringHide(TIP_HOLD,true);
+  if(e.pointerType==='pen'&&!(st&&e.pointerId===st.id)&&!e.buttons){ringHide(TIP_HOLD,true);roAdd(e,false)}
   if(st&&e.pointerId===st.id){
     /* iPad Safari can hand back samples it already delivered; drawing them again steps the line backward,
        which shows as beads on brushes that build up. Only take samples newer than the last one used. */
     const evs=e.getCoalescedEvents?e.getCoalescedEvents():[];
     for(const ev of (evs.length?evs:[e])){
       if(ev.timeStamp<st.lt0||(ev.timeStamp===st.lt0&&ev.clientX===st.lx0&&ev.clientY===st.ly0))continue;
-      st.lt0=ev.timeStamp;st.lx0=ev.clientX;st.ly0=ev.clientY;extend(ev);
+      st.lt0=ev.timeStamp;st.lx0=ev.clientX;st.ly0=ev.clientY;extend(ev);roAdd(ev,true);
     }
     dirty=true;return}
   if(cz.touches.has(e.pointerId)){cz.touches.set(e.pointerId,cz.xy(e));cz.update()}
@@ -1814,7 +1918,7 @@ stage.addEventListener('pointermove',e=>{
 function up(e){
   if(swallow.delete(e.pointerId))return;
   if(st&&e.pointerId===st.id){if(e.type==='pointercancel')cancel();else end()}
-  if(e.pointerType==='pen')ringHide(TIP_HOLD,true);
+  if(e.pointerType==='pen'){ringHide(TIP_HOLD,true);penE=false;syncTemp();roLift()}
   cz.touches.delete(e.pointerId);
   if(cz.touches.size===0)cz.g=null;else cz.start();
 }
@@ -1869,7 +1973,7 @@ async function openSaved(id){
   }catch(e){show('home');busy(true,'This page could not be opened ('+(e&&e.message||'unknown error')+').');await later(2600)}
   busy(false);
 }
-$('cBack').onclick=async()=>{if(st)cancel();closePops();clearTimeout(saveT);if(page&&W){busy(true,'Saving…');save(true);await saving;busy(false)}show('home');renderGallery()};
+$('cBack').onclick=async()=>{if(st)cancel();tempOff();closePops();clearTimeout(saveT);if(page&&W){busy(true,'Saving…');save(true);await saving;busy(false)}show('home');renderGallery()};
 $('exp').onclick=async()=>{
   if(!W)return;closePops();busy(true,'Preparing image…');await later(20);
   const b=await toBlob(flatten(),'image/png');
