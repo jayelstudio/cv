@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-title" content="Vector Lab">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#1b1b1d">
-<meta name="app-version" content="2026.12.22.1">
+<meta name="app-version" content="2026.12.22.2">
 <title>Vector Lab</title>
 <link rel="manifest" href="vectorlab.webmanifest">
 <link rel="apple-touch-icon" href="icons/colorlab-180.png">
@@ -66,6 +66,7 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.75;str
   <label class="sl"><span>Smoothing</span><b id="vSmooth"></b><input id="tSmooth" type="range" min="0" max="100"></label>
   <label class="sl"><span>Pressure curve</span><b id="vCurve"></b><input id="tCurve" type="range" min="0" max="100"></label>
   <label class="sl"><span>Pressure taper</span><b id="vTaper"></b><input id="tTaper" type="range" min="0" max="100"></label>
+  <button id="penReset">Reset brush</button>
 </div>
 <div id="popErase" class="float pop" hidden>
   <h3>Eraser</h3>
@@ -118,7 +119,8 @@ function flash(t){const m=$('msg');m.textContent=t;m.hidden=false;clearTimeout(f
 const SCR=[Math.max(screen.width,screen.height)||1180,Math.min(screen.width,screen.height)||820];
 let PW=SCR[0],PH=SCR[1],RES=Math.max(1,Math.round(window.devicePixelRatio||2));
 let strokes=[],uid=1;
-const S={size:6,pres:80,smooth:40,curve:50,taper:40,color:'#111111',esize:16,emode:'partial'};
+const PEN_DEF={size:10,pres:70,smooth:30,curve:50,taper:30};
+const S={...PEN_DEF,color:'#111111',esize:16,emode:'partial'};
 try{Object.assign(S,JSON.parse(localStorage.getItem('vectorlab.settings')||'{}'))}catch(e){}
 const saveSettings=()=>{try{localStorage.setItem('vectorlab.settings',JSON.stringify(S))}catch(e){}};
 const COLORS=['#111111','#5b5b60','#c8102e','#e8710a','#f2c200','#2e9e44','#1565c0','#6a1b9a','#8d5524','#ffffff'];
@@ -272,13 +274,16 @@ $('rail').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(!
   const p=pops[t];const open=p&&!$(p).hidden;closePops();if(again&&p&&!open)$(p).hidden=false;
   if(t!=='select'){sel=null;selUI();redraw()}});
 $('swBtn').onclick=()=>{const o=!$('popColor').hidden;closePops();$('popColor').hidden=o};
-function bindSl(id,key,fmt){const i=$('t'+id),v=$('v'+id);i.value=S[key];v.textContent=fmt(S[key]);i.oninput=()=>{S[key]=+i.value;v.textContent=fmt(S[key]);saveSettings()}}
+const SL={};
+function bindSl(id,key,fmt){const i=$('t'+id),v=$('v'+id),show=()=>{i.value=S[key];v.textContent=fmt(S[key])};SL[key]=show;show();i.oninput=()=>{S[key]=+i.value;v.textContent=fmt(S[key]);saveSettings()}}
 bindSl('Size','size',v=>v+' pt');bindSl('Pres','pres',v=>v+'%');bindSl('Smooth','smooth',v=>v+'%');bindSl('Curve','curve',v=>(v<40?'Light':v>60?'Firm':'Even')+' · '+v);bindSl('Taper','taper',v=>v?v+'%':'Off');bindSl('ESize','esize',v=>v+' pt');
 function eModeUI(){[...$('eMode').children].forEach(b=>b.classList.toggle('on',b.dataset.m===S.emode))}
 $('eMode').onclick=e=>{const b=e.target.closest('[data-m]');if(!b)return;S.emode=b.dataset.m;eModeUI();saveSettings()};eModeUI();
 function swUI(){$('swBtn').style.background=S.color;$('sws').textContent='';for(const c of COLORS){const b=document.createElement('button');b.style.background=c;b.dataset.c=c;b.classList.toggle('on',c===S.color);$('sws').append(b)}}
 $('sws').onclick=e=>{const b=e.target.closest('[data-c]');if(!b)return;S.color=b.dataset.c;swUI();saveSettings();if(sel){const n=mkShape(sel.poly,S.color);commit(strokes.map(s=>s===sel?n:s));sel=n;redraw()}};swUI();
 function sureTap(b,label,fn){if(!b.classList.contains('sure')){b.dataset.t=b.dataset.t||b.textContent;b.classList.add('sure');b.textContent=label;clearTimeout(b._t);b._t=setTimeout(()=>{b.classList.remove('sure');b.textContent=b.dataset.t},2500);return}clearTimeout(b._t);b.classList.remove('sure');b.textContent=b.dataset.t;fn()}
+/* reset brush: two taps, back to the pen defaults (color stays) */
+$('penReset').onclick=()=>sureTap($('penReset'),'Tap to reset',()=>{Object.assign(S,PEN_DEF);for(const k in PEN_DEF)SL[k]&&SL[k]();saveSettings();flash('Pen reset')});
 $('clear').onclick=()=>sureTap($('clear'),'Tap to clear',()=>{if(strokes.length){sel=null;selUI();commit([])}});
 
 /* ---------- pen ----------
