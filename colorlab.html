@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-title" content="Color Lab">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#1b1b1d">
-<meta name="app-version" content="2026.12.23.3">
+<meta name="app-version" content="2026.12.23.4">
 <link rel="manifest" href="colorlab.webmanifest">
 <link rel="apple-touch-icon" href="icons/colorlab-180.png">
 <link rel="icon" href="icons/colorlab-192.png">
@@ -201,9 +201,7 @@ svg.lu{width:26px;height:26px;stroke-width:1.75}
 .hexrow span{color:var(--dim)}
 .hexrow input{flex:1;background:transparent;border:0;color:var(--txt);font:600 16px Inter,sans-serif;text-transform:uppercase;letter-spacing:.04em;min-height:42px}
 .tprev{width:100%;height:104px;border-radius:10px;background:#fffefb;display:block;box-shadow:inset 0 0 0 1px #0002}
-#heart{position:absolute;left:0;top:0;z-index:2;width:18px;height:18px;margin:-9px 0 0 -9px;pointer-events:none;fill:#ff4f7b;stroke:#fff;stroke-width:1.6;stroke-linejoin:round;filter:drop-shadow(0 1px 2px #0006)}
 #ring{position:absolute;left:0;top:0;z-index:2;pointer-events:none;transform-origin:50% 50%}
-#ring.fade,#heart.fade{opacity:0;transition:opacity .6s ease-out}
 .tiprow{display:grid;grid-template-columns:96px minmax(0,1fr);gap:10px}
 .tipbox{height:104px;border-radius:10px;background:#fffefb;box-shadow:inset 0 0 0 1px #0002;display:grid;place-items:center}
 .recent{display:flex;flex-wrap:wrap;gap:8px}
@@ -246,12 +244,6 @@ svg.lu{width:26px;height:26px;stroke-width:1.75}
 #zoomLvl{padding:6px 12px;border-radius:999px;background:#000;color:#fff;font:600 14px Inter,sans-serif;font-variant-numeric:tabular-nums;opacity:.65;pointer-events:none}
 #eswap{position:absolute;z-index:3;left:max(14px,env(safe-area-inset-left));top:50%;transform:translateY(-50%);width:56px;height:56px;padding:0;border-radius:18px;background:#000;color:#fff;opacity:.65;border:0;transition:opacity .15s,background .15s}
 #eswap svg{width:26px;height:26px}
-/* light-to-firm slider for a stylus without pressure, above the eraser button */
-#touch{position:absolute;z-index:3;left:max(14px,env(safe-area-inset-left));bottom:calc(50% + 40px);width:56px;height:min(200px,calc(50vh - 120px));min-height:110px;border-radius:18px;background:#000;color:#fff;opacity:.65;overflow:hidden;touch-action:none;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none;outline-offset:2px}
-#touch[hidden]{display:none}
-#touch.on{opacity:.9}
-#touch u{position:absolute;left:0;right:0;bottom:0;height:100%;background:var(--acc);opacity:.75;transform-origin:50% 100%}
-#touch span{position:absolute;left:0;right:0;text-align:center;font:600 11px Inter,sans-serif;pointer-events:none}
 #eswap.on{background:var(--acc);opacity:1;box-shadow:0 8px 24px #0008}
 #fitBtn{position:absolute;z-index:3;right:max(14px,env(safe-area-inset-right));bottom:max(14px,env(safe-area-inset-bottom));width:52px;height:52px;padding:0;border-radius:16px;background:var(--panel);border:1px solid var(--line);box-shadow:0 10px 30px #0008}
 .ver{font-size:12px;color:var(--dim);margin-top:28px}
@@ -270,7 +262,6 @@ svg.lu{width:26px;height:26px;stroke-width:1.75}
 <section id="color" class="screen" hidden>
   <div id="stage" class="zstage"><div id="stack" class="zstack"><canvas id="gl"></canvas></div></div>
   <canvas id="ring" hidden></canvas>
-  <svg id="heart" viewBox="0 0 24 24" hidden aria-hidden="true"><path d="M2 9.5a5.5 5.5 0 0 1 9.591-3.676.56.56 0 0 0 .818 0A5.49 5.49 0 0 1 22 9.5c0 2.29-1.5 4-3 5.5l-5.492 5.313a2 2 0 0 1-3 .019L5 15c-1.5-1.5-3-3.2-3-5.5"/></svg>
   <div class="top ctop">
     <button id="cBack">Gallery</button>
     <button id="exp" aria-label="Save image"><svg viewBox="0 0 24 24"><path d="M12 3v12M7.5 7.5L12 3l4.5 4.5"/><path d="M5 12v8h14v-8"/></svg></button>
@@ -289,7 +280,6 @@ svg.lu{width:26px;height:26px;stroke-width:1.75}
     <div><span>Samples</span><b id="roHz">-</b></div>
   </div>
   <div id="blBar"><div id="zoomLvl" aria-live="polite">100%</div><button id="penBtn" aria-label="Pen readout" aria-pressed="false">Pen</button></div>
-  <div id="touch" role="slider" tabindex="0" aria-label="Touch, light to firm" aria-orientation="vertical" aria-valuemin="0" aria-valuemax="100" hidden><u></u><span style="top:9px">Firm</span><span style="bottom:9px">Light</span></div>
   <button id="eswap" aria-label="Erase with the current tool" aria-pressed="false"><svg class="lu" viewBox="0 0 24 24"><path d="M21 21H8a2 2 0 0 1-1.42-.587l-3.994-3.999a2 2 0 0 1 0-2.828l10-10a2 2 0 0 1 2.829 0l5.999 6a2 2 0 0 0 0 2.828L12.834 21"/><path d="m5.082 11.09 8.828 8.828"/></svg></button>
   <button id="fitBtn" aria-label="Resize to fit"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/><rect x="8" y="8" width="8" height="8" rx="1"/></svg></button>
   <nav id="rail" class="float">
@@ -968,16 +958,16 @@ const GRADES={
   color:{c:null,op:.85,lo:.65,top:.08,rough:1.1,soft:.6,w:1}};
 const isGraphite=t=>t==='pencil'&&grade().c!=null;
 /* ---------- stylus ----------
-   Some styluses (Logitech Crayon) send one fixed pressure value. Auto spots that and uses the Touch slider instead,
-   varied by speed for pencils. Tilt works with every stylus that reports it. Kept per iPad, not per brush. */
-const SKEY='colorlab.stylus.v1',sty={mode:'auto',flat:false,touch:50,speed:50,tilt:70};
+   Some styluses (Logitech Crayon) send one fixed pressure value. Auto spots that and uses one steady medium pressure
+   instead, varied by speed for pencils. Tilt works with every stylus that reports it. Kept per iPad, not per brush. */
+const SKEY='colorlab.stylus.v1',sty={mode:'auto',flat:false,speed:50,tilt:70};
 try{const o=JSON.parse(localStorage.getItem(SKEY)||'null');if(o)for(const k in sty)if(typeof o[k]===typeof sty[k])sty[k]=o[k]}catch(e){}
 let styT=null;const saveSty=()=>{clearTimeout(styT);styT=setTimeout(()=>{try{localStorage.setItem(SKEY,JSON.stringify(sty))}catch(e){}},200)};
 const noPres=()=>sty.mode==='off'||(sty.mode==='auto'&&sty.flat);
 /* pressure that stands in for the missing reading. v: smoothed speed in screen px per ms; 0.5 is neutral.
    Slowing down darkens far less than speeding up lightens, so starts and stops don't leave blobs. */
 function touchP(v){
-  const b=.06+.0074*sty.touch;if(v==null||tool!=='pencil')return b;
+  const b=.43;if(v==null||tool!=='pencil')return b;
   const k=Math.max(-1,Math.min(1,Math.log2(Math.max(v,.02)/.5)/2.5)),f=sty.speed/100;
   return Math.max(.04,b*(k>0?1-.75*f*k:1-.3*f*k));
 }
@@ -1378,22 +1368,12 @@ function styUI(){
   $('tTilt').value=sty.tilt;$('vTilt').textContent=sty.tilt+'%';$('tSpeed').value=sty.speed;$('vSpeed').textContent=sty.speed+'%';
   [...$('rowSty').children].forEach(b=>{const on=b.dataset.sty===sty.mode;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});
 }
-function touchUI(){
-  const t=$('touch');t.hidden=!noPres();t.querySelector('u').style.transform='scaleY('+sty.touch/100+')';t.setAttribute('aria-valuenow',sty.touch);
+function stylusUI(){
   if(!$('popTool').hidden)$('rowSpeed').hidden=!(tool==='pencil'&&noPres());styUI();
 }
 $('tTilt').oninput=e=>{sty.tilt=+e.target.value;styUI();saveSty()};
 $('tSpeed').oninput=e=>{sty.speed=+e.target.value;styUI();saveSty()};
-$('rowSty').addEventListener('click',e=>{const b=e.target.closest('[data-sty]');if(!b)return;sty.mode=b.dataset.sty;ps0={n:0,z:0,lo:1,hi:0};saveSty();touchUI()});
-{const t=$('touch');let id=null,y0=0,v0=0;
-  const set=v=>{sty.touch=Math.round(Math.max(0,Math.min(100,v)));touchUI();saveSty()};
-  /* drags from where the value is, so resting a finger on it changes nothing */
-  t.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();if(id!=null)return;id=e.pointerId;y0=e.clientY;v0=sty.touch;t.classList.add('on');try{t.setPointerCapture(id)}catch(x){}});
-  t.addEventListener('pointermove',e=>{if(e.pointerId===id)set(v0+(y0-e.clientY)/t.clientHeight*100)});
-  for(const n of ['pointerup','pointercancel'])t.addEventListener(n,e=>{if(e.pointerId!==id)return;id=null;t.classList.remove('on');if(n==='pointerup'&&Math.abs(e.clientY-y0)<4){const r=t.getBoundingClientRect();set((r.bottom-e.clientY)/r.height*100)}else if(n==='pointerup')flash('Touch '+sty.touch+'%')});
-  t.addEventListener('keydown',e=>{const d={ArrowUp:5,ArrowRight:5,ArrowDown:-5,ArrowLeft:-5}[e.key];if(d){e.preventDefault();set(sty.touch+d)}});
-  touchUI();
-}
+$('rowSty').addEventListener('click',e=>{const b=e.target.closest('[data-sty]');if(!b)return;sty.mode=b.dataset.sty;ps0={n:0,z:0,lo:1,hi:0};saveSty();stylusUI()});
 $('tWet').oninput=e=>{tools.water.wet=+e.target.value;$('vWet').textContent=e.target.value+'%';renderPreview()};
 $('tJit').oninput=e=>{tools.sharpie.jit=+e.target.value;$('vJit').textContent=e.target.value+'%';renderPreview()};
 $('tAmt').oninput=e=>{tools.sharpie.amt=+e.target.value;$('vAmt').textContent=e.target.value+'%'};
@@ -1486,28 +1466,18 @@ function drawTip(c,cssD,o){
   if(hd<.9&&R*hd>3)circ(R*hd,[4*res,3*res]);
   if(o.dot){x.setLineDash([]);x.beginPath();x.arc(cx,cx,1.6*res,0,Math.PI*2);x.fillStyle='#fff';x.fill();x.strokeStyle='rgba(0,0,0,.6)';x.lineWidth=res;x.stroke()}
 }
-/* tip cursor: follows a hovering or touching pen (and a mouse); shows at center while adjusting */
-const ring=$('ring');let ringT=null,ringF=null,tipKey='',tipFull=0;
+/* brush size preview: shows at the center of the page while size or softness is adjusted */
+const ring=$('ring');let ringT=null,tipKey='',tipFull=0;
 function ringShow(cx,cy,p){
   if(!W)return;
   const s=tools[tool],m=(eraseSwap||erasing())&&tool!=='erase'?2:shaderMode(tool),rm=shapeOf(tool),sc=cz.f*cz.v.s*pageScale(),D=Math.max(6,2*radFor(rm,sizePx(tool),1)*sc);
   const key=[tool,m,rm,s.size,s.soft,toHex(tipRGB()),D.toFixed(1)].join();
-  if(key!==tipKey){drawTip(ring,D,{mode:m,hard:hardFor(tool),rgb:tipRGB(),dot:true});tipKey=key;tipFull=D+6}
+  if(key!==tipKey){drawTip(ring,D,{mode:m,hard:hardFor(tool),rgb:tipRGB(),dot:false});tipKey=key;tipFull=D+6}
   const k=(st&&ap&&ap.tk?radius(p)/ap.ps:radFor(rm,sizePx(tool),p))/radFor(rm,sizePx(tool),1);
-  clearTimeout(ringF);ring.classList.remove('fade');heart.classList.remove('fade');
   ring.style.transform=`translate(${cx-tipFull/2}px,${cy-tipFull/2}px) scale(${k})`;ring.hidden=false;
 }
-/* hide after ms; with fade, the cursor and heart fade out instead of vanishing */
-function ringHide(ms,fade){clearTimeout(ringT);clearTimeout(ringF);ringT=setTimeout(()=>{if(!fade){tipOff();return}ring.classList.add('fade');heart.classList.add('fade');ringF=setTimeout(tipOff,600)},ms||0)}
-function tipOff(){clearTimeout(ringF);ring.hidden=true;heart.toggleAttribute('hidden',true);ring.classList.remove('fade');heart.classList.remove('fade')}
-const TIP_HOLD=2000; /* ms the cursor stays after the Pencil lifts or stops hovering, then fades */
-/* heart rides 20px up and to the left of the cursor */
-const heart=$('heart');
+const ringHide=ms=>{clearTimeout(ringT);ringT=setTimeout(()=>{ring.hidden=true},ms||0)};
 function centerRing(){const r=$('stage').getBoundingClientRect();ringShow(r.width/2,r.height/2,1);ringHide(700)}
-function ringFollow(e,p){
-  if(e.pointerType!=='pen'&&e.pointerType!=='mouse')return;
-  clearTimeout(ringT);const r=$('stage').getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;ringShow(x,y,p);heart.style.transform=`translate(${x-20}px,${y-20}px)`;heart.toggleAttribute('hidden',false);
-}
 updateChips();selectBrush(curB,'paint',false);
 
 /* ---------- compositing ---------- */
@@ -1594,7 +1564,7 @@ function sniff(e){
   if(S.z>=10&&!st.p0)flat=true; /* never any reading at all */
   if(flat===sty.flat)return;
   sty.flat=flat;ps0={n:0,z:0,lo:1,hi:0};if(flat&&p>0)Object.assign(ps0,{n:1,lo:p,hi:p,x:e.clientX,y:e.clientY});
-  saveSty();touchUI();flash(flat?'No pressure from this stylus. Use the Touch slider on the left.':'Pressure is on for this stylus.',3500);
+  saveSty();stylusUI();flash(flat?'This stylus has no pressure. Pencils shade by tilt and speed.':'Pressure is on for this stylus.',3500);
   const raw=st.raw,sn=st.sn;if(raw.length>=80)return;
   cancel();begin(raw[0]);for(const q of raw.slice(1,-1))extend(q);if(st){st.raw=raw;st.sn=sn;st.lt0=e.timeStamp;st.lx0=e.clientX;st.ly0=e.clientY}
 }
@@ -2006,9 +1976,8 @@ stage.addEventListener('pointerdown',e=>{
   if(e.pointerType==='pen'){penSeen=true;
     /* eraser end of a stylus: the standard web signal is button 5 (bit 32). Apple Pencil has none. */
     if(!st){penE=e.button===5||!!(e.buttons&32);holdOn();if(holdE)holdUsed=true;syncTemp();begin(e)}
-    roAdd(e,true,true);ringFollow(e,pres(e));return}
-  if(e.pointerType==='mouse'&&!st){begin(e);ringFollow(e,pres(e));return}
-  ringHide(0); /* a finger on the glass clears the Pencil cursor right away */
+    roAdd(e,true,true);return}
+  if(e.pointerType==='mouse'&&!st){begin(e);return}
   cz.touches.set(e.pointerId,cz.xy(e));
   if(cz.touches.size===1){if(penSeen)cz.start();else if(!st)begin(e)}
   else{if(st&&st.touch)cancel();cz.start()}
@@ -2016,9 +1985,8 @@ stage.addEventListener('pointerdown',e=>{
 stage.addEventListener('pointermove',e=>{
   if(swallow.has(e.pointerId))return;
   if(e.pointerType==='pen')penSeen=true;
-  if(cz.touches.size<2)ringFollow(e,st&&e.pointerId===st.id?st.p:1);
   /* hover (iPads with Pencil hover): no contact, so fade if the hover events stop */
-  if(e.pointerType==='pen'&&!(st&&e.pointerId===st.id)&&!e.buttons){ringHide(TIP_HOLD,true);roAdd(e,false)}
+  if(e.pointerType==='pen'&&!(st&&e.pointerId===st.id)&&!e.buttons)roAdd(e,false);
   if(st&&e.pointerId===st.id){
     /* iPad Safari can hand back samples it already delivered; drawing them again steps the line backward,
        which shows as beads on brushes that build up. Only take samples newer than the last one used. */
@@ -2033,17 +2001,11 @@ stage.addEventListener('pointermove',e=>{
 function up(e){
   if(swallow.delete(e.pointerId))return;
   if(st&&e.pointerId===st.id){if(e.type==='pointercancel')cancel();else end()}
-  if(e.pointerType==='pen'){ringHide(TIP_HOLD,true);penE=false;syncTemp();roLift()}
+  if(e.pointerType==='pen'){penE=false;syncTemp();roLift()}
   cz.touches.delete(e.pointerId);
   if(cz.touches.size===0)cz.g=null;else cz.start();
 }
 stage.addEventListener('pointerup',up);stage.addEventListener('pointercancel',up);
-stage.addEventListener('pointerleave',e=>{
-  if(e.pointerType==='touch')return;
-  /* iPad sends a leave right after a Pencil lift; keep the cursor there unless the pen really left the stage */
-  if(e.pointerType==='pen'){const r=stage.getBoundingClientRect();if(e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom)return}
-  ringHide(0);
-});
 
 /* ---------- save, open, export ---------- */
 function readTex(t,unpremul){
@@ -2111,7 +2073,7 @@ function rebuildGL(c,EN){Object.assign(EN,makeGL(c));EN.gl._f16=null;c._pv=null}
 function keepGL(c,EN){if(!EN)return;c.addEventListener('webglcontextlost',e=>e.preventDefault());c.addEventListener('webglcontextrestored',()=>rebuildGL(c,EN))}
 keepGL($('tPrev'),PE);
 if(gl){
-  glc.addEventListener('webglcontextlost',e=>{e.preventDefault();glBusy=true;queue=[];st=null;ap=null;ringHide(0)});
+  glc.addEventListener('webglcontextlost',e=>{e.preventDefault();glBusy=true;queue=[];st=null;ap=null});
   glc.addEventListener('webglcontextrestored',async()=>{
     rebuildGL(glc,E);whiteT=null;
     if(!page){glBusy=false;return}
