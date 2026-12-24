@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-title" content="Color Lab">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#1b1b1d">
-<meta name="app-version" content="2026.12.24.1">
+<meta name="app-version" content="2026.12.24.2">
 <link rel="manifest" href="colorlab.webmanifest">
 <link rel="apple-touch-icon" href="icons/colorlab-180.png">
 <link rel="icon" href="icons/colorlab-192.png">
@@ -270,6 +270,7 @@ svg.lu{width:26px;height:26px;stroke-width:1.75}
     <div><span>Input</span><b id="roIn">No pen yet</b></div>
     <div><span>Pressure</span><b id="roP">-</b></div><i><u id="roBar"></u></i>
     <div><span>Stylus</span><b id="roKind">-</b></div>
+    <div><span>Read from</span><b id="roSrc">-</b></div>
     <div><span>Peak pressure</span><b id="roPk">-</b></div>
     <div><span>Contact</span><b id="roSide">-</b></div>
     <div><span>Angle</span><b id="roAlt">-</b></div>
@@ -992,7 +993,7 @@ const isGraphite=t=>t==='pencil'&&grade().c!=null;
 const SKEY='colorlab.stylus.v1',sty={mode:'auto',flat:false,speed:50,tilt:70};
 try{const o=JSON.parse(localStorage.getItem(SKEY)||'null');if(o)for(const k in sty)if(typeof o[k]===typeof sty[k])sty[k]=o[k]}catch(e){}
 let styT=null;const saveSty=()=>{clearTimeout(styT);styT=setTimeout(()=>{try{localStorage.setItem(SKEY,JSON.stringify(sty))}catch(e){}},200)};
-const noPres=()=>sty.mode==='off'||(sty.mode==='auto'&&sty.flat);
+const noPres=()=>(st&&st.noP)||sty.mode==='off'||(sty.mode==='auto'&&sty.flat);
 /* pressure that stands in for the missing reading. v: smoothed speed in screen px per ms; 0.5 is neutral.
    Slowing down darkens far less than speeding up lightens, so starts and stops don't leave blobs. */
 function touchP(v){
@@ -1429,7 +1430,7 @@ function stylusUI(){
 }
 $('tTilt').oninput=e=>{sty.tilt=+e.target.value;styUI();saveSty()};
 $('tSpeed').oninput=e=>{sty.speed=+e.target.value;styUI();saveSty()};
-$('rowSty').addEventListener('click',e=>{const b=e.target.closest('[data-sty]');if(!b)return;sty.mode=b.dataset.sty;ps0={n:0,z:0,lo:1,hi:0};saveSty();stylusUI()});
+$('rowSty').addEventListener('click',e=>{const b=e.target.closest('[data-sty]');if(!b)return;sty.mode=b.dataset.sty;saveSty();stylusUI()});
 for(const [k,id] of [['speck','Speck'],['drip','Drip'],['flare','Flare']])$('t'+id).oninput=e=>{tools.spray[k]=+e.target.value;$('v'+id).textContent=e.target.value+'%';renderPreview()};
 $('tWet').oninput=e=>{tools.water.wet=+e.target.value;$('vWet').textContent=e.target.value+'%';renderPreview()};
 $('tJit').oninput=e=>{tools.sharpie.jit=+e.target.value;$('vJit').textContent=e.target.value+'%';renderPreview()};
@@ -1617,32 +1618,32 @@ function begin(e){
   if(!ers&&(tool==='marker'||tool==='water'||tool==='soft'||tool==='spray'))addRecent();
   const pt=toPage(e),pend=e.pointerType==='pen'&&!noPres()&&!(e.pressure>0),p=pend?0.2:pres(e),sm=(tools[tool].smooth||0)/100;
   st={lt0:e.timeStamp,lx0:e.clientX,ly0:e.clientY,path:[],pend,p0:pend?null:p,id:e.pointerId,touch:e.pointerType!=='pen',x:pt.x,y:pt.y,p,lr:sm*20*ps,s:{x:pt.x,y:pt.y,p},q:[{x:pt.x,y:pt.y,p}],m:null,last:{x:pt.x,y:pt.y,p},rec:[{x:pt.x,y:pt.y,p}],lt:e.timeStamp,lp:pt};
-  st.raw=[rawEv(e)];st.vx=e.clientX;st.vy=e.clientY;st.vt=e.timeStamp;st.v=null;
+  st.t0=e.timeStamp;st.raw=[rawEv(e)];st.vx=e.clientX;st.vy=e.clientY;st.vt=e.timeStamp;st.v=null;
   if(!pend)stamp(pt.x,pt.y,p);dirty=true;
 }
-const rawEv=e=>({clientX:e.clientX,clientY:e.clientY,pressure:e.pressure,timeStamp:e.timeStamp,pointerType:e.pointerType,pointerId:e.pointerId,altitudeAngle:e.altitudeAngle,azimuthAngle:e.azimuthAngle,tiltX:e.tiltX,tiltY:e.tiltY});
-/* Does this stylus have pressure? A real reading never holds still, so a dozen equal ones over a visible distance mean no.
-   Any real change means yes. The stroke in progress is drawn again the right way, so the first line comes out right too. */
-let ps0={n:0,z:0,lo:1,hi:0,d:0};
+const rawEv=e=>({clientX:e.clientX,clientY:e.clientY,pressure:e.pressure,timeStamp:e.timeStamp,pointerType:e.pointerType,pointerId:e.pointerId,altitudeAngle:e.altitudeAngle,azimuthAngle:e.azimuthAngle,tiltX:e.tiltX,tiltY:e.tiltY,twist:e.twist});
+/* Does this stylus have pressure? Judged on the whole stroke: a real reading changes as the hand lands, a fixed one never
+   does. A steady hand partway through a stroke proves nothing. Three changes mean yes; a dozen equal readings over a visible
+   distance with at most one change mean no. The stroke in progress is drawn again the right way, so the first line comes out
+   right too. */
 function sniff(e){
   if(e.pointerType!=='pen'||sty.mode!=='auto'||!st)return;
   if(st.raw.length<80)st.raw.push(rawEv(e));
   st.sn=(st.sn||0)+1;if(st.sn<3)return; /* the first readings of a stroke can be estimates */
-  const p=e.pressure,S=ps0;let flat=sty.flat;
+  const p=e.pressure,S=st.sf||(st.sf={n:0,z:0,lo:1,hi:0,last:0,chg:0,x:0,y:0});let flat=sty.flat;
   if(!(p>0))S.z++;
-  else{S.z=0;
-    if(S.n&&Math.max(S.hi,p)-Math.min(S.lo,p)>.004){if(flat&&Math.max(S.hi,p)-Math.min(S.lo,p)>.02){S.up=(S.up||0)+1;if(S.up>=3)flat=false}
-      if(!flat)Object.assign(S,{n:0,lo:1,hi:0,up:0,x:null})}
-    else S.up=0;
-    if(!S.n){S.x=e.clientX;S.y=e.clientY;S.lo=S.hi=p;S.far=0}
-    S.n++;S.far=Math.max(S.far||0,Math.hypot(e.clientX-S.x,e.clientY-S.y));
-    if(!flat&&p<.95&&S.n>=12&&S.far>10)flat=true}
-  if(S.z>=10&&!st.p0)flat=true; /* never any reading at all */
+  else{
+    if(S.n&&Math.abs(p-S.last)>.004){S.chg++;S.n=0}
+    if(!S.n){S.x=e.clientX;S.y=e.clientY}
+    S.n++;S.last=p;S.lo=Math.min(S.lo,p);S.hi=Math.max(S.hi,p);
+    if(S.chg>=3&&S.hi-S.lo>.02)flat=false;
+    else if(S.chg<=1&&p<.95&&S.n>=12&&Math.hypot(e.clientX-S.x,e.clientY-S.y)>10)flat=true}
+  if(S.z>=15&&!S.hi)flat=true; /* never any reading at all */
   if(flat===sty.flat)return;
-  sty.flat=flat;ps0={n:0,z:0,lo:1,hi:0};if(flat&&p>0)Object.assign(ps0,{n:1,lo:p,hi:p,x:e.clientX,y:e.clientY});
+  sty.flat=flat;
   saveSty();stylusUI();flash(flat?'This stylus has no pressure. Pencils shade by tilt and speed.':'Pressure is on for this stylus.',3500);
-  const raw=st.raw,sn=st.sn;if(raw.length>=80)return;
-  cancel();begin(raw[0]);for(const q of raw.slice(1,-1))extend(q);if(st){st.raw=raw;st.sn=sn;st.lt0=e.timeStamp;st.lx0=e.clientX;st.ly0=e.clientY}
+  const raw=st.raw,sn=st.sn,sf=st.sf;if(raw.length>=80)return;
+  cancel();begin(raw[0]);for(const q of raw.slice(1,-1))extend(q);if(st){st.raw=raw;st.sn=sn;st.sf=sf;st.lt0=e.timeStamp;st.lx0=e.clientX;st.ly0=e.clientY}
 }
 /* ---------- spray paint in motion ----------
    A moving can lays an even, solid line: paint follows distance, not time, so slowing down leaves no blob.
@@ -1661,7 +1662,7 @@ const pressFar=p=>Math.pow(1-Math.max(0,Math.min(1,(p-.06)/.29)),1.15);
 function sprayFollow(e,dt){
   if(!ap.press){ap.F+=(flareK(e)-ap.F)*(1-Math.exp(-dt/45));return}
   ap.tl+=(pressTilt(e)-ap.tl)*(1-Math.exp(-dt/45));
-  const p=e.pressure||0;if(dt>0)ap.pr+=((p-ap.pp)/dt-ap.pr)*Math.min(1,dt/16);
+  const p=e.pressure>0?e.pressure:st.p0||0;if(dt>0)ap.pr+=((p-ap.pp)/dt-ap.pr)*Math.min(1,dt/16);
   ap.pp=p;ap.top=Math.max(ap.top,p);
   if(ap.wait){const t=e.timeStamp-ap.t0;if(t<90&&(t<24||p<.01||ap.pr>.0012))return;ap.wait=false;ap.F=ap.Fp=farOf(p);return}
   if(ap.pr<-.0035){ap.drop+=dt;if(ap.drop<70)return}else ap.drop=0;
@@ -1773,11 +1774,13 @@ function feed(P){
   else{const c=q[q.length-2],b=mid(c,P);curveSeg(st.m,c,b);st.m=b;if(q.length>3)q.shift()}
 }
 function extend(e){
-  if(e.pointerType==='pen'&&e.pressure>0)st.p0=e.pressure;
+  if(e.pointerType==='pen'&&e.pressure>0){st.p0=e.pressure;if(st.noP){st.noP=false;if(ap.spray&&!noPres()){ap.press=true;ap.pp=e.pressure;ap.pr=0}}}
   {const dt=e.timeStamp-st.vt;if(dt>=4){const v=Math.hypot(e.clientX-st.vx,e.clientY-st.vy)/dt,k=1-Math.exp(-dt/60);st.v=(st.v??.5)+(v-(st.v??.5))*k;st.vx=e.clientX;st.vy=e.clientY;st.vt=e.timeStamp}}
   if(ap.tilt)ap.tk+=(tiltK(e)-ap.tk)*.2;
   if(ap.spray){const dt=Math.max(0,Math.min(60,e.timeStamp-ap.lt));sprayFollow(e,dt);ap.lt=Math.max(ap.lt,e.timeStamp);
     if(Math.hypot(e.clientX-ap.ax,e.clientY-ap.ay)>4){ap.ax=e.clientX;ap.ay=e.clientY;ap.at=e.timeStamp}}
+  /* no reading after 60 ms: draw anyway, the way a stylus without pressure does, whatever the setting says */
+  if(st.pend&&st.p0==null&&e.timeStamp-st.t0>60){st.noP=true;st.p0=touchP(st.v);if(ap.spray){ap.press=ap.wait=false;ap.F=ap.Fp=flareK(e)}}
   if(st.pend){if(st.p0==null)return;
     /* first real reading: start the stroke here at that pressure */
     const p=st.p0;st.pend=false;st.p=p;st.s.p=p;st.q[0].p=p;st.last.p=p;st.rec[0].p=p;stamp(st.x,st.y,p)}
@@ -2137,7 +2140,7 @@ function roDraw(){
   $('penOut').classList.toggle('idle',!roDown);
   T('roIn',roEr?'Eraser end':roDown?'Pencil':roLifted?'Pencil (lifted)':'Pencil (hover)');
   if(e.pressure>0||!roDown){T('roP',pc(e.pressure));$('roBar').style.transform='scaleX('+e.pressure+')'}
-  T('roPk',pc(roPeak));T('roKind',noPres()?'No pressure':'Pressure');T('roSide',alt<SIDE_DEG?'Side':'Tip');T('roAlt',Math.round(alt)+'°');
+  T('roPk',pc(roPeak));T('roSrc',pSrc);T('roKind',noPres()?'No pressure':'Pressure');T('roSide',alt<SIDE_DEG?'Side':'Tip');T('roAlt',Math.round(alt)+'°');
   if(alt>88)T('roDir','Upright');
   else $('roDir').innerHTML='<svg viewBox="0 0 24 24" style="transform:rotate('+az.toFixed(0)+'deg)"><path d="M4 12h16M14 6l6 6-6 6"/></svg>'+Math.round(az)+'°';
   if(e.twist)$('roRollR').hidden=false;T('roRoll',(e.twist||0)+'°');
@@ -2154,13 +2157,23 @@ $('fitBtn').onclick=()=>cz.fit();
 {const base=cz.apply;cz.apply=()=>{base();const deg=Math.round((cz.v.r*180/Math.PI+360)%360)%360;if(W)$('zoomLvl').textContent=Math.round(cz.f*cz.v.s*(window.devicePixelRatio||1)*100)+'%'+(deg?' · '+deg+'°':'')}}
 $('zin').onclick=()=>cz.zoomAt(cz.center(),cz.v.s*1.5);
 $('zout').onclick=()=>cz.zoomAt(cz.center(),cz.v.s/1.5);
+/* Safari does not always put the Pencil's pressure in the same place. Look at the fine sample first, then the event that
+   carried it, then the touch event for the same contact, and note which one had it for the Pen readout. */
+let tForce=0,pSrc='-';
+const touchForce=e=>{for(const t of e.changedTouches||[])if(t.touchType==='stylus')tForce=/end|cancel/.test(e.type)?0:t.force||0};
+for(const n of ['touchstart','touchmove','touchend','touchcancel'])stage.addEventListener(n,touchForce,{passive:true});
+function penEv(ev,main){
+  const q=rawEv(ev);if(q.pointerType!=='pen')return q;
+  if(q.pressure>0)pSrc='Samples';else if(main&&main.pressure>0){q.pressure=main.pressure;pSrc='Event'}else if(tForce>0){q.pressure=tForce;pSrc='Touch'}else if(!st||st.p0==null)pSrc='None';
+  return q;
+}
 stage.addEventListener('pointerdown',e=>{
   if(!W)return;e.preventDefault();try{stage.setPointerCapture(e.pointerId)}catch(x){}
   if(popOpen()){closePops();swallow.add(e.pointerId);return}
   if(e.pointerType==='pen'){penSeen=true;
     /* eraser end of a stylus: the standard web signal is button 5 (bit 32). Apple Pencil has none. */
-    if(!st){penE=e.button===5||!!(e.buttons&32);holdOn();if(holdE)holdUsed=true;syncTemp();begin(e)}
-    roAdd(e,true,true);return}
+    if(!st){penE=e.button===5||!!(e.buttons&32);holdOn();if(holdE)holdUsed=true;syncTemp();begin(penEv(e))}
+    roAdd(penEv(e),true,true);return}
   if(e.pointerType==='mouse'&&!st){begin(e);return}
   cz.touches.set(e.pointerId,cz.xy(e));
   if(cz.touches.size===1){if(penSeen)cz.start();else if(!st)begin(e)}
@@ -2177,7 +2190,7 @@ stage.addEventListener('pointermove',e=>{
     const evs=e.getCoalescedEvents?e.getCoalescedEvents():[];
     for(const ev of (evs.length?evs:[e])){
       if(ev.timeStamp<st.lt0||(ev.timeStamp===st.lt0&&ev.clientX===st.lx0&&ev.clientY===st.ly0))continue;
-      st.lt0=ev.timeStamp;st.lx0=ev.clientX;st.ly0=ev.clientY;sniff(ev);extend(ev);roAdd(ev,true);
+      st.lt0=ev.timeStamp;st.lx0=ev.clientX;st.ly0=ev.clientY;const q=penEv(ev,e);sniff(q);extend(q);roAdd(q,true);
     }
     dirty=true;return}
   if(cz.touches.has(e.pointerId)){cz.touches.set(e.pointerId,cz.xy(e));cz.update()}
