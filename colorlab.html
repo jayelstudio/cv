@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-title" content="Color Lab">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#1b1b1d">
-<meta name="app-version" content="2026.12.23.5">
+<meta name="app-version" content="2026.12.24.1">
 <link rel="manifest" href="colorlab.webmanifest">
 <link rel="apple-touch-icon" href="icons/colorlab-180.png">
 <link rel="icon" href="icons/colorlab-192.png">
@@ -309,6 +309,7 @@ svg.lu{width:26px;height:26px;stroke-width:1.75}
     <label class="sl" id="rowFlow" hidden><span>Flow</span><b id="vFlow"></b><input id="tFlow" type="range" min="1" max="100"></label>
     <label class="sl" id="rowWet" hidden><span>Wetness</span><b id="vWet"></b><input id="tWet" type="range" min="0" max="100"></label>
     <label class="sl" id="rowSpeck" hidden><span>Speckle</span><b id="vSpeck"></b><input id="tSpeck" type="range" min="0" max="100"></label>
+    <label class="sl" id="rowFlare" hidden><span>Flare</span><b id="vFlare"></b><input id="tFlare" type="range" min="0" max="100"></label>
     <label class="sl" id="rowDrip" hidden><span>Drips</span><b id="vDrip"></b><input id="tDrip" type="range" min="0" max="100"></label>
     <label class="sl" id="rowSmooth" hidden><span>Smoothing</span><b id="vSmooth"></b><input id="tSmooth" type="range" min="0" max="100"></label>
     <div class="slots g5" id="rowGrade" hidden><button data-gr="2H">2H</button><button data-gr="HB">HB</button><button data-gr="2B">2B</button><button data-gr="6B">6B</button><button data-gr="color">Color</button></div>
@@ -737,6 +738,15 @@ float h1(float x){return fract(sin(x*127.1+seed*31.7)*43758.5453);}
 float n1(float x){float i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(h1(i),h1(i+1.),f);}
 void main(){
  float d=length(lp),inner=min(hard*(bristle>0.?1.:dl.y)*R,R-1.);float c=1.-smoothstep(inner,R,d),dn=1.;
+ if(bristle<=0.&&dl.x>.001){
+  /* fat spray cap pulled back: a hollow cone. Paint lands in a ring, heavier on one side and uneven around it, so a moving
+     can leaves dark rails, streaks between them and a round ball where it starts or stops. dl.x: how hollow, plus 1 for a standing puff. */
+  float h=fract(min(dl.x,1.999)),ball=step(1.,dl.x),t=d/R,th=atan(lp.y,lp.x)+1.9;
+  float lob=1.+.34*sin(th)+.18*sin(3.*th+1.7)+(1.-ball)*(.18*sin(7.*th+.6)+.22*sin(13.*th+2.9)+.2*sin(23.*th+.8));
+  /* ball: the ring seen all at once, softer and more filled in */
+  float ring=smoothstep(mix(.3,.05,ball),mix(.7,.62,ball),t)*(1.-smoothstep(mix(.74,.62,ball),1.,t)),fill=1.-smoothstep(.15,.95,t);
+  c=mix(c,max(0.,ring*lob*.92+fill*mix(.2,.3,ball)),h);
+ }
  if(bristle>0.){
   vec2 nrm=vec2(-sin(dl.x),cos(dl.x));float t=dot(lp,nrm)/max(R,1.),dry=1.-dl.y;
   float b=n1(t*6.+10.)*.55+n1(t*17.+40.)*.3+n1(t*41.+70.)*.15;
@@ -772,7 +782,7 @@ void main(){
     float d=length(n+vec2(hash(k+3.1),hash(k+5.3))-f);
     dots=max(dots,smoothstep(t-.06,t+.06,c*1.1)*(1.-smoothstep(r-.28,r+.12,d)));
    }
-   a=mix(c,max(dots,smoothstep(.7,.98,c)),rough);
+   a=mix(c,max(dots,smoothstep(.72,.97,c)),rough);
   }
   a=clamp(a*opacity,0.,1.);
   o=vec4(color*a+src.rgb*(1.-a),a+src.a*(1.-a));return;
@@ -991,11 +1001,10 @@ function touchP(v){
   return Math.max(.04,b*(k>0?1-.75*f*k:1-.3*f*k));
 }
 /* 0 when the stylus is held to write, 1 when it lies on its side */
-function tiltRaw(e){
+function tiltK(e){
   if(e.pointerType!=='pen')return 0;const a=penAngles(e)[0],t=Math.max(0,Math.min(1,(48-a)/24));
-  return Number.isFinite(t)?t*t*(3-2*t):0;
+  return Number.isFinite(t)?t*t*(3-2*t)*sty.tilt/100:0;
 }
-const tiltK=e=>tiltRaw(e)*sty.tilt/100;
 /* graphite laid down by one pass, by pressure (full at 70% reported pressure, a firm Pencil press), and the share each dab
    adds so that evenly spaced dabs along a stroke sum to it */
 const graphT=p=>{const g=grade();return g.tl+(g.th-g.tl)*Math.pow(Math.max(0,Math.min(1,p/.7)),1.25)};
@@ -1004,22 +1013,25 @@ const grade=()=>GRADES[tools.pencil.grade]||GRADES.HB;
 const sizePx=t=>t==='pencil'?3+17*tools.pencil.size/100:t==='spray'?sprayCm()/8/2.54*180:tools[t].size;
 /* ---------- spray paint ----------
    Modeled on the Montana Cans Level caps. lo/hi: published line width in cm, near to far. The page stands for a wall at 1:8.
-   Tuned by eye: core 0 soft .. 1 crisp edge, k: paint laid down in one pass at normal speed, grain: how much shows as droplets,
-   dot: droplet spacing, over: stray droplets per second. For this tool "size" is distance from the wall, 0 to 100. */
-const CAPS={1:{lo:.4,hi:1.5,core:.8,k:5,grain:.35,dot:1.5,over:50},3:{lo:1,hi:4,core:.35,k:4.2,grain:.42,dot:1.5,over:120},
-  4:{lo:3,hi:10,core:.12,k:4.2,grain:.45,dot:1.7,over:200},6:{lo:5,hi:25,core:.25,k:4.4,grain:.62,dot:2.1,over:420}};
+   Good paint covers: a pass is solid at any drawing speed. Only distance thins it, either the Distance slider past
+   halfway or a flare (stylus laid over, or a light touch), and speed counts only while flared.
+   Tuned by eye: core 0 soft .. 1 crisp edge, dot: droplet spacing, over: stray specks, hol: how hollow the cone gets in a flare (fat caps). "size" is distance, 0 to 100. */
+const CAPS={1:{lo:.4,hi:1.5,core:.85,dot:1,over:.5},3:{lo:1,hi:4,core:.5,dot:1.1,over:.8},
+  4:{lo:3,hi:10,core:.3,dot:1.2,over:1,hol:.85},6:{lo:5,hi:25,core:.45,dot:1.3,over:1.4,hol:.92}};
 const cap=()=>CAPS[tools.spray.level]||CAPS[1];
 const sprayCm=()=>{const c=cap();return c.lo*Math.pow(c.hi/c.lo,tools.spray.size/100)};
 const sprayLook=()=>{const c=cap(),d=tools.spray.size/100,v=tools.spray.speck/50;
-  return{core:c.core*(1-.6*d),k:c.k*(1-.65*d),grain:Math.min(1,(c.grain+.25*d)*v),dot:c.dot,over:c.over*(.5+d)*v,wide:1+.55*(1-c.core*(1-.6*d))}};
-/* one puff of paint: a soft round deposit plus stray droplets. amt: paint at the center (about 3 is solid). put(x,y,r,alpha,edge) */
-function puff(put,x,y,r,amt,L,n,ps,rnd,tl){
-  if(tl&&tl.k>.02){ /* tilted can: the spray lands as a long oval, dense by the can and thin at the far end */
-    for(let j=0,w=[.46,.28,.17,.09];j<4;j++)put(x+tl.x*tl.k*r*.75*j,y+tl.y*tl.k*r*.75*j,r*(1+.22*tl.k*j),1-Math.exp(-amt*(j?w[j]*tl.k:1-(1-w[0])*tl.k)),L.core*(1-.25*j*tl.k));
-  }else put(x,y,r,1-Math.exp(-amt),L.core);
-  put(x,y,r*1.8,1-Math.exp(-amt*.035),.01); /* fine mist around the line; it shows when the can lingers */
-  for(;n>0;n--){const a=rnd()*Math.PI*2,q=r*(.55+.95*Math.pow(rnd(),1.6)),e=tl?tl.k*r*rnd()*1.6:0;
-    put(x+Math.cos(a)*q+(tl?tl.x*e:0),y+Math.sin(a)*q+(tl?tl.y*e:0),ps*(.7+1.1*rnd()*rnd()+r/ps*.006),.75+.25*rnd(),.8)}
+  return{core:c.core*(1-.5*d),k:9*(1-.9*Math.pow(Math.max(0,(d-.5)/.5),.8)),grain:Math.min(1,.68*v),dot:c.dot*(.7+.3*v),over:c.over*v,hol:c.hol||0,far:Math.max(0,(d-.5)/.5),
+    grow:tools.spray.flare/100*6,wide:1.02+.28*(1-c.core*(1-.5*d))}};
+/* the spray at flare F (0 close .. 1 pulled away) and speed v (1 = normal): radius, paint per pass, edge */
+const sprayAt=(L,r,F,v)=>{const g=1+L.grow*F,q=Math.min(1,L.grow*F/3.4),sp=Math.pow(1/Math.max(.45,Math.min(3,v)),q);
+  /* fat caps thin out sooner, so the rails and streaks of the ring show through the length of the flare */
+  const k=L.hol?L.k*(.9*Math.pow(1-q,2.3)+.1)*sp:L.k*Math.pow(1-.88*q,1.25)*sp/Math.pow(g,.25),h=Math.min(1,q*3.2);
+  return{r:r*g,k,core:L.core*(1-.95*q),q,hol:L.hol*h*h*(3-2*h)}};
+/* one puff: a round deposit, plus now and then a stray speck. amt: paint at the center (3 is solid) */
+function puff(put,x,y,A,amt,n,ps,rnd){
+  put(x,y,A.r,1-Math.exp(-amt),A.core,A.hol);
+  for(;n>0;n--){const a=rnd()*Math.PI*2,q=A.r*(.7+.7*Math.pow(rnd(),1.8));put(x+Math.cos(a)*q,y+Math.sin(a)*q,ps*(.6+1.1*rnd()*rnd()),1,.85)}
 }
 const isPaint=t=>t==='marker'&&tools.marker.medium==='paint';
 /* shape 9: outline marker with pressure off, constant width; shape 11: graphite pencil (3 is colored pencil, and any pencil when erasing) */
@@ -1193,7 +1205,7 @@ function openPage(o){
 
 /* ---------- tools and color state ---------- */
 const NAMES={pencil:'Pencil',sharpie:'Outline marker',marker:'Marker',soft:'Soft brush',water:'Watercolor brush',erase:'Eraser'};
-const tools={pencil:{size:10,op:100,soft:0,rough:55,smooth:35,grade:'HB'},sharpie:{size:8,op:100,soft:0,smooth:0,path:true,amt:50,jit:0,pres:true},marker:{size:30,op:70,soft:20,tip:'pointed',smooth:25,medium:'ink',pop:100},water:{size:60,op:45,soft:65,smooth:15,wet:40},soft:{size:90,op:100,flow:20,soft:100,smooth:20,stab:0,psize:60,pflow:80,curve:50,tin:0,tout:0},spray:{size:35,op:100,soft:0,smooth:10,level:1,drip:30,speck:50},erase:{size:50,op:100,soft:30,psize:40,pflow:80}};
+const tools={pencil:{size:10,op:100,soft:0,rough:55,smooth:35,grade:'HB'},sharpie:{size:8,op:100,soft:0,smooth:0,path:true,amt:50,jit:0,pres:true},marker:{size:30,op:70,soft:20,tip:'pointed',smooth:25,medium:'ink',pop:100},water:{size:60,op:45,soft:65,smooth:15,wet:40},soft:{size:90,op:100,flow:20,soft:100,smooth:20,stab:0,psize:60,pflow:80,curve:50,tin:0,tout:0},spray:{size:35,op:100,soft:0,smooth:10,level:1,drip:30,speck:50,flare:70},erase:{size:50,op:100,soft:30,psize:40,pflow:80}};
 let tool='marker',eraseSwap=false;
 let recent=[];
 function hsb2rgb(h,s,v){s/=100;v/=100;const f=n=>{const k=(n+h/60)%6;return v-v*s*Math.max(0,Math.min(k,4-k,1))};return[f(5),f(3),f(1)]}
@@ -1256,7 +1268,7 @@ function loadToolPop(){
   if(tool==='erase')for(const [k,id] of [['psize','ESize'],['pflow','EFlow']]){$('t'+id).value=s[k];$('v'+id).textContent=s[k]+'%'}
   if(tool==='soft')for(const [k,id] of [['flow','Flow'],['stab','Stab'],['psize','PSize'],['pflow','PFlow'],['curve','PCurve'],['tin','Tin'],['tout','Tout']]){$('t'+id).value=s[k];$('v'+id).textContent=softLabel(k)}
   vis('rowRough',pen);vis('rowGrade',false);if(pen)[...$('rowGrade').children].forEach(b=>b.classList.toggle('on',b.dataset.gr===(tools.pencil.grade||'HB')));vis('rowWet',tool==='water');if(tool==='water'){$('tWet').value=s.wet;$('vWet').textContent=s.wet+'%'}vis('rowSmooth',['pencil','marker','water','soft','spray'].includes(tool));
-  {const sp=tool==='spray';vis('rowSpeck',sp);vis('rowDrip',sp&&!erasing());$('nSize').textContent=sp?'Distance':'Size';if(sp)for(const [k,id] of [['speck','Speck'],['drip','Drip']]){$('t'+id).value=s[k];$('v'+id).textContent=s[k]+'%'}}
+  {const sp=tool==='spray';vis('rowSpeck',sp);vis('rowDrip',sp&&!erasing());vis('rowFlare',sp);$('nSize').textContent=sp?'Distance':'Size';if(sp)for(const [k,id] of [['speck','Speck'],['drip','Drip'],['flare','Flare']]){$('t'+id).value=s[k];$('v'+id).textContent=s[k]+'%'}}
   vis('rowTip',false);vis('rowMedium',false);vis('rowPath',sh);vis('rowAmt',sh&&tools.sharpie.path);vis('rowJit',sh);vis('rowPres',sh);
   vis('rowTilt',pen);vis('rowSpeed',pen&&noPres());styUI();
   [...$('rowPres').children].forEach(b=>b.classList.toggle('on',(b.dataset.pres==='1')===(tools.sharpie.pres!==false)));
@@ -1418,7 +1430,7 @@ function stylusUI(){
 $('tTilt').oninput=e=>{sty.tilt=+e.target.value;styUI();saveSty()};
 $('tSpeed').oninput=e=>{sty.speed=+e.target.value;styUI();saveSty()};
 $('rowSty').addEventListener('click',e=>{const b=e.target.closest('[data-sty]');if(!b)return;sty.mode=b.dataset.sty;ps0={n:0,z:0,lo:1,hi:0};saveSty();stylusUI()});
-for(const [k,id] of [['speck','Speck'],['drip','Drip']])$('t'+id).oninput=e=>{tools.spray[k]=+e.target.value;$('v'+id).textContent=e.target.value+'%';renderPreview()};
+for(const [k,id] of [['speck','Speck'],['drip','Drip'],['flare','Flare']])$('t'+id).oninput=e=>{tools.spray[k]=+e.target.value;$('v'+id).textContent=e.target.value+'%';renderPreview()};
 $('tWet').oninput=e=>{tools.water.wet=+e.target.value;$('vWet').textContent=e.target.value+'%';renderPreview()};
 $('tJit').oninput=e=>{tools.sharpie.jit=+e.target.value;$('vJit').textContent=e.target.value+'%';renderPreview()};
 $('tAmt').oninput=e=>{tools.sharpie.amt=+e.target.value;$('vAmt').textContent=e.target.value+'%'};
@@ -1444,16 +1456,18 @@ function jitDab(J,x,y,r){
   return[x+J.ux*off,y+J.uy*off,r*(1+(n1d(t/6,J.seed+9)-.5)*0.3*k)];
 }
 /* spray sample for previews: a pass at normal speed, with a fixed droplet pattern so it doesn't flicker */
-function spraySample(pts,size,ps){
-  const out=[],L=sprayLook(),r=size/2*L.wide,step=Math.max(.5,r*.1);let sd=7,prev=pts[0],n=0,len=0;
-  const rnd=()=>{sd=(sd*16807)%2147483647;return sd/2147483647},put=(x,y,q,a,ld)=>out.push(x,y,q,a,0,ld);
-  for(const q of pts){const dx=q.x-prev.x,dy=q.y-prev.y,d=Math.hypot(dx,dy),m=Math.floor(d/step);
-    for(let i=1;i<=m;i++){n+=L.over*step/(500*ps*2);const c=Math.floor(n);n-=c;puff(put,prev.x+dx*i*step/d,prev.y+dy*i*step/d,r,L.k*step/(2*r),L,c,ps,rnd)}
+let thumbF=null;
+function spraySample(pts,size,ps,max){
+  const out=[],L=sprayLook(),r=size/2*L.wide,step=Math.max(.5,r*.08),N=pts.length;let sd=7,prev=pts[0],n=0;
+  const rnd=()=>{sd=(sd*16807)%2147483647;return sd/2147483647},put=(x,y,q,a,ld,h)=>out.push(x,y,q,a,h||0,ld);
+  for(let j=1;j<N;j++){const q=pts[j],dx=q.x-prev.x,dy=q.y-prev.y,d=Math.hypot(dx,dy),m=Math.floor(d/step);
+    const A=sprayAt(L,r,(max??.5)*Math.pow(Math.max(0,(j/N-.55)/.45),1.5),1);
+    for(let i=1;i<=m;i++){n+=L.over*step/(40*ps)*(.2+A.q);const c=Math.floor(n);n-=c;puff(put,prev.x+dx*i*step/d,prev.y+dy*i*step/d,A,A.k*step/(2*A.r)*1.6,c,ps,rnd)}
     if(m)prev={x:prev.x+dx*m*step/d,y:prev.y+dy*m*step/d}}
   return new Float32Array(out);
 }
 function stampsAlong(pts,m,size,wet,jit,ps){
-  if(m===12)return spraySample(pts,size,ps||1);
+  if(m===12)return spraySample(pts,size,ps||1,thumbF);
   const out=[],B=m===1?{dist:0,R0:size/2,wet:wet||0}:null,J=jit?{d:0,amt:jit,ps:ps||1,seed:3}:null;let prev=null,dd=0;
   let tot=0;if(m===10)for(let i=1;i<pts.length;i++)tot+=Math.hypot(pts[i].x-pts[i-1].x,pts[i].y-pts[i-1].y);
   const tk=()=>m===10?taperK(dd,tot,size,ps):1;
@@ -1486,6 +1500,7 @@ function drawStroke(c,EN,w,h,o){
   const line=(x0,y0,x1,y1,n,taper)=>Array.from({length:n+1},(_,i)=>{const t=i/n;return{x:x0+(x1-x0)*t,y:y0+(y1-y0)*t,p:taper?0.25+0.75*Math.sin(Math.PI*t):1}});
   const amp=o.thumb?.18:.24,curve=Array.from({length:81},(_,i)=>{const t=i/80;return{x:w*(.08+.84*t),y:h*(.5-amp*Math.sin(t*Math.PI*2)),p:0.25+0.75*Math.sin(Math.PI*t)}});
   const p={mode:m,rm:shapeOf(tool),col:tipRGB().slice(),op:opOf(tool)/100,size:sizePx(tool)*k,hard:hardFor(tool),rough:tool==='pencil'?Math.min(100,s.rough*grade().rough):s.rough,gsoft:tool==='pencil'?grade().soft:0,ps:k,wet:tool==='water'?s.wet/100:0,br:tool==='water'?.9:0,jit:tool==='sharpie'?(s.jit||0)/100:0};
+  thumbF=o.thumb?Math.min(.5,(h/(sizePx(tool)*k)-1.6)/Math.max(.1,tools.spray.flare/100*6)):null;if(thumbF!=null)thumbF=Math.max(0,thumbF);
   if(tool==='spray'){const L=sprayLook();p.rough=L.grain*100;p.gsoft=L.dot;p.sd=7}
   if(m===2||o.er){
     /* erasing: a band of color with the stroke taken out of it */
@@ -1595,7 +1610,7 @@ function begin(e){
   if(ap.rm===11){ap.gr=true;ap.acc=true}
   ap.tilt=tool==='pencil'&&!ers;ap.tk=ap.tilt?tiltK(e):0;
   if(tool==='spray'){const L=sprayLook();ap.spray=L;ap.acc=true;ap.rough=L.grain*100;ap.gsoft=L.dot;ap.sd=Math.random()*400;
-    ap.r=ap.size/2*L.wide;ap.pts=[];ap.tb=0;ap.lt=e.timeStamp;ap.nd=0;ap.used=0;ap.drips=[];ap.drip=ers?0:tools.spray.drip/100;ap.tl=sprayTilt(e);
+    ap.r=ap.size/2*L.wide;ap.pts=[];ap.lt=e.timeStamp;ap.nd=0;ap.drips=[];ap.drip=ers?0:tools.spray.drip/100;ap.press=e.pointerType==='pen'&&!noPres();ap.wait=ap.press;ap.tl=ap.press?pressTilt(e):0;ap.t0=e.timeStamp;ap.pp=ap.top=e.pressure||0;ap.pr=0;ap.drop=0;ap.F=ap.Fp=ap.press?1:flareK(e);ap.ca=0;ap.len=0;ap.hold=0;ap.ax=e.clientX;ap.ay=e.clientY;ap.at=e.timeStamp;
     const k=page.id+'/'+active.uid;if(wetFor!==k){wetFor=k;wetMap.clear()}}
   if(tool==='soft'){ap.soft=true;ap.acc=true;ap.d=0;ap.stab=tools.soft.stab/100}
   ensureTex(active);if(ap.mode>=8)ensurePaint(active);
@@ -1630,55 +1645,109 @@ function sniff(e){
   cancel();begin(raw[0]);for(const q of raw.slice(1,-1))extend(q);if(st){st.raw=raw;st.sn=sn;st.lt0=e.timeStamp;st.lx0=e.clientX;st.ly0=e.clientY}
 }
 /* ---------- spray paint in motion ----------
-   The can sprays for as long as the stylus is down. Time turns into paint: moving spreads it along the path, holding still
-   piles it up in one place. Speed is judged on screen, so zooming in doesn't flood the page. */
+   A moving can lays an even, solid line: paint follows distance, not time, so slowing down leaves no blob.
+   Holding still (a fifth of a second within 4 screen px) pools paint, which then drips. */
 const wetMap=new Map();let wetFor='';
-const REF_V=500; /* screen px per second that counts as a normal pass */
-function sprayTilt(e){
-  const k=tiltRaw(e);if(!k)return{k:0,x:0,y:0};
-  const a=penAngles(e)[1]*Math.PI/180,o=toPage(e),q=toPage({clientX:e.clientX-Math.cos(a)*10,clientY:e.clientY-Math.sin(a)*10}),d=Math.hypot(q.x-o.x,q.y-o.y)||1;
-  return{k,x:(q.x-o.x)/d,y:(q.y-o.y)/d};
+const REF_V=.6,HOLD=200; /* screen px per ms of a normal stroke; ms before a still can starts to pool */
+/* the angle of the stylus is the distance of the can: upright close, laid over far. 60 degrees starts a flare, 30 is all the way. */
+/* with a stylus that has pressure, pressure is distance too: a light touch is far, a firm one (35% and up) is close.
+   Either one pulls the can away, so a thin line needs a firm, fairly upright hand. The angle starts later than for a
+   stylus without pressure (45 degrees, all the way at 25), so a normal writing grip stays close. */
+const pressTilt=e=>{const t=Math.max(0,Math.min(1,(45-penAngles(e)[0])/20));return Number.isFinite(t)?t:0};
+const farOf=p=>1-(1-pressFar(p))*(1-(ap.tl||0));
+const pressFar=p=>Math.pow(1-Math.max(0,Math.min(1,(p-.06)/.29)),1.15);
+/* Pressure also climbs from zero and falls back to zero at the ends of every stroke. That is the hand landing and lifting, not
+   the can moving, so the start waits (90 ms at most) until pressure settles and a sudden drop at the end is ignored. */
+function sprayFollow(e,dt){
+  if(!ap.press){ap.F+=(flareK(e)-ap.F)*(1-Math.exp(-dt/45));return}
+  ap.tl+=(pressTilt(e)-ap.tl)*(1-Math.exp(-dt/45));
+  const p=e.pressure||0;if(dt>0)ap.pr+=((p-ap.pp)/dt-ap.pr)*Math.min(1,dt/16);
+  ap.pp=p;ap.top=Math.max(ap.top,p);
+  if(ap.wait){const t=e.timeStamp-ap.t0;if(t<90&&(t<24||p<.01||ap.pr>.0012))return;ap.wait=false;ap.F=ap.Fp=farOf(p);return}
+  if(ap.pr<-.0035){ap.drop+=dt;if(ap.drop<70)return}else ap.drop=0;
+  ap.F+=(farOf(p)-ap.F)*(1-Math.exp(-dt/40));
 }
-function sprayTime(t){const dt=t-ap.lt;if(dt>0){ap.tb+=Math.min(dt,120);ap.lt=t}}
-const sprayPut=(x,y,r,a,ld)=>{queue.push(x,y,r,a,0,ld);bb[0]=Math.min(bb[0],x-r);bb[1]=Math.min(bb[1],y-r);bb[2]=Math.max(bb[2],x+r);bb[3]=Math.max(bb[3],y+r)};
-/* spends part of the elapsed time as paint over the points the path just covered, or at the current spot when it hasn't moved */
-function sprayRun(part){
-  const P=ap.pts,n=P.length/2,L=ap.spray;if(!n||ap.tb<=0)return;
-  const ms=ap.tb*part,z=cz.f*cz.v.s,p=noPres()||st.touch?1:Math.min(1,.3+1.4*st.s.p);ap.tb-=ms;ap.used+=ms;
-  /* paint per second at the center: a pass at REF_V adds up to k */
-  const amt=L.k*REF_V/(2*ap.r*z)*ms/1000*p/n;
+function flareK(e){
+  if(e.pointerType!=='pen')return 0;const t=Math.max(0,Math.min(1,(60-penAngles(e)[0])/30));
+  return Number.isFinite(t)?t*(.75+.25*t):0; /* close to straight, so an even roll of the hand gives a straight-sided cone */
+}
+const sprayPut=(x,y,r,a,ld,h)=>{queue.push(x,y,r,a,h||0,ld);bb[0]=Math.min(bb[0],x-r);bb[1]=Math.min(bb[1],y-r);bb[2]=Math.max(bb[2],x+r);bb[3]=Math.max(bb[3],y+r)};
+/* paints the points the path just covered; the flare eases from its last value to the current one */
+function sprayRun(v){
+  const P=ap.pts,n=P.length/2,L=ap.spray;if(!n||ap.wait)return;
+  v=v??(st.v??REF_V)/REF_V;let lx=ap.lx??P[0],ly=ap.ly??P[1];
+  if(ap.lx==null)sprayBall(P[0],P[1],v);
   for(let i=0;i<n;i++){
-    const x=P[2*i],y=P[2*i+1];ap.nd+=L.over*ms/1000*p/n;const c=Math.floor(ap.nd);ap.nd-=c;
-    puff(sprayPut,x,y,ap.r,amt,L,c,ap.ps,Math.random,ap.tl);if(ap.drip>0)soak(x,y,amt);
+    const x=P[2*i],y=P[2*i+1],A=sprayAt(L,ap.r,ap.Fp+(ap.F-ap.Fp)*(i+1)/n,v),d=Math.hypot(x-lx,y-ly);
+    if(ap.lx!=null&&d<Math.max(.5,A.r*.08))continue; /* wide flares need fewer dabs */
+    const amt=A.k*d/(2*A.r)*1.6;ap.len+=d;
+    ap.nd+=L.over*d/(40*ap.ps)*(.2+A.q);const c=Math.floor(ap.nd);ap.nd-=c;
+    if(d)puff(sprayPut,x,y,A,amt,c,ap.ps,Math.random);if(ap.drip>0&&A.q<.5)soak(x,y,amt*.12);
+    ap.lx=lx=x;ap.ly=ly=y;
   }
-  ap.pts=[];dirty=true;
+  ap.Fp=ap.F;ap.pts=[];dirty=true;
+}
+/* a fat cap that opens or shuts while pulled away from the wall leaves its whole ring there: the snowball. Close to the
+   wall the ring is too tight to show, so thin lines and outlines end clean. */
+function sprayBall(x,y,v){
+  const A=sprayAt(ap.spray,ap.r,ap.F,Math.min(1.6,v)),far=Math.max(0,Math.min(1,(A.q-.35)/.35));if(!A.hol||!far)return;
+  /* a few uneven puffs instead of one clean ring: the can is still moving as it opens and shuts */
+  const k=far*Math.min(1,A.q*1.3),n=5;
+  for(let i=0;i<n;i++){const a=Math.random()*6.283,o=A.r*.24*Math.random();sprayPut(x+Math.cos(a)*o,y+Math.sin(a)*o,A.r*(.82+.26*Math.random()),1-Math.exp(-.85*k/n),.05,1+.8*A.hol)}
+  puff(sprayPut,x,y,{...A,r:A.r*1.45,hol:0,core:.01},.07*k,Math.round(3*ap.spray.over*k),ap.ps,Math.random);
 }
 /* wet paint per spot, drying over a few seconds. Too much in one place starts a drip. */
 function soak(x,y,amt){
   const g=Math.max(6*ap.ps,ap.r*.7),k=Math.round(ap.r)+':'+Math.floor(x/g)+','+Math.floor(y/g),now=ap.lt;let w=wetMap.get(k);
   if(!w){if(wetMap.size>4000)wetMap.clear();wetMap.set(k,w={d:0,t:now})}
   w.d=w.d*Math.exp(-Math.max(0,now-w.t)/3000)+amt;w.t=now;
-  const m=(1-ap.drip)*1.2+.16,rr=ap.r/ap.ps;if(w.d<17*m||w.d*rr*rr<6000*m||ap.drips.length>40)return;
-  w.d*=.35;const s=ap.drip,fat=Math.min(1,rr/70);
-  ap.drips.push({x:x+(Math.random()-.5)*ap.r*.9,y:y+ap.r*.2*Math.random(),w:ap.ps*(1.2+2*fat)*(.8+.5*Math.random()),
-    len:ap.r*.8+ap.ps*(25+130*Math.random())*(.35+1.5*s)*(.6+.6*fat),go:0,ph:Math.random()*9});
+  if(w.d<8*((1-ap.drip)*1.2+.16)||ap.drips.length>40)return;
+  w.d*=.45;addDrip(x,y);
 }
-/* runs each drip dy page px further down, narrowing a little and ending in a bead */
+function addDrip(x,y){
+  const s=ap.drip,rr=ap.r/ap.ps,fat=Math.min(1,rr/50),R=ap.r*.86,D=ap.drips;let dx=0;
+  for(let i=0;i<8;i++){dx=(Math.random()-.5)*R*1.25;if(!D.some(o=>Math.abs(o.x-x-dx)<ap.ps*(3+5*fat)))break}
+  const big=Math.random();
+  D.push({x:x+dx,y:y+Math.sqrt(Math.max(0,R*R-dx*dx))-ap.ps*3,w0:ap.ps*(1.3+3.2*fat)*(.65+.6*big),w1:ap.ps*(.85+.65*fat),
+    len:ap.ps*(22+135*big*(.5+Math.random()*.7))*(.4+1.5*s)*(.55+.7*fat),go:0,ph:Math.random()*9});
+}
+/* runs each drip dy page px further down: a wide shoulder where it leaves the pool, thinning all the way to a slim round tip */
 function runDrip(d,dy){
-  const to=Math.min(d.len,d.go+dy),step=Math.max(.5,d.w*.35);
-  while(d.go<to){const t=d.go/d.len;sprayPut(d.x+Math.sin(d.go/(26*ap.ps)+d.ph)*.7*ap.ps,d.y+d.go,Math.max(.8,d.w*(1.1-.35*t)),.6,.7);d.go+=step}
-  if(d.go>=d.len&&!d.done){d.done=true;for(let i=0;i<3;i++)sprayPut(d.x+Math.sin(d.go/(26*ap.ps)+d.ph)*.7*ap.ps,d.y+d.go,d.w*1.35,.9,.8)}
-  dirty=true;
+  const to=Math.min(d.len,d.go+dy),ps=ap.ps;
+  while(d.go<to){
+    const t=d.go/d.len,w=(d.w1+(d.w0-d.w1)*Math.pow(1-t,1.35))*(1+.09*Math.sin(t*9+d.ph*3)+.05*Math.sin(t*23+d.ph))+d.w0*.9*Math.exp(-d.go/(d.w0*2.2));
+    const x=d.x+(Math.sin(t*4.2+d.ph)-Math.sin(d.ph))*1.3*ps*t+Math.sin(d.go/(17*ps)+d.ph*2)*.35*ps;
+    sprayPut(x,d.y+d.go,Math.max(.75*ps,w),.85,.8);d.go+=Math.max(.5,Math.min(w,3*ps)*.3);
+  }
+  if(d.go>=d.len)d.done=true;dirty=true;
 }
 function sprayTick(now){
-  if(now-ap.lt>30){sprayTime(now);if(!ap.pts.length)ap.pts.push(st.x,st.y);sprayRun(1)}
-  const dt=Math.min(50,now-(ap.dt||now));ap.dt=now;
-  for(const d of ap.drips)if(!d.done)runDrip(d,dt*ap.ps*(.03+.13*(1-d.go/d.len)));
+  ap.lt=Math.max(ap.lt,now);const dt=Math.max(0,Math.min(50,now-(ap.dt||now))),still=now-ap.at;ap.dt=now;
+  if(ap.wait){if(now-ap.t0<90)return;ap.wait=false;ap.F=ap.Fp=farOf(ap.pp);sprayRun()}
+  if(still>(ap.len?HOLD:80)&&dt){
+    const A=sprayAt(ap.spray,ap.r,ap.F,1);ap.hold+=dt;
+    puff(sprayPut,st.x,st.y,A,A.k*dt/130,Math.random()<ap.spray.over*.06?1:0,ap.ps,Math.random);
+    sprayPut(st.x,st.y,A.r*1.7,1-Math.exp(-dt/2600*(1-.6*A.q)),.01); /* mist creeping out around a held can */
+    if(ap.drip>0&&A.q<.5&&still>HOLD+250)soak(st.x,st.y,dt/95);
+    dirty=true;
+  }
+  for(const d of ap.drips)if(!d.done)runDrip(d,dt*ap.ps*(.02+.11*(1-d.go/d.len)));
 }
-/* lifting: use up the paint still in the air, give a quick tap a short burst, and let every drip finish */
+/* lifting: a tap leaves a full dot, a fast lift out of a flare (no-pressure stylus) trails off past the end, and every drip finishes */
 function sprayEnd(){
-  if(ap.used+ap.tb<25)ap.tb=25-ap.used;
-  if(!ap.pts.length)ap.pts.push(st.x,st.y);sprayRun(1);for(const d of ap.drips)runDrip(d,1e6);
+  if(ap.wait){ap.wait=false;ap.F=ap.Fp=farOf(ap.top)}
+  sprayRun();const L=ap.spray;
+  if(ap.len<ap.r*.8&&ap.hold<130){const A=sprayAt(L,ap.r,ap.F,1);puff(sprayPut,st.x,st.y,A,A.k*.5,0,ap.ps,Math.random)}
+  const v=st.v||0,k=Math.max(0,Math.min(1,(v-.95)/1.1)),R=st.rec,b=R[R.length-1];
+  const F1=ap.F; /* a flick fades out; only a hand already pulled away gets the ball */
+  if(k>0&&!ap.press&&F1>.15&&L.grow&&ap.len>ap.r*3){
+    let a=null;for(let i=R.length-2;i>=0;i--){a=R[i];if(Math.hypot(b.x-a.x,b.y-a.y)>8*ap.ps)break}
+    const d=a?Math.hypot(b.x-a.x,b.y-a.y):0;
+    if(d>2){const far=Math.min(v/(cz.f*cz.v.s)*85,ap.r*9),F0=ap.F,x0=ap.lx,y0=ap.ly,n=Math.max(6,Math.ceil(far/Math.max(1,ap.r*.1)));
+      for(let i=1;i<=n;i++){const t=i/n;ap.F=Math.max(F0,F0+(.75*k-F0)*Math.pow(t,1.3));ap.pts.push(x0+(b.x-a.x)/d*far*t,y0+(b.y-a.y)/d*far*t);sprayRun(v/REF_V*(1+1.5*t))}}
+  }
+  ap.F=F1;if(ap.len>=ap.r*.8&&ap.lx!=null)sprayBall(ap.lx,ap.ly,v/REF_V);
+  for(const d of ap.drips)runDrip(d,1e6);
 }
 /* stamps at even spacing along a straight piece, carrying the remainder forward */
 function walkTo(x,y,p){
@@ -1707,7 +1776,8 @@ function extend(e){
   if(e.pointerType==='pen'&&e.pressure>0)st.p0=e.pressure;
   {const dt=e.timeStamp-st.vt;if(dt>=4){const v=Math.hypot(e.clientX-st.vx,e.clientY-st.vy)/dt,k=1-Math.exp(-dt/60);st.v=(st.v??.5)+(v-(st.v??.5))*k;st.vx=e.clientX;st.vy=e.clientY;st.vt=e.timeStamp}}
   if(ap.tilt)ap.tk+=(tiltK(e)-ap.tk)*.2;
-  if(ap.spray){const t=sprayTilt(e),o=ap.tl;o.k+=(t.k-o.k)*.15;o.x+=(t.x-o.x)*.15;o.y+=(t.y-o.y)*.15;sprayTime(e.timeStamp)}
+  if(ap.spray){const dt=Math.max(0,Math.min(60,e.timeStamp-ap.lt));sprayFollow(e,dt);ap.lt=Math.max(ap.lt,e.timeStamp);
+    if(Math.hypot(e.clientX-ap.ax,e.clientY-ap.ay)>4){ap.ax=e.clientX;ap.ay=e.clientY;ap.at=e.timeStamp}}
   if(st.pend){if(st.p0==null)return;
     /* first real reading: start the stroke here at that pressure */
     const p=st.p0;st.pend=false;st.p=p;st.s.p=p;st.q[0].p=p;st.last.p=p;st.rec[0].p=p;stamp(st.x,st.y,p)}
@@ -1720,7 +1790,7 @@ function extend(e){
   const d=Math.hypot(raw.x-S.x,raw.y-S.y);if(d>st.lr){const k=1-st.lr/d;S.x+=(raw.x-S.x)*k;S.y+=(raw.y-S.y)*k}
   S.p+=(raw.p-S.p)*(ap.soft?0.22:0.5);
   st.last=raw;st.rec.push(raw);feed({x:S.x,y:S.y,p:S.p});
-  if(ap.spray)sprayRun(.4);
+  if(ap.spray)sprayRun();
 }
 function finishCurve(){
   const S=st.s,R=st.last;
