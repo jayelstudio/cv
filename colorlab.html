@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-title" content="Color Lab">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#1b1b1d">
-<meta name="app-version" content="2026.12.22.2">
+<meta name="app-version" content="2026.12.23.1">
 <link rel="manifest" href="colorlab.webmanifest">
 <link rel="apple-touch-icon" href="icons/colorlab-180.png">
 <link rel="icon" href="icons/colorlab-192.png">
@@ -395,9 +395,11 @@ function setPaper(id){paperId=paperOf(id).id;try{localStorage.setItem('colorlab.
 
 /* ---------- storage ---------- */
 let dbp=null;
-function db(){return dbp||(dbp=new Promise((res,rej)=>{const r=indexedDB.open('colorlab',1);r.onupgradeneeded=()=>r.result.createObjectStore('pages',{keyPath:'id'});r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}))}
-async function tx(mode,fn){const d=await db();return new Promise((res,rej)=>{const t=d.transaction('pages',mode),r=fn(t.objectStore('pages'));t.oncomplete=()=>res(r&&r.result);t.onerror=()=>rej(t.error)})}
-const dbPut=o=>tx('readwrite',s=>s.put(o)).catch(()=>{});
+function db(){return dbp||(dbp=new Promise((res,rej)=>{const r=indexedDB.open('colorlab',1);r.onupgradeneeded=()=>r.result.createObjectStore('pages',{keyPath:'id'});r.onsuccess=()=>{r.result.onclose=()=>{dbp=null};res(r.result)};r.onerror=()=>{dbp=null;rej(r.error)}}))}
+async function tx1(mode,fn){const d=await db();return new Promise((res,rej)=>{const t=d.transaction('pages',mode),r=fn(t.objectStore('pages'));t.oncomplete=()=>res(r&&r.result);t.onerror=()=>rej(t.error);t.onabort=()=>rej(t.error||new Error('storage write stopped'))})}
+/* iPad can drop the storage connection while the app is in the background: open it again and try once more */
+async function tx(mode,fn){try{return await tx1(mode,fn)}catch(e){dbp=null;return tx1(mode,fn)}}
+const dbPut=o=>tx('readwrite',s=>s.put(o)); /* rejects when the write fails, so save() can say so */
 const dbAll=()=>tx('readonly',s=>s.getAll()).catch(()=>[]);
 const dbGet=id=>tx('readonly',s=>s.get(id)).catch(()=>null);
 const dbDel=id=>tx('readwrite',s=>s.delete(id)).catch(()=>{});
@@ -686,9 +688,9 @@ $('aGo').onclick=async()=>{
   const o=opts(),key=JSON.stringify(o);
   const lc=(hi&&hi.key===key)?hi.lc:makeLines(1,o);
   hi=null;shown=null;photo=null;
-  page={id:'p'+Date.now(),line:await toBlob(lc),t:Date.now(),v:2,w:lc.width,h:lc.height};
+  const pg={id:'p'+Date.now(),line:await toBlob(lc),t:Date.now(),v:2,w:lc.width,h:lc.height};
   show('color');await later(20);
-  openPage({W:lc.width,H:lc.height,lines:lc,spec:[{kind:'paint'},{kind:'lines'}]});
+  openPage({page:pg,W:lc.width,H:lc.height,lines:lc,spec:[{kind:'paint'},{kind:'lines'}]});
   busy(false);save(true);
 };
 
@@ -1090,6 +1092,9 @@ function mergeInto(list,flat){
 function ensureTex(L){if(!L.tex){L.tex=target();clearT(L.tex,1,1,1,1)}}
 function openPage(o){
   if(!gl){busy(true,'This device does not support WebGL2, which the paint engine needs.');return}
+  if(gl.isContextLost())throw new Error('graphics are restarting, try again in a moment');
+  /* page is set only once its layers are in place, so a save can never write one page's art into another */
+  page=null;clearTimeout(saveT);firstEdit=0;saveOk=true;leaveArmed=false;
   [...layers.map(L=>L.tex),...layers.map(L=>L.pt),stroke,scratch,scratchP,thumbT].forEach(x=>freeT(gl,x));freeCaches();[...undoS,...redoS].forEach(freeState);scratchP=null;
   W=o.W;H=o.H;glc.width=W;glc.height=H;
   stroke=mkTargetF(gl,W,H);scratch=target();undoS=[];redoS=[];layers=[];layerN=1;active=null;selG=null;
@@ -1108,7 +1113,7 @@ function openPage(o){
   }
   const nums=paintLayers().map(L=>+(/^Layer (\d+)$/.exec(L.name)||[0,0])[1]);layerN=Math.max(paintLayers().length,...nums)+1;
   active=paintLayers().slice(-1)[0];
-  histUI();closePops();cz.layout(W,H);dirty=true;
+  page=o.page;histUI();closePops();cz.layout(W,H);dirty=true;
 }
 
 /* ---------- tools and color state ---------- */
@@ -1278,7 +1283,7 @@ function renderLibrary(){
   const bc=$('bCats');bc.textContent='';
   for(const c of cats){const b=document.createElement('button');b.dataset.cat=c.id;b.innerHTML=ICON[c.id];b.append(c.name);b.classList.toggle('on',c.id===libCat);bc.append(b)}
   const bl=$('bList');bl.textContent='';const sel=er?eraB:curB;
-  if(!LC){LC=document.createElement('canvas');try{LE=makeGL(LC)}catch(x){LE=null}}
+  if(!LC){LC=document.createElement('canvas');try{LE=makeGL(LC);keepGL(LC,LE)}catch(x){LE=null}}
   for(const b of BRUSHES.filter(x=>x.cat===libCat)){
     const row=document.createElement('div');row.className='brow'+(b.id===sel?' on':'');row.dataset.b=b.id;row.setAttribute('role','button');
     const nm=document.createElement('b');nm.textContent=b.name;const c=document.createElement('canvas');row.append(nm,c);bl.append(row);
@@ -1461,11 +1466,11 @@ function commitStroke(){
 let queue=[],dirty=false;
 function flush(){if(!queue.length)return;const data=new Float32Array(queue);queue=[];gFlush(E,W,H,stroke.f,data,ap.hard,ap.br,ap.seed,ap.acc)}
 function frame(){
-  if(dirty&&W){flush();if(st&&ap&&active){const [lt,lp]=liveRender();display(null,lt,lp)}else display(null);dirty=false}
+  if(dirty&&W&&!glGone()){flush();if(st&&ap&&active){const [lt,lp]=liveRender();display(null,lt,lp)}else display(null);dirty=false}
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
-function flash(t){const m=$('msg');m.textContent=t;m.hidden=false;clearTimeout(flash.t);flash.t=setTimeout(()=>m.hidden=true,1800)}
+function flash(t,ms){const m=$('msg');m.textContent=t;m.hidden=false;clearTimeout(flash.t);flash.t=setTimeout(()=>m.hidden=true,ms||1800)}
 
 /* ---------- strokes ---------- */
 let st=null;
@@ -1481,7 +1486,7 @@ function toPage(e){const q=cz.inv(cz.xy(e),cz.v);return{x:q.x/cz.f,y:q.y/cz.f}}
    Those are not real readings: hold the last real pressure, and wait for one before the first dab. */
 const pres=e=>e.pointerType==='pen'?(e.pressure>0?e.pressure:(st&&st.p0!=null?st.p0:0)):0.6;
 function begin(e){
-  if(!active)return;
+  if(!active||!page||glGone())return;
   if(!active.vis){active.vis=true;flash(active.name+' was hidden. It is visible again.')}
   if(active.g&&!active.g.vis){active.g.vis=true;flash(active.g.name+' was hidden. It is visible again.')}
   const s=tools[tool],m=shaderMode(tool);
@@ -1948,26 +1953,86 @@ function readTex(t,unpremul){
   x.putImageData(id,0,0);return c;
 }
 function flatten(){display(scratch.f);const c=readTex(scratch);dirty=true;return c}
-let saveT=null,saving=Promise.resolve();
+/* Saving. A layer is marked clean before its pixels are read, so a stroke that lands during the save marks it dirty
+   again and goes into the next one. Autosave runs 3 s after the last change, or at 15 s when drawing never pauses. */
+const SAVE_IDLE=3000,SAVE_MAX=15000;
+let saveT=null,saving=Promise.resolve(),firstEdit=0,lastEdit=0,saveOk=true,leaveArmed=false,glBusy=false;
+const glGone=()=>glBusy||!gl||gl.isContextLost();
+async function encodeLayer(L){
+  L.dirty=false;
+  try{
+    const a=L.tex?readTex(L.tex):null,b=L.pt?readTex(L.pt,true):null;
+    if(glGone())throw new Error('graphics reset');
+    const A=a?await toBlob(a):null,B=b?await toBlob(b):null;
+    if((a&&!A)||(b&&!B))throw new Error('out of memory');
+    L.blob=A;L.pblob=B;
+  }catch(e){L.dirty=true;throw e}
+}
+async function writePage(light){
+  const P=page;if(!P||!W)return;
+  if(glGone()){saveOk=!paintLayers().some(L=>L.dirty&&(L.tex||L.pt));return}
+  firstEdit=0;
+  try{
+    const seen=new Set();
+    for(;;){const L=paintLayers().find(L=>(L.dirty&&!seen.has(L))||(L.tex&&!L.blob)||(L.pt&&!L.pblob));if(!L)break;seen.add(L);await encodeLayer(L);if(page!==P)return}
+    const rec={...P,v:2,w:W,h:H};delete rec.paint;
+    rec.layers=layers.map(L=>L.kind==='lines'?{kind:'lines',vis:L.vis}:{kind:'paint',name:L.name,vis:L.vis,op:L.op,png:L.blob,ppng:L.pblob||null,gid:L.g?L.g.id:null});
+    rec.groups=[...new Set(layers.map(L=>L.g).filter(Boolean))].map(G=>({id:G.id,name:G.name,vis:G.vis,op:G.op,open:G.open}));
+    if(!light||!rec.thumb){
+      const fc=flatten(),tc=document.createElement('canvas'),k=420/Math.max(W,H);if(glGone())throw new Error('graphics reset');
+      tc.width=Math.round(W*k);tc.height=Math.round(H*k);tc.getContext('2d').drawImage(fc,0,0,tc.width,tc.height);
+      const th=await toBlob(tc,'image/jpeg',0.85);if(!th)throw new Error('out of memory');rec.thumb=th;
+    }
+    rec.t=Date.now();await dbPut(rec);
+    if(page===P)page=rec;saveOk=true;leaveArmed=false;
+  }catch(e){
+    if(page!==P)return;
+    saveOk=false;if(!firstEdit)firstEdit=Date.now();if(glGone())return;
+    flash('This page is not saved. The iPad may be out of storage or memory. Trying again soon.',5000);
+    clearTimeout(saveT);saveT=setTimeout(saveTick,10000);
+  }
+}
+const runSave=light=>{saving=saving.then(()=>writePage(light)).catch(()=>{saveOk=false})};
+function saveTick(){
+  if(st){saveT=setTimeout(saveTick,400);return} /* never stall a stroke */
+  const light=Date.now()-lastEdit<SAVE_IDLE-50;runSave(light);
+  if(light)saveT=setTimeout(saveTick,SAVE_IDLE); /* the gallery picture follows once drawing pauses */
+}
 function save(now){
-  clearTimeout(saveT);
-  const run=()=>{saving=saving.then(async()=>{
-    if(!page||!W)return;
-    for(const L of paintLayers())if(!L.tex){L.blob=null;L.pblob=L.pt?await toBlob(readTex(L.pt,true)):null;L.dirty=false}else if(L.dirty||!L.blob){L.blob=await toBlob(readTex(L.tex));L.pblob=L.pt?await toBlob(readTex(L.pt,true)):null;L.dirty=false}
-    const fc=flatten(),tc=document.createElement('canvas'),k=420/Math.max(W,H);
-    tc.width=Math.round(W*k);tc.height=Math.round(H*k);tc.getContext('2d').drawImage(fc,0,0,tc.width,tc.height);
-    page.v=2;page.w=W;page.h=H;delete page.paint;
-    page.layers=layers.map(L=>L.kind==='lines'?{kind:'lines',vis:L.vis}:{kind:'paint',name:L.name,vis:L.vis,op:L.op,png:L.blob,ppng:L.pblob||null,gid:L.g?L.g.id:null});
-    page.groups=[...new Set(layers.map(L=>L.g).filter(Boolean))].map(G=>({id:G.id,name:G.name,vis:G.vis,op:G.op,open:G.open}));
-    page.thumb=await toBlob(tc,'image/jpeg',0.85);page.t=Date.now();
-    await dbPut(page);
-  }).catch(()=>{})};
-  if(now)run();else saveT=setTimeout(run,3000);
+  clearTimeout(saveT);lastEdit=Date.now();if(!firstEdit)firstEdit=lastEdit;
+  if(now){runSave(false);return}
+  saveT=setTimeout(saveTick,Math.min(SAVE_IDLE,Math.max(30,firstEdit+SAVE_MAX-lastEdit)));
+}
+/* The iPad can take the graphics memory back, mostly while the app is in the background. Nothing is read or saved
+   from then on; when it returns, the engine is built again and the page comes back from its saved layers. */
+function rebuildGL(c,EN){Object.assign(EN,makeGL(c));EN.gl._f16=null;c._pv=null}
+function keepGL(c,EN){if(!EN)return;c.addEventListener('webglcontextlost',e=>e.preventDefault());c.addEventListener('webglcontextrestored',()=>rebuildGL(c,EN))}
+keepGL($('tPrev'),PE);
+if(gl){
+  glc.addEventListener('webglcontextlost',e=>{e.preventDefault();glBusy=true;queue=[];st=null;ap=null;ringHide(0)});
+  glc.addEventListener('webglcontextrestored',async()=>{
+    rebuildGL(glc,E);whiteT=null;
+    if(!page){glBusy=false;return}
+    busy(true,'Restoring your page…');await saving;
+    const P=page,ls=layers,ai=ls.indexOf(active),v={...cz.v},lost=paintLayers().some(L=>L.dirty&&(L.tex||L.pt));
+    try{
+      if(paintLayers().some(L=>(L.tex&&!L.blob)||(L.pt&&!L.pblob))){glBusy=false;await openSaved(P.id)}
+      else{
+        const spec=[],im=b=>b?loadImg(URL.createObjectURL(b)):null;
+        for(const L of ls)spec.push(L.kind==='lines'?{kind:'lines',vis:L.vis}:{kind:'paint',name:L.name,vis:L.vis,op:L.op,gid:L.g?L.g.id:null,img:await im(L.blob),blob:L.blob,pimg:await im(L.pblob),pblob:L.pblob});
+        const groups=[...new Set(ls.map(L=>L.g).filter(Boolean))];glBusy=false;
+        openPage({page:P,W,H,lines:lineCanvas,spec,groups});if(layers[ai]&&layers[ai].kind==='paint')active=layers[ai];
+        cz.v=v;cz.apply();dirty=true;save();
+      }
+      if(page)flash(lost?'The iPad reset the graphics. Your page is back, but the last few strokes were lost.':'The iPad reset the graphics. Your page is back.',5000);
+    }catch(e){if(gl.isContextLost()){glBusy=true;return}glBusy=false;page=null;show('home');renderGallery();flash('The iPad reset the graphics. Open your page again.',5000)}
+    busy(false);
+  });
 }
 async function openSaved(id){
   busy(true,'Opening…');
   try{
-    const p=await dbGet(id);if(!p)throw new Error('not found in storage');page=p;
+    const p=await dbGet(id);if(!p)throw new Error('not found in storage');
     let lc=null;
     if(p.line){const li=await loadImg(URL.createObjectURL(p.line));lc=document.createElement('canvas');lc.width=li.naturalWidth;lc.height=li.naturalHeight;lc.getContext('2d').drawImage(li,0,0)}
     let spec;
@@ -1977,11 +2042,14 @@ async function openSaved(id){
       spec=[{kind:'paint',name:'Layer 1',img:p.paint?await loadImg(URL.createObjectURL(p.paint)):null},{kind:'lines'}];
     }
     const Wd=p.w||(lc&&lc.width),Hd=p.h||(lc&&lc.height);if(!Wd)throw new Error('page size missing');
-    show('color');await later(20);openPage({W:Wd,H:Hd,lines:lc,spec,groups:p.v===2?p.groups:null});
-  }catch(e){show('home');busy(true,'This page could not be opened ('+(e&&e.message||'unknown error')+').');await later(2600)}
+    show('color');await later(20);openPage({page:p,W:Wd,H:Hd,lines:lc,spec,groups:p.v===2?p.groups:null});
+  }catch(e){page=null;show('home');renderGallery();busy(true,'This page could not be opened ('+(e&&e.message||'unknown error')+').');await later(2600)}
   busy(false);
 }
-$('cBack').onclick=async()=>{if(st)cancel();tempOff();closePops();clearTimeout(saveT);if(page&&W){busy(true,'Saving…');save(true);await saving;busy(false)}show('home');renderGallery()};
+$('cBack').onclick=async()=>{if(st)cancel();tempOff();closePops();clearTimeout(saveT);if(page&&W){busy(true,'Saving…');save(true);await saving;busy(false);
+    if(!saveOk&&!leaveArmed){leaveArmed=true;flash('Not saved. Tap Back again to leave and lose the latest changes.',6000);return}}
+  /* the page is closed: nothing may save it again from the gallery */
+  clearTimeout(saveT);page=null;show('home');renderGallery()};
 $('exp').onclick=async()=>{
   if(!W)return;closePops();busy(true,'Preparing image…');await later(20);
   const b=await toBlob(flatten(),'image/png');
@@ -2005,8 +2073,8 @@ $('blankMenu').addEventListener('click',async e=>{
   const o=e.target.closest('[data-bo]');if(o){blankO=o.dataset.bo;blankUI();return}
   const b=e.target.closest('[data-size]');if(!b)return;$('blankMenu').hidden=true;
   setPaper(b.dataset.size);blankUI();
-  const d=dims(blankO,paperId);page={id:'p'+Date.now(),t:Date.now(),line:null,v:2,w:d.W,h:d.H};
-  show('color');await later(20);openPage({W:d.W,H:d.H,lines:null,spec:[{kind:'paint'}]});save(true);
+  const d=dims(blankO,paperId),pg={id:'p'+Date.now(),t:Date.now(),line:null,v:2,w:d.W,h:d.H};
+  show('color');await later(20);openPage({page:pg,W:d.W,H:d.H,lines:null,spec:[{kind:'paint'}]});save(true);
 });
 
 /* update check: refetch the page past every cache, clear any caches, reload if newer */
