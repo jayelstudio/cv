@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-title" content="Color Lab">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#1b1b1d">
-<meta name="app-version" content="2026.12.23.1">
+<meta name="app-version" content="2026.12.23.2">
 <link rel="manifest" href="colorlab.webmanifest">
 <link rel="apple-touch-icon" href="icons/colorlab-180.png">
 <link rel="icon" href="icons/colorlab-192.png">
@@ -768,6 +768,15 @@ void main(){
  }
  if(mode>6.5){float c=bc(uv,1.5);o=src*(1.-clamp(c*opacity,0.,1.));return;}
  if(mode>5.5){float c=cv(uv);a=clamp(c*opacity,0.,1.);o=vec4(base*mix(vec3(1),color,a),outA);return;}
+ if(mode>3.5&&mode<4.5){
+  /* graphite: the stroke holds how much lead was laid down (0..1, builds up as it goes over itself). It catches on the
+     high points of the paper first and fills the valleys with pressure and repeat passes. Color moves toward the grade's
+     darkest gray and stops there; anything already darker is left alone. */
+  float f=1.1-.45*gsoft,D=bc(uv,.5+.3*gsoft),tooth=noise(fp*f)*.55+noise(fp*f*2.45)*.3+hash(floor(uv/px))*(.22-.14*gsoft);
+  float g=mix(.22,1.2,smoothstep(tooth-.35,tooth+.22,D*1.1+.12*gsoft));
+  a=clamp(D*mix(1.,g,rough)*opacity,0.,1.);
+  o=vec4(mix(base,min(base,color*(keepA>.5?src.a:1.)),a),outA);return;
+ }
  if(mode>2.5){
   /* soft grades: lower-frequency, chunkier tooth and more graphite filling the valleys; hard grades: fine, scratchy */
   float f=1.1-.45*gsoft,c=bc(uv,.6+.5*gsoft),tooth=noise(fp*f)*.55+noise(fp*f*2.45)*.3+hash(floor(uv/px))*(.22-.14*gsoft);
@@ -921,9 +930,9 @@ function taperK(d,tot,size,ps){
 /* eraser: pressure sets how wide it cuts and how much it lifts. Full effect at 60% reported pressure, which is a firm
    Pencil press; a finger or mouse always erases fully. */
 const erP=p=>Math.max(0,Math.min(1,p/.6));
-const radFor=(m,size,p)=>{const s=size/2;return m===2?Math.max(.5,s*(1-tools.erase.psize/100*(1-erP(p)))):m===10?Math.max(.5,s*softR(p)):m===7?s*(0.9+0.2*p):m===6?s*(0.25+1.25*p):m===9?s:m===5?s*taper(p,'marker',0,.75):m===0?s*(0.4+0.6*p):m===1?s*(0.05+0.95*p):m===3?s*grade().w*taper(p,'pencil',grade().top,.3):s};
+const radFor=(m,size,p)=>{const s=size/2;return m===2?Math.max(.5,s*(1-tools.erase.psize/100*(1-erP(p)))):m===10?Math.max(.5,s*softR(p)):m===7?s*(0.9+0.2*p):m===6?s*(0.25+1.25*p):m===9?s:m===5?s*taper(p,'marker',0,.75):m===0?s*(0.4+0.6*p):m===1?s*(0.05+0.95*p):m===3||m===11?s*grade().w*taper(p,'pencil',grade().top,.3):s};
 /* pressure: pencil shade varies slightly and a light touch feathers it thin; marker and brush change size only */
-const alphaFor=(m,p)=>{if(m===2)return 1-tools.erase.pflow/100*(1-erP(p));if(m===10)return softA(p);if(m!==3)return 1;const g=grade();return g.lo+(1-g.lo)*p};
+const alphaFor=(m,p,r)=>{if(m===11)return 1-Math.pow(1-graphT(p),graphStep(r)/(2*r));if(m===2)return 1-tools.erase.pflow/100*(1-erP(p));if(m===10)return softA(p);if(m!==3)return 1;const g=grade();return g.lo+(1-g.lo)*p};
 /* brush state along a stroke: direction, distance travelled, paint load. Returns [radius, alpha, angle, load]. */
 function brushDab(B,x,y,r,a){
   if(B.lx!=null){const dx=x-B.lx,dy=y-B.ly,d=Math.hypot(dx,dy);B.dist+=d;if(d>0.01){const na=Math.atan2(dy,dx);if(B.ang==null)B.ang=na;else{const df=((na-B.ang+3*Math.PI)%(2*Math.PI))-Math.PI;B.ang+=df*.35}}}
@@ -935,23 +944,29 @@ function brushDab(B,x,y,r,a){
 const MODE={marker:0,water:1,erase:2,pencil:3,sharpie:6,soft:9};
 const SHARPIE=[0,0,0];
 const GRAPHITE=[.11,.11,.12];
-/* pencil grades. c: graphite gray at full tone, op: strength, lo: tone at a light touch (rises to full with pressure),
-   top: how much width grows at full pressure (HB +5%), rough: grain multiplier, w: width multiplier, soft: 0 hard and scratchy, 1 soft, dark and chunky.
-   Colored pencil uses the picked color: waxy, translucent, layers like ink. */
+/* pencil grades. c: the darkest gray the grade can reach however often you go over it, tl/th: share of the way there in one
+   pass at a light touch and a firm press, top: how much width grows at full pressure (HB +5%), rough: grain multiplier,
+   w: width multiplier, soft: 0 hard and scratchy, 1 soft, dark and chunky. lo: light-touch strength when erasing with the pencil.
+   Colored pencil uses the picked color and its own rules (op, lo): waxy, translucent, layers like ink. */
 const GRADES={
-  '2H':{c:.42,op:.55,lo:.7,top:.02,rough:1.5,soft:0,w:.8},
-  'HB':{c:.11,op:1,lo:.9,top:.05,rough:1,soft:.3,w:1},
-  '2B':{c:.06,op:1,lo:.7,top:.15,rough:.95,soft:.6,w:1.15},
-  '6B':{c:.03,op:1,lo:.5,top:.3,rough:.85,soft:1,w:1.4},
+  '2H':{c:.52,op:1,lo:.7,tl:.2,th:.72,top:.02,rough:1.5,soft:0,w:.8},
+  'HB':{c:.33,op:1,lo:.9,tl:.13,th:.88,top:.05,rough:1,soft:.3,w:1},
+  '2B':{c:.22,op:1,lo:.7,tl:.15,th:.94,top:.15,rough:.95,soft:.6,w:1.15},
+  '6B':{c:.13,op:1,lo:.5,tl:.17,th:.97,top:.3,rough:.85,soft:1,w:1.4},
   color:{c:null,op:.85,lo:.65,top:.08,rough:1.1,soft:.6,w:1}};
+const isGraphite=t=>t==='pencil'&&grade().c!=null;
+/* graphite laid down by one pass, by pressure (full at 70% reported pressure, a firm Pencil press), and the share each dab
+   adds so that evenly spaced dabs along a stroke sum to it */
+const graphT=p=>{const g=grade();return g.tl+(g.th-g.tl)*Math.pow(Math.max(0,Math.min(1,p/.7)),1.25)};
+const graphStep=r=>Math.max(.5,r*.1);
 const grade=()=>GRADES[tools.pencil.grade]||GRADES.HB;
 const sizePx=t=>t==='pencil'?3+17*tools.pencil.size/100:tools[t].size;
 const isPaint=t=>t==='marker'&&tools.marker.medium==='paint';
-/* shape 9: outline marker with pressure off, constant width */
-const shapeOf=t=>t==='soft'?10:isPaint(t)?7:t==='sharpie'&&tools.sharpie.pres===false?9:t==='marker'&&tools.marker.tip==='pointed'?5:MODE[t];
+/* shape 9: outline marker with pressure off, constant width; shape 11: graphite pencil (3 is colored pencil, and any pencil when erasing) */
+const shapeOf=t=>t==='soft'?10:isGraphite(t)?11:isPaint(t)?7:t==='sharpie'&&tools.sharpie.pres===false?9:t==='marker'&&tools.marker.tip==='pointed'?5:MODE[t];
 const hardFor=t=>isPaint(t)?.97:t==='water'?.55:hardOf(tools[t]);
-/* shader modes: 0 ink marker, 1 watercolor, 2 eraser, 3 pencil, 6 outline ink, 7 eraser on paint, 8 opaque paint */
-const shaderMode=t=>t==='marker'&&tools.marker.medium==='paint'?8:MODE[t];
+/* shader modes: 0 ink marker, 1 watercolor, 2 eraser, 3 colored pencil, 4 graphite, 6 outline ink, 7 eraser on paint, 8 opaque paint */
+const shaderMode=t=>isGraphite(t)?4:t==='marker'&&tools.marker.medium==='paint'?8:MODE[t];
 const opOf=t=>isPaint(t)?100:t==='water'?80:t==='pencil'?100*grade().op:tools[t].op;
 function setOp(t,v){if(t==='marker'&&tools.marker.medium==='paint')tools.marker.pop=v;else tools[t].op=v}
 const hardOf=t=>0.97-0.93*t.soft/100;
@@ -1130,7 +1145,7 @@ const css=a=>'#'+toHex(a);
 const mkCol=(h,s,b)=>{const rgb=hsb2rgb(h,s,b);return{h,s,b,rgb,hex:toHex(rgb)}};
 let col=mkCol(0,0,0),bgCol=mkCol(0,0,100),editSlot='fg';
 const slotCol=()=>editSlot==='fg'?col:bgCol;
-const tipRGB=()=>tool==='pencil'?(tools.pencil.grade==='color'?col.rgb:[grade().c,grade().c,grade().c*1.08]):tool==='sharpie'?SHARPIE:col.rgb;
+const tipRGB=()=>tool==='pencil'?(tools.pencil.grade==='color'?col.rgb:[grade().c,grade().c,grade().c*1.03]):tool==='sharpie'?SHARPIE:col.rgb;
 function updateChips(){
   $('fgChip').style.background=$('sFgI').style.background='#'+col.hex;
   $('bgChip').style.background=$('sBgI').style.background='#'+bgCol.hex;
@@ -1355,10 +1370,10 @@ function stampsAlong(pts,m,size,wet,jit,ps){
   const out=[],B=m===1?{dist:0,R0:size/2,wet:wet||0}:null,J=jit?{d:0,amt:jit,ps:ps||1,seed:3}:null;let prev=null,dd=0;
   let tot=0;if(m===10)for(let i=1;i<pts.length;i++)tot+=Math.hypot(pts[i].x-pts[i-1].x,pts[i].y-pts[i-1].y);
   const tk=()=>m===10?taperK(dd,tot,size,ps):1;
-  const put=(x,y,p)=>{let r=radFor(m,size,p),a=alphaFor(m,p),ang=0,ld=1;if(m===10){const k=tk();r*=k;a*=.4+.6*k}if(B)[r,a,ang,ld]=brushDab(B,x,y,r,a);if(J)[x,y,r]=jitDab(J,x,y,r);out.push(x,y,r,a,ang,ld)};
+  const put=(x,y,p)=>{let r=radFor(m,size,p),a=alphaFor(m,p,r),ang=0,ld=1;if(m===10){const k=tk();r*=k;a*=.4+.6*k}if(B)[r,a,ang,ld]=brushDab(B,x,y,r,a);if(J)[x,y,r]=jitDab(J,x,y,r);out.push(x,y,r,a,ang,ld)};
   for(const q of pts){
     if(!prev){put(q.x,q.y,q.p);prev=q;continue}
-    const dx=q.x-prev.x,dy=q.y-prev.y,d=Math.hypot(dx,dy),step=m===10?Math.max(0.5,radFor(m,size,q.p)*SOFT_SP*tk()):Math.max(0.6,radFor(m,size,q.p)*0.1),n=Math.floor(d/step);
+    const dx=q.x-prev.x,dy=q.y-prev.y,d=Math.hypot(dx,dy),step=m===10?Math.max(0.5,radFor(m,size,q.p)*SOFT_SP*tk()):m===11?graphStep(radFor(m,size,q.p)):Math.max(0.6,radFor(m,size,q.p)*0.1),n=Math.floor(d/step);
     for(let i=1;i<=n;i++){const t=i*step/d;dd+=step;put(prev.x+dx*t,prev.y+dy*t,prev.p+(q.p-prev.p)*t)}
     if(n>0){const t=n*step/d;prev={x:prev.x+dx*t,y:prev.y+dy*t,p:prev.p+(q.p-prev.p)*t}}
   }
@@ -1380,14 +1395,14 @@ function drawStroke(c,EN,w,h,o){
   const k=o.thumb?Math.max(.12,Math.min(3,h*.4/Math.max(1,sizePx(tool)))):(W?cz.f*cz.v.s*pageScale():0.5)*dpr;
   let cur=pv.a,oth=pv.b;
   gClear(g,w,h,cur,...PAPER,1);
-  const run=(pts,p)=>{gClear(g,w,h,pv.s,0,0,0,0);gFlush(EN,w,h,pv.s.f,stampsAlong(pts,p.rm??p.mode,p.size,p.wet,p.jit,p.ps),p.hard,p.br,7.3,p.rm===10);gComposite(EN,w,h,cur.t,pv.s.t,p,oth.f);[cur,oth]=[oth,cur]};
+  const run=(pts,p)=>{gClear(g,w,h,pv.s,0,0,0,0);gFlush(EN,w,h,pv.s.f,stampsAlong(pts,p.rm??p.mode,p.size,p.wet,p.jit,p.ps),p.hard,p.br,7.3,p.rm===10||p.rm===11);gComposite(EN,w,h,cur.t,pv.s.t,p,oth.f);[cur,oth]=[oth,cur]};
   const line=(x0,y0,x1,y1,n,taper)=>Array.from({length:n+1},(_,i)=>{const t=i/n;return{x:x0+(x1-x0)*t,y:y0+(y1-y0)*t,p:taper?0.25+0.75*Math.sin(Math.PI*t):1}});
   const amp=o.thumb?.18:.24,curve=Array.from({length:81},(_,i)=>{const t=i/80;return{x:w*(.08+.84*t),y:h*(.5-amp*Math.sin(t*Math.PI*2)),p:0.25+0.75*Math.sin(Math.PI*t)}});
   const p={mode:m,rm:shapeOf(tool),col:tipRGB().slice(),op:opOf(tool)/100,size:sizePx(tool)*k,hard:hardFor(tool),rough:tool==='pencil'?Math.min(100,s.rough*grade().rough):s.rough,gsoft:tool==='pencil'?grade().soft:0,ps:k,wet:tool==='water'?s.wet/100:0,br:tool==='water'?.9:0,jit:tool==='sharpie'?(s.jit||0)/100:0};
   if(m===2||o.er){
     /* erasing: a band of color with the stroke taken out of it */
     run(line(0,h*.5,w,h*.5,40,false),{mode:0,col:[.55,.62,.75],op:.9,size:h*.8,hard:.9,ps:k});
-    run(curve,m===2?p:{...p,mode:2,op:1,col:[1,1,1],wet:0,br:0});
+    run(curve,m===2?p:{...p,rm:p.rm===11?3:p.rm,mode:2,op:1,col:[1,1,1],wet:0,br:0});
   }else{
     if(!o.thumb&&m===1)run(line(w*.3,h*.5,w*.7,h*.5,30,false),{mode:1,col:[.98,.8,.15],op:.8,size:h*.55,hard:.4,ps:k});
     if(!o.thumb&&m===8)run(line(0,h*.5,w,h*.5,40,false),{mode:0,col:[.18,.3,.7],op:.9,size:h*.45,hard:.9,ps:k});
@@ -1480,7 +1495,7 @@ let bb=null;
 function pushDab(x,y,r,a){queue.push(x,y,r,a,0,1);bb[0]=Math.min(bb[0],x-r);bb[1]=Math.min(bb[1],y-r);bb[2]=Math.max(bb[2],x+r);bb[3]=Math.max(bb[3],y+r)}
 function stamp(x,y,p){
   if(ap.soft){const k=taperK(ap.d,null,ap.size,ap.ps);st.path.push({x,y,p,d:ap.d});pushDab(x,y,radius(p)*k,alphaP(p)*(.4+.6*k));return}
-  let r=radius(p),a=alphaP(p),ang=0,ld=1;if(ap.B)[r,a,ang,ld]=brushDab(ap.B,x,y,r,a);if(ap.J)[x,y,r]=jitDab(ap.J,x,y,r);queue.push(x,y,r,a,ang,ld);bb[0]=Math.min(bb[0],x-r);bb[1]=Math.min(bb[1],y-r);bb[2]=Math.max(bb[2],x+r);bb[3]=Math.max(bb[3],y+r)}
+  let r=radius(p),a=alphaFor(ap.rm,p,r),ang=0,ld=1;if(ap.gr){ap.n=(ap.n||0)+1;ap.pm=Math.max(ap.pm||0,p)}if(ap.B)[r,a,ang,ld]=brushDab(ap.B,x,y,r,a);if(ap.J)[x,y,r]=jitDab(ap.J,x,y,r);queue.push(x,y,r,a,ang,ld);bb[0]=Math.min(bb[0],x-r);bb[1]=Math.min(bb[1],y-r);bb[2]=Math.max(bb[2],x+r);bb[3]=Math.max(bb[3],y+r)}
 function toPage(e){const q=cz.inv(cz.xy(e),cz.v);return{x:q.x/cz.f,y:q.y/cz.f}}
 /* iPad reports pressure 0 on the touch-down event and on some samples around lift.
    Those are not real readings: hold the last real pressure, and wait for one before the first dab. */
@@ -1495,7 +1510,8 @@ function begin(e){
   if(tool==='water'&&!ers){ap.br=.9;ap.B={dist:0,R0:ap.size/2,wet:ap.wet}}
   if(tool==='sharpie'&&tools.sharpie.jit)ap.J={d:0,amt:tools.sharpie.jit/100,ps,seed:Math.random()*100};bb=[1e9,1e9,-1e9,-1e9];
   /* erase swap keeps the tool's shape, size and edge but removes paint at full strength */
-  if(ers){ap.mode=2;ap.op=1;ap.wet=0;ap.col=[1,1,1];if(tool==='water'||tool==='pencil')ap.hard=Math.max(ap.hard,.6)}
+  if(ers){if(ap.rm===11)ap.rm=3;ap.mode=2;ap.op=1;ap.wet=0;ap.col=[1,1,1];if(tool==='water'||tool==='pencil')ap.hard=Math.max(ap.hard,.6)}
+  if(ap.rm===11){ap.gr=true;ap.acc=true}
   if(tool==='soft'){ap.soft=true;ap.acc=true;ap.d=0;ap.stab=tools.soft.stab/100}
   ensureTex(active);if(ap.mode===8||ap.mode===9)ensurePaint(active);
   if(!ers&&(tool==='marker'||tool==='water'||tool==='soft'))addRecent();
@@ -1602,7 +1618,10 @@ function restroke(){
   flush();
 }
 function end(){
-  finishCurve();flush();
+  finishCurve();
+  /* a graphite dot or very short mark has too few dabs to add up to a full pass: make up the rest */
+  if(ap.gr&&ap.n){const r=radius(ap.pm),left=1-ap.n*graphStep(r)/(2*r);if(left>0)pushDab(st.x,st.y,r,1-Math.pow(1-graphT(ap.pm),left))}
+  flush();
   if(ap.soft&&tools.soft.tout>0)restroke();
   const L=active,sm=ap.path?smoothPath(st.rec,ap):null;
   /* undo region also covers how far wet paint runs */
