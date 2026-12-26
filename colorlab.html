@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-title" content="Color Lab">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#1b1b1d">
-<meta name="app-version" content="2026.12.24.3">
+<meta name="app-version" content="2026.12.25.1">
 <link rel="manifest" href="colorlab.webmanifest">
 <link rel="apple-touch-icon" href="icons/colorlab-180.png">
 <link rel="icon" href="icons/colorlab-192.png">
@@ -872,7 +872,7 @@ const VS_Q=`#version 300 es
 in vec2 a0;out vec2 uv;void main(){uv=a0*.5+.5;gl_Position=vec4(a0,0,1);}`;
 const FS_C=`#version 300 es
 precision highp float;
-in vec2 uv;uniform sampler2D paint,stroke;uniform vec3 color,paper;uniform float opacity,mode,rough,ps,keepA,wet,bs,gsoft,sd,pk;uniform vec2 px;out vec4 o;
+in vec2 uv;uniform sampler2D paint,stroke;uniform vec3 color,paper;uniform float opacity,mode,rough,ps,keepA,wet,bs,gsoft,sd,pk,eb;uniform vec2 px;out vec4 o;
 float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y);}
 ${G_PH}
@@ -918,7 +918,7 @@ void main(){
   a=clamp(c*opacity*1.08,0.,1.);
   o=vec4(color*a+src.rgb*(1.-a),a+src.a*(1.-a));return;
  }
- if(mode>6.5){float c=bc(uv,1.5);o=src*(1.-clamp(c*opacity,0.,1.));return;}
+ if(mode>6.5){float c=bc(uv,eb);o=src*(1.-clamp(c*opacity,0.,1.));return;}
  if(mode>5.5){float c=cv(uv);a=clamp(c*opacity,0.,1.);o=vec4(base*mix(vec3(1),color,a),outA);return;}
  if(mode>3.5&&mode<4.5){
   /* graphite: the stroke holds how much lead was laid down (0..1, builds up as it goes over itself). It catches on the
@@ -936,7 +936,7 @@ void main(){
   float dep=mix(smooth_,grainy,rough)*smoothstep(.02,.18,c);
   a=clamp(dep*opacity*.92,0.,1.);o=vec4(base*mix(vec3(1),color,a),outA);return;
  }
- if(mode>1.5){float c=bc(uv,1.5);o=vec4(mix(base,paper,clamp(c*opacity,0.,1.)),1);return;}
+ if(mode>1.5){float c=bc(uv,eb);o=vec4(mix(base,paper,clamp(c*opacity,0.,1.)),1);return;}
  if(mode<0.5){
   float c=bc(uv,1.),nb=bc(uv,3.5),edge=clamp(c-nb,0.,1.);
   float grain=noise(fp*.9)*.5+noise(fp*.23)*.5;
@@ -1061,6 +1061,8 @@ function mkTargetF(gl,w,h){
 }
 function freeT(gl,x){if(x){gl.deleteTexture(x.t);gl.deleteFramebuffer(x.f)}}
 function gClear(gl,w,h,x,r,g,b,a){gl.bindFramebuffer(gl.FRAMEBUFFER,x.f);gl.viewport(0,0,w,h);gl.clearColor(r,g,b,a);gl.clear(gl.COLOR_BUFFER_BIT)}
+/* erasing blurs its edge a little, except with a hard edge (outline and paint markers, Hard eraser), which stays as crisp as ink */
+const eraseBlur=p=>p.rm===12?1.5:Math.min(1.5,Math.max(0,.98-(p.hard??0))*12);
 let curPk=0; /* surface of the open page */
 function gPaper(E,w,h,fb,col,pk,ps,tx){
   const gl=E.gl,P=E.PP;gl.bindFramebuffer(gl.FRAMEBUFFER,fb);gl.viewport(0,0,w,h);gl.disable(gl.BLEND);gl.useProgram(P.p);
@@ -1073,7 +1075,7 @@ function gComposite(E,w,h,paintT,strokeT,p,fb){
   gl.useProgram(CP.p);
   gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,paintT);gl.uniform1i(CP.u.paint,0);
   gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,strokeT);gl.uniform1i(CP.u.stroke,1);
-  gl.uniform3fv(CP.u.color,p.col);gl.uniform3fv(CP.u.paper,p.paper||PAPER);gl.uniform1f(CP.u.opacity,p.op);gl.uniform1f(CP.u.mode,p.mode);gl.uniform1f(CP.u.ps,p.ps||1);gl.uniform1f(CP.u.keepA,p.keepA?1:0);gl.uniform1f(CP.u.wet,p.wet||0);gl.uniform1f(CP.u.bs,p.size||0);gl.uniform1f(CP.u.rough,(p.rough==null?50:p.rough)/100);gl.uniform1f(CP.u.gsoft,p.gsoft||0);gl.uniform1f(CP.u.sd,p.sd||0);gl.uniform1f(CP.u.pk,p.pk??curPk);gl.uniform2f(CP.u.px,1/w,1/h);
+  gl.uniform3fv(CP.u.color,p.col);gl.uniform3fv(CP.u.paper,p.paper||PAPER);gl.uniform1f(CP.u.opacity,p.op);gl.uniform1f(CP.u.mode,p.mode);gl.uniform1f(CP.u.ps,p.ps||1);gl.uniform1f(CP.u.keepA,p.keepA?1:0);gl.uniform1f(CP.u.wet,p.wet||0);gl.uniform1f(CP.u.bs,p.size||0);gl.uniform1f(CP.u.rough,(p.rough==null?50:p.rough)/100);gl.uniform1f(CP.u.gsoft,p.gsoft||0);gl.uniform1f(CP.u.sd,p.sd||0);gl.uniform1f(CP.u.pk,p.pk??curPk);gl.uniform1f(CP.u.eb,eraseBlur(p));gl.uniform2f(CP.u.px,1/w,1/h);
   gl.bindVertexArray(E.quadVAO);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);gl.bindVertexArray(null);
 }
 /* acc: dabs build up like paint laid over itself (flow), instead of keeping the strongest dab */
@@ -1181,7 +1183,7 @@ function puff(put,x,y,A,amt,n,ps,rnd){
 const isPaint=t=>t==='marker'&&tools.marker.medium==='paint';
 /* shape 9: outline marker with pressure off, constant width; shape 11: graphite pencil (3 is colored pencil, and any pencil when erasing) */
 const shapeOf=t=>t==='soft'?10:t==='spray'?12:isGraphite(t)?11:isPaint(t)?7:t==='sharpie'&&tools.sharpie.pres===false?9:t==='marker'&&tools.marker.tip==='pointed'?5:MODE[t];
-const hardFor=t=>isPaint(t)||t==='spray'?.97:t==='water'?.55:hardOf(tools[t]);
+const hardFor=t=>t==='erase'&&tools.erase.soft<=2?1:isPaint(t)||t==='spray'?.97:t==='water'?.55:hardOf(tools[t]);
 /* shader modes: 0 ink marker, 1 watercolor, 2 eraser, 3 colored pencil, 4 graphite, 6 outline ink, 7 eraser on paint, 8 opaque paint, 9 soft brush, 10 spray paint */
 const shaderMode=t=>isGraphite(t)?4:t==='marker'&&tools.marker.medium==='paint'?8:MODE[t];
 const opOf=t=>isPaint(t)?100:t==='water'?80:t==='pencil'?100*grade().op:tools[t].op;
@@ -1817,7 +1819,7 @@ function begin(e){
   if(tool==='water'&&!ers){ap.br=.9;ap.B={dist:0,R0:ap.size/2,wet:ap.wet}}
   if(tool==='sharpie'&&tools.sharpie.jit)ap.J={d:0,amt:tools.sharpie.jit/100,ps,seed:Math.random()*100};bb=[1e9,1e9,-1e9,-1e9];
   /* erase swap keeps the tool's shape, size and edge but removes paint at full strength */
-  if(ers){if(ap.rm===11)ap.rm=3;ap.mode=2;ap.op=1;ap.wet=0;ap.col=[1,1,1];if(tool==='water'||tool==='pencil')ap.hard=Math.max(ap.hard,.6)}
+  if(ers){if(ap.rm===11)ap.rm=3;ap.mode=2;ap.op=1;ap.wet=0;ap.col=[1,1,1];if(tool==='water'||tool==='pencil')ap.hard=Math.max(ap.hard,.6);else if(tool==='sharpie'||isPaint(tool))ap.hard=1}
   if(ap.rm===11){ap.gr=true;ap.acc=true}
   ap.tilt=tool==='pencil'&&!ers;ap.tk=ap.tilt?tiltK(e):0;
   if(tool==='spray'){const L=sprayLook();ap.spray=L;ap.acc=true;ap.rough=L.grain*100;ap.gsoft=L.dot;ap.sd=Math.random()*400;
