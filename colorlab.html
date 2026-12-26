@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-title" content="Color Lab">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#1b1b1d">
-<meta name="app-version" content="2026.12.26.2">
+<meta name="app-version" content="2026.12.26.3">
 <link rel="manifest" href="colorlab.webmanifest">
 <link rel="apple-touch-icon" href="icons/colorlab-180.png">
 <link rel="icon" href="icons/colorlab-192.png">
@@ -847,11 +847,18 @@ in vec2 a0;in vec4 a1;in vec2 a2;uniform vec2 res;out vec2 lp,dl;out float sa,R;
 void main(){R=a1.z;sa=a1.w;dl=a2;lp=a0*(a1.z+1.);vec2 p=a1.xy+lp;gl_Position=vec4(p.x/res.x*2.-1.,1.-p.y/res.y*2.,0,1);}`;
 /* brush dabs carry stroke direction and paint load (dl): bristles leave streaks along the stroke and break up as the brush dries */
 const FS_ST=`#version 300 es
-precision highp float;in vec2 lp,dl;in float sa,R;uniform float hard,bristle,seed;out vec4 o;
+precision highp float;in vec2 lp,dl;in float sa,R;uniform float hard,bristle,seed;uniform sampler2D tips;out vec4 o;
 float h1(float x){return fract(sin(x*127.1+seed*31.7)*43758.5453);}
 float n1(float x){float i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(h1(i),h1(i+1.),f);}
 void main(){
  float d=length(lp),inner=min(hard*(bristle>0.?1.:dl.y)*R,R-1.);float c=1.-smoothstep(inner,R,d),dn=1.;
+ if(dl.x<-1.5){
+  /* image tip: one of seven scanned graphite scribbles, turned to a random angle. dl.x = -(2 + which one + turn) */
+  float q=-dl.x-2.,i=floor(q),th=fract(q)*6.2832;vec2 p=mat2(cos(th),-sin(th),sin(th),cos(th))*lp/R;
+  if(max(abs(p.x),abs(p.y))>.97){o=vec4(0);return;}
+  float v=texture(tips,vec2((i+p.x*.5+.5)/7.,p.y*.5+.5)).r*2.43;
+  o=vec4(1.-pow(1.-min(sa,.999),v*2.5),min(v,1.),0,1);return;
+ }
  if(dl.x<-.5){
   /* graphite: round dabs pile up along the middle of a line and leave its sides pale. This profile is denser toward the rim by
      just enough that a pass comes out even from side to side, with a crisp edge. Laid on its side (dl.y low) the lead stays soft. */
@@ -1022,6 +1029,16 @@ const FS_M=`#version 300 es
 precision highp float;in vec2 uv;out vec4 o;uniform sampler2D MA,MB;uniform float which;
 void main(){vec3 M=texture(MA,uv).rgb,P=texture(MB,uv).rgb;float a=max(max(P.r,P.g),P.b);
  o=which<.5?vec4(a>.996?vec3(1):clamp(M/(1.-a),0.,1.),1):vec4(P,a);}`;
+/* tips for the 6B image pencil: "graphite_grain" from Krita's default brush bundle (krita.org, marked CC-0), seven 64 px cells */
+const TIPS='data:image/webp;base64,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';
+const tipGLs=[];let tipImg=null;
+function tipTex(gl){
+  const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);
+  if(tipImg){gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,tipImg);gl.generateMipmap(gl.TEXTURE_2D);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR)}
+  else{gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array([90,90,90,255]));gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR)}
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);return t;
+}
+{const im=new Image();im.onload=()=>{tipImg=im;for(const E of tipGLs)if(!E.gl.isContextLost()){E.gl.deleteTexture(E.tips);E.tips=tipTex(E.gl)}};im.src=TIPS}
 function makeGL(canvas){
   const gl=canvas.getContext('webgl2',{premultipliedAlpha:false,antialias:false,alpha:false});if(!gl)return null;
   function prog(vs,fs){
@@ -1043,7 +1060,7 @@ function makeGL(canvas){
   const instBuf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,instBuf);gl.enableVertexAttribArray(1);gl.vertexAttribPointer(1,4,gl.FLOAT,false,24,0);gl.vertexAttribDivisor(1,1);
   gl.enableVertexAttribArray(2);gl.vertexAttribPointer(2,2,gl.FLOAT,false,24,16);gl.vertexAttribDivisor(2,1);
   gl.bindVertexArray(null);
-  return {gl,SP,CP,DP,FP,MP,PP,quadVAO,stampVAO,instBuf};
+  const EN={gl,SP,CP,DP,FP,MP,PP,quadVAO,stampVAO,instBuf,tips:tipTex(gl)};tipGLs.push(EN);return EN;
 }
 function mkTarget(gl,w,h){
   const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);
@@ -1091,7 +1108,7 @@ function gFlush(E,w,h,strokeF,data,hard,bristle,seed,acc){
   const gl=E.gl;
   gl.bindFramebuffer(gl.FRAMEBUFFER,strokeF);gl.viewport(0,0,w,h);
   gl.enable(gl.BLEND);if(acc){gl.blendEquation(gl.FUNC_ADD);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_COLOR)}else gl.blendEquation(gl.MAX);
-  gl.useProgram(E.SP.p);gl.uniform2f(E.SP.u.res,w,h);gl.uniform1f(E.SP.u.hard,hard);
+  gl.useProgram(E.SP.p);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,E.tips);gl.uniform1i(E.SP.u.tips,0);gl.uniform2f(E.SP.u.res,w,h);gl.uniform1f(E.SP.u.hard,hard);
   gl.bindVertexArray(E.stampVAO);gl.bindBuffer(gl.ARRAY_BUFFER,E.instBuf);gl.bufferData(gl.ARRAY_BUFFER,data,gl.STREAM_DRAW);
   gl.uniform1f(E.SP.u.bristle,bristle||0);gl.uniform1f(E.SP.u.seed,seed||0);
   gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,data.length/6);
@@ -1140,6 +1157,8 @@ const GRADES={
   '2B':{c:.2,op:1,lo:.7,tl:.12,th:.965,top:.15,rough:1.7,soft:.55,w:1.15},
   '4B':{c:.14,op:1,lo:.6,tl:.13,th:.98,top:.22,rough:1.85,soft:.78,w:1.3},
   '6B':{c:.09,op:1,lo:.5,tl:.14,th:.988,top:.3,rough:2.1,soft:1,w:1.5},
+  /* same lead as the 6B, but its grain comes from scanned tips instead of the paper */
+  '6Bi':{c:.09,op:1,lo:.5,tl:.14,th:.988,top:.3,rough:0,soft:1,w:1.75,img:true},
   /* mechanical: HB lead, one width whatever the pressure or tilt */
   mech:{c:.27,op:1,lo:.9,tl:.14,th:.95,top:0,rough:1.2,soft:.1,w:1,fix:true},
   color:{c:null,op:.85,lo:.65,top:.08,rough:1.1,soft:.6,w:1}};
@@ -1170,7 +1189,9 @@ function tiltK(e){
 /* graphite laid down by one pass, by pressure (full at 60% reported pressure, a firm Pencil press), and the share each dab
    adds so that evenly spaced dabs along a stroke sum to it */
 const graphT=p=>{const g=grade();return g.tl+(g.th-g.tl)*Math.pow(Math.max(0,Math.min(1,p/.6)),.9)};
-const graphStep=r=>Math.max(.5,r*.1);
+/* image tips sit further apart, so each one still shows */
+const graphStep=r=>Math.max(.5,r*(grade().img?.3:.1));
+const tipPick=rnd=>-(2+Math.floor(rnd()*7)+rnd()*.999);
 const grade=()=>GRADES[tools.pencil.grade]||GRADES.HB;
 const sizePx=t=>t==='pencil'?3+17*tools.pencil.size/100:t==='spray'?sprayCm()/8/2.54*180:tools[t].size;
 /* ---------- spray paint ----------
@@ -1466,6 +1487,7 @@ const BRUSHES=[
   {id:'2b',cat:'sketch',name:'2B pencil',ab:'2B',eng:'pencil',o:{grade:'2B',size:15,rough:50,smooth:30}},
   {id:'4b',cat:'sketch',name:'4B pencil',ab:'4B',eng:'pencil',o:{grade:'4B',size:19,rough:48,smooth:28}},
   {id:'6b',cat:'sketch',name:'6B pencil',ab:'6B',eng:'pencil',o:{grade:'6B',size:24,rough:45,smooth:25}},
+  {id:'6bimg',cat:'sketch',name:'6B image tip (test)',ab:'6B img',eng:'pencil',o:{grade:'6Bi',size:24,rough:45,smooth:25}},
   {id:'mech',cat:'sketch',name:'Mechanical pencil',ab:'Mech',eng:'pencil',o:{grade:'mech',size:3,rough:55,smooth:30}},
   {id:'cpencil',cat:'sketch',name:'Colored pencil',ab:'Color',eng:'pencil',o:{grade:'color',size:14,rough:50,smooth:30}},
   {id:'outline',cat:'draw',name:'Outline marker',ab:'Outline',eng:'sharpie',o:{size:8,path:true,amt:45,jit:0,pres:true}},
@@ -1679,10 +1701,11 @@ function spraySample(pts,size,ps,max){
 }
 function stampsAlong(pts,m,size,wet,jit,ps){
   if(m===12)return spraySample(pts,size,ps||1,thumbF);
+  let sd=11;const rnd=()=>{sd=(sd*16807)%2147483647;return sd/2147483647};
   const out=[],B=m===1?{dist:0,R0:size/2,wet:wet||0}:null,J=jit?{d:0,amt:jit,ps:ps||1,seed:3}:null;let prev=null,dd=0;
   let tot=0;if(m===10)for(let i=1;i<pts.length;i++)tot+=Math.hypot(pts[i].x-pts[i-1].x,pts[i].y-pts[i-1].y);
   const tk=()=>m===10?taperK(dd,tot,size,ps):1;
-  const put=(x,y,p)=>{let r=radFor(m,size,p),a=alphaFor(m,p,r),ang=m===11?-1:0,ld=1;if(m===10){const k=tk();r*=k;a*=.4+.6*k}if(B)[r,a,ang,ld]=brushDab(B,x,y,r,a);if(J)[x,y,r]=jitDab(J,x,y,r);out.push(x,y,r,a,ang,ld)};
+  const put=(x,y,p)=>{let r=radFor(m,size,p),a=alphaFor(m,p,r),ang=m===11?grade().img?tipPick(rnd):-1:0,ld=1;if(m===10){const k=tk();r*=k;a*=.4+.6*k}if(B)[r,a,ang,ld]=brushDab(B,x,y,r,a);if(J)[x,y,r]=jitDab(J,x,y,r);out.push(x,y,r,a,ang,ld)};
   for(const q of pts){
     if(!prev){put(q.x,q.y,q.p);prev=q;continue}
     const dx=q.x-prev.x,dy=q.y-prev.y,d=Math.hypot(dx,dy),step=m===10?Math.max(0.5,radFor(m,size,q.p)*SOFT_SP*tk()):m===11?graphStep(radFor(m,size,q.p)):Math.max(0.6,radFor(m,size,q.p)*0.1),n=Math.floor(d/step);
@@ -1821,11 +1844,11 @@ const alphaP=p=>alphaFor(ap.rm,p);
 let bb=null;
 function pushDab(x,y,r,a){queue.push(x,y,r,a,0,1);bb[0]=Math.min(bb[0],x-r);bb[1]=Math.min(bb[1],y-r);bb[2]=Math.max(bb[2],x+r);bb[3]=Math.max(bb[3],y+r)}
 /* a line's ends get fewer overlapping dabs than its middle: one light flat dab squares them up */
-function capDab(x,y,p){if((ap.tk||0)<.1)pushDab(x,y,radius(p),1-Math.pow(1-graphT(p),.2))}
+function capDab(x,y,p){if((ap.tk||0)<.1&&!grade().img)pushDab(x,y,radius(p),1-Math.pow(1-graphT(p),.2))}
 function stamp(x,y,p){
   if(ap.spray){ap.pts.push(x,y);return} /* placed by sprayRun, which knows how much time passed */
   if(ap.soft){const k=taperK(ap.d,null,ap.size,ap.ps);st.path.push({x,y,p,d:ap.d});pushDab(x,y,radius(p)*k,alphaP(p)*(.4+.6*k));return}
-  let r=radius(p),tk=ap.tk||0,a=alphaFor(ap.rm,p,r,1-.4*tk),ang=ap.gr?-1:0,ld=1-.9*tk;if(tk&&!ap.gr)a*=1-.5*tk;if(ap.gr){if(!ap.n)capDab(x,y,p);ap.n=(ap.n||0)+1;ap.pm=Math.max(ap.pm||0,p)}if(ap.B)[r,a,ang,ld]=brushDab(ap.B,x,y,r,a);if(ap.J)[x,y,r]=jitDab(ap.J,x,y,r);queue.push(x,y,r,a,ang,ld);bb[0]=Math.min(bb[0],x-r);bb[1]=Math.min(bb[1],y-r);bb[2]=Math.max(bb[2],x+r);bb[3]=Math.max(bb[3],y+r)}
+  let r=radius(p),tk=ap.tk||0,a=alphaFor(ap.rm,p,r,1-.4*tk),ang=ap.gr?grade().img?tipPick(Math.random):-1:0,ld=1-.9*tk;if(tk&&!ap.gr)a*=1-.5*tk;if(ap.gr){if(!ap.n)capDab(x,y,p);ap.n=(ap.n||0)+1;ap.pm=Math.max(ap.pm||0,p)}if(ap.B)[r,a,ang,ld]=brushDab(ap.B,x,y,r,a);if(ap.J)[x,y,r]=jitDab(ap.J,x,y,r);queue.push(x,y,r,a,ang,ld);bb[0]=Math.min(bb[0],x-r);bb[1]=Math.min(bb[1],y-r);bb[2]=Math.max(bb[2],x+r);bb[3]=Math.max(bb[3],y+r)}
 function toPage(e){const q=cz.inv(cz.xy(e),cz.v);return{x:q.x/cz.f,y:q.y/cz.f}}
 /* iPad reports pressure 0 on the touch-down event and on some samples around lift.
    Those are not real readings: hold the last real pressure, and wait for one before the first dab. */
@@ -1986,7 +2009,7 @@ function sprayEnd(){
 /* stamps at even spacing along a straight piece, carrying the remainder forward */
 function walkTo(x,y,p){
   const dx=x-st.x,dy=y-st.y,dist=Math.hypot(dx,dy);if(!dist)return;
-  const step=ap.soft?Math.max(0.5,radius(p)*SOFT_SP*taperK(ap.d,null,ap.size,ap.ps)):Math.max(0.5,radius(p)*0.1),n=Math.floor(dist/step);
+  const step=ap.soft?Math.max(0.5,radius(p)*SOFT_SP*taperK(ap.d,null,ap.size,ap.ps)):ap.gr?graphStep(radius(p)):Math.max(0.5,radius(p)*0.1),n=Math.floor(dist/step);
   for(let i=1;i<=n;i++){const t=i*step/dist;if(ap.soft)ap.d+=step;stamp(st.x+dx*t,st.y+dy*t,st.p+(p-st.p)*t)}
   if(n>0){const t=n*step/dist;st.x+=dx*t;st.y+=dy*t;st.p+=(p-st.p)*t}
 }
@@ -2093,7 +2116,7 @@ function end(){
   if(st.pend){st.pend=false;const p=.3;st.p=st.s.p=st.q[0].p=st.last.p=p;stamp(st.x,st.y,p)}
   finishCurve();if(ap.spray)sprayEnd();
   /* a graphite dot or very short mark has too few dabs to add up to a full pass: make up the rest */
-  if(ap.gr&&ap.n){const r=radius(ap.pm),left=1-ap.n*graphStep(r)/(2*r);if(left>0)pushDab(st.x,st.y,r,1-Math.pow(1-graphT(ap.pm)*(1-.4*(ap.tk||0)),left))}
+  if(ap.gr&&ap.n){const r=radius(ap.pm),left=1-ap.n*graphStep(r)/(2*r);if(left>0&&grade().img)for(let i=0;i<4;i++)queue.push(st.x,st.y,r,1-Math.pow(1-graphT(ap.pm),left/4),tipPick(Math.random),1);else if(left>0)pushDab(st.x,st.y,r,1-Math.pow(1-graphT(ap.pm)*(1-.4*(ap.tk||0)),left))}
   if(ap.gr&&ap.n>12)capDab(st.x,st.y,st.p);
   flush();
   if(ap.soft&&tools.soft.tout>0)restroke();
@@ -2537,7 +2560,7 @@ function save(now){
 }
 /* The iPad can take the graphics memory back, mostly while the app is in the background. Nothing is read or saved
    from then on; when it returns, the engine is built again and the page comes back from its saved layers. */
-function rebuildGL(c,EN){Object.assign(EN,makeGL(c));EN.gl._f16=null;c._pv=null}
+function rebuildGL(c,EN){Object.assign(EN,makeGL(c));tipGLs.pop();EN.gl._f16=null;c._pv=null}
 function keepGL(c,EN){if(!EN)return;c.addEventListener('webglcontextlost',e=>e.preventDefault());c.addEventListener('webglcontextrestored',()=>rebuildGL(c,EN))}
 keepGL($('tPrev'),PE);
 if(gl){
