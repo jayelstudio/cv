@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-title" content="Vector Lab">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#1b1b1d">
-<meta name="app-version" content="2026.12.22.3">
+<meta name="app-version" content="2026.12.26.1">
 <title>Vector Lab</title>
 <link rel="manifest" href="vectorlab.webmanifest">
 <link rel="apple-touch-icon" href="icons/colorlab-180.png">
@@ -78,7 +78,7 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.75;str
   <label class="sl"><span>Tip roundness</span><b id="vbRound"></b><input id="tbRound" type="range" min="10" max="100"></label>
   <label class="sl"><span>Smoothing</span><b id="vbSmooth"></b><input id="tbSmooth" type="range" min="0" max="100"></label>
   <label class="sl"><span>Pressure curve</span><b id="vbCurve"></b><input id="tbCurve" type="range" min="0" max="100"></label>
-  <label class="sl"><span>Pressure taper</span><b id="vbTaper"></b><input id="tbTaper" type="range" min="0" max="100"></label>
+  <label class="sl"><span>Taper</span><b id="vbTaper"></b><input id="tbTaper" type="range" min="0" max="100"></label>
   <button id="brushReset">Reset brush</button>
 </div>
 <div id="popErase" class="float pop" hidden>
@@ -137,8 +137,9 @@ const S={...PEN_DEF,color:'#111111',esize:16,emode:'partial'};
 try{Object.assign(S,JSON.parse(localStorage.getItem('vectorlab.settings')||'{}'))}catch(e){}
 const saveSettings=()=>{try{localStorage.setItem('vectorlab.settings',JSON.stringify(S));localStorage.setItem('vectorlab.brush',JSON.stringify(B))}catch(e){}};
 /* brush pen: its own settings. Pointed ends always; speed thins fast strokes; the tip is an angled, flattened brush */
-const BRUSH_DEF={size:14,pres:85,smooth:30,curve:50,taper:35,speed:40,angle:45,round:55};
-const B={...BRUSH_DEF};try{Object.assign(B,JSON.parse(localStorage.getItem('vectorlab.brush')||'{}'))}catch(e){}
+const BRUSH_DEF={size:14,pres:85,smooth:40,curve:50,taper:50,speed:10,angle:45,round:90,ver:2};
+/* settings saved for the first brush pen (flat tip) only carry their size over */
+const B={...BRUSH_DEF};try{const o=JSON.parse(localStorage.getItem('vectorlab.brush')||'{}');Object.assign(B,o.ver===2?o:o.size?{size:o.size}:{})}catch(e){}
 let PS=S;
 const COLORS=['#111111','#5b5b60','#c8102e','#e8710a','#f2c200','#2e9e44','#1565c0','#6a1b9a','#8d5524','#ffffff'];
 
@@ -204,7 +205,7 @@ const tidy=poly=>poly.map(pg=>pg.map(r=>simplifyRing(r,.02))).filter(pg=>pg[0].l
 /* a stroke is built the way a round pen draws: a straight four-sided piece per segment (sides set by the width at both
    ends) plus a circle at every point. The same pieces are drawn while the Pencil moves and merged into one shape when it
    lifts, so the line never changes shape on lift. Every piece winds the same way, so overlaps fill solid. */
-const rOf=p=>Math.max(.15,p[2]/2),cseg=r=>Math.max(10,Math.min(36,Math.round(r*4)));
+const rOf=p=>Math.max(p[4]||.15,p[2]/2),cseg=r=>Math.max(10,Math.min(36,Math.round(r*4)));
 const segPiece=(a,b)=>{let dx=b[0]-a[0],dy=b[1]-a[1];const l=Math.hypot(dx,dy);if(l<1e-6)return null;dx/=l;dy/=l;const ra=rOf(a),rb=rOf(b);
   return hull([[a[0]-dy*ra,a[1]+dx*ra],[b[0]-dy*rb,b[1]+dx*rb],[b[0]+dy*rb,b[1]-dx*rb],[a[0]+dy*ra,a[1]-dx*ra]])};
 const dotPiece=p=>circle(p[0],p[1],rOf(p),cseg(rOf(p)));
@@ -318,15 +319,14 @@ const P_LO=.03,P_HI=.65;
 function wOf(p){const n=Math.max(0,Math.min(1,(p-P_LO)/(P_HI-P_LO))),c=Math.pow(n,Math.pow(2,(PS.curve-50)/30)*(PS===B?1.25:1));return Math.max((PS===B?.02:.04)*PS.size,PS.size*(1-PS.pres/100*(1-c)))}
 /* brush pen: fast strokes get thinner, and the angled flat tip makes some directions thicker than others */
 const isBrush=()=>PS===B;
-const BMIN=()=>.03*B.size;
 function brushK(dx,dy){const r=B.round/100,a=Math.atan2(dy,dx)-B.angle*Math.PI/180;return(r+(1-r)*Math.abs(Math.sin(a)))*(1/(1+B.speed/100*1.6*st.v))}
-const taperLen=()=>{const t=PS.taper/100*Math.max(PS.size*12,90);return isBrush()?Math.max(t,B.size*2):t};
+const taperLen=()=>PS.taper/100*Math.max(PS.size*12,90);
 const ease=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t)};
 /* start: from the touch-down width, the line grows toward the pressure width over the taper length */
 function startW(w,d){const L=taperLen();if(!L||d>=L||w<=st.w0)return w;return st.w0+(w-st.w0)*ease(d/L)}
-function penDown(x,y,p){
-  st={S:[x,y],p,pRaw:p,cand:[],eps:Math.min(.12,.2/V.s),fin:new Path2D(),v:0,dir:null,t:performance.now()};st.w0=isBrush()?BMIN():wOf(p);
-  const P=[x,y,st.w0,0];st.last=P;st.k=[P];addRing(st.fin,dotPiece(P));drawPen();
+function penDown(x,y,p,t){
+  st={S:[x,y],p,pRaw:p,cand:[],eps:Math.min(.12,.2/V.s),fin:new Path2D(),v:0,dir:null,t:performance.now()};st.w0=isBrush()?wOf(p)*(B.taper?.3:1):wOf(p);
+  const P=[x,y,st.w0,0];if(isBrush())Object.assign(st,{t:t??performance.now(),raw:[x,y],R:[x,y],F:[x,y],q:P,m:P,p1:p,pMax:p,sf:.3,eps:Math.min(.035,.1/V.s)});st.last=P;st.k=[P];addRing(st.fin,dotPiece(P));drawPen();
 }
 /* streaming simplify: a candidate point is dropped while a straight piece from the last kept point still passes within
    eps of every dropped point (position and width); otherwise the previous point is kept for good */
@@ -347,25 +347,70 @@ function drawPen(){
   if(T){const q=segPiece(K,T);if(q)addRing(P,q);addRing(P,dotPiece(T))}
   drawLive({color:S.color,path:P});
 }
+/* ---------- brush pen ----------
+   Drawn like a round ink brush. The path is steadied by time, not distance, so quick strokes come out as smooth as slow
+   ones, and it runs as a curve through the samples instead of straight pieces between them. The end thins over a length
+   set by how fast the Pencil is moving when it lifts: a flick trails off into a hairline, a slow stop stays short and full. */
+function brushFeed(x,y,p,t,end){
+  const dt=Math.max(1,Math.min(40,t-st.t));st.t=t;
+  if(!end){const d=Math.hypot(x-st.raw[0],y-st.raw[1]);st.v+=(d*V.s/dt-st.v)*(1-Math.exp(-dt/22));st.raw=[x,y];st.pMax=Math.max(st.pMax,p)}
+  /* slow wobble is held back by a short leash; quick jitter by two passes of a time filter */
+  const lr=end?0:B.smooth/100*7/Math.max(.35,V.s),d=Math.hypot(x-st.R[0],y-st.R[1]);
+  if(d>lr){const k=1-lr/d;st.R[0]+=(x-st.R[0])*k;st.R[1]+=(y-st.R[1])*k}
+  const a=1-Math.exp(-dt/(.5+B.smooth*.22)),b=1-Math.exp(-dt/9);
+  for(const i of [0,1]){st.F[i]+=(st.R[i]-st.F[i])*a;st.S[i]+=(st.F[i]-st.S[i])*a}
+  st.p1+=(p-st.p1)*b;st.p+=(st.p1-st.p)*b;
+  const Q=st.q,step=Math.hypot(st.S[0]-Q[0],st.S[1]-Q[1]);if(step<.8/V.s)return false;
+  const ux=(st.S[0]-Q[0])/step,uy=(st.S[1]-Q[1])/step,k=1-Math.exp(-step*V.s/6);st.dir=st.dir?[st.dir[0]+(ux-st.dir[0])*k,st.dir[1]+(uy-st.dir[1])*k]:[ux,uy];
+  const N=[st.S[0],st.S[1],wOf(st.p)*brushK(st.dir[0],st.dir[1])];
+  brushCurve([(Q[0]+N[0])/2,(Q[1]+N[1])/2,(Q[2]+N[2])/2]);st.q=N;return true;
+}
+/* one curve from the last midpoint to the next, bending at the sample between them */
+function brushCurve(M){
+  const A=st.m,Q=st.q,l=Math.hypot(Q[0]-A[0],Q[1]-A[1])+Math.hypot(M[0]-Q[0],M[1]-Q[1]),n=Math.max(2,Math.min(24,Math.ceil(l*V.s/1.2)));
+  /* the start swells over a length that also grows with speed */
+  const Ls=B.taper/50*(Math.max(B.size*1.5,10)+Math.min(st.v,3.5)/V.s*30);
+  for(let i=1;i<=n;i++){const t=i/n,u=1-t,f=j=>u*u*A[j]+2*u*t*Q[j]+t*t*M[j],x=f(0),y=f(1),L=st.last;
+    const dd=L[3]+Math.hypot(x-L[0],y-L[1]);st.sf=Math.max(st.sf,Ls?.3+.7*ease(dd/Ls):1);const P=[x,y,Math.max(st.w0,f(2)*st.sf),dd];st.last=P;feedPt(P)}
+  st.m=M;
+}
+function brushMove(x,y,p,t){
+  brushFeed(x,y,p,t);
+  /* everything kept, plus a provisional piece out to the steadied tip */
+  const P=new Path2D(st.fin);let K=st.k[st.k.length-1];const w=st.last[2];
+  for(const T of [st.cand[st.cand.length-1],[st.S[0],st.S[1],w]]){if(!T)continue;const q=segPiece(K,T);if(q)addRing(P,q);addRing(P,dotPiece(T));K=T}
+  drawLive({color:S.color,path:P});
+}
+function brushUp(x,y){
+  /* the steadied line trails the Pencil a little: let it glide the rest of the way to where the Pencil lifted */
+  const v=st.v,p=Math.max(st.pRaw||0,.01);let t=st.t;for(let i=0;i<60&&Math.hypot(x-st.S[0],y-st.S[1])>.15;i++)brushFeed(x,y,p,t+=4,true);
+  brushCurve([st.S[0],st.S[1],st.q[2]]);if(st.cand.length)keepPt(st.cand[st.cand.length-1]);
+  let pts=st.k;const tot=pts[pts.length-1][3];
+  if(tot<1.5)pts=[[x,y,Math.max(.8,wOf(st.pMax)*.8),0]];
+  else if(B.taper){
+    const fl=Math.max(0,Math.min(1,(v-.12)/.6)),span=Math.min(tot*.75,B.taper/50*(B.size*.8+Math.min(v,3.5)/V.s*130)),from=tot-span,ke=.32-.31*fl,stepT=Math.max(.8,span/48),out=[pts[0]];
+    for(let i=1;i<pts.length;i++){const A=pts[i-1],C=pts[i],Ls=C[3]-A[3];
+      for(let d=Math.max(A[3],from)+stepT;d<C[3]-stepT*.4;d+=stepT){const u=(d-A[3])/Ls;out.push([0,1,2].map(j=>A[j]+(C[j]-A[j])*u).concat(d))}
+      out.push(C)}
+    pts=out.map(q=>q[3]<=from?q:[q[0],q[1],q[2]*(ke+(1-ke)*Math.sin(Math.PI/2*Math.min(1,(tot-q[3])/span))),q[3],.05]);
+  }
+  st=null;const poly=mergePieces(pieces(pts));drawLive(null);commit(addShape(poly,S.color));
+}
 function penMove(x,y,p,t){
+  if(isBrush()){st.pRaw=p;brushMove(x,y,p,t);return}
   const lr=PS.smooth/100*14/Math.max(.35,V.s),d=Math.hypot(x-st.S[0],y-st.S[1]);
   if(d>lr){const k=1-lr/d;st.S[0]+=(x-st.S[0])*k;st.S[1]+=(y-st.S[1])*k}
   /* quick pressure response; every sample counts, even when the Pencil barely moves (that's where lift-off happens) */
   st.p+=(p-st.p)*.6;st.pRaw=p;
   const L=st.last,step=Math.hypot(st.S[0]-L[0],st.S[1]-L[1]);if(step<.9/V.s)return;
   const dd=L[3]+step;let w=wOf(st.p);
-  if(isBrush()){
-    /* speed in screen points per ms, smoothed; direction smoothed so the tip angle doesn't flicker */
-    const dt=Math.max(1,(t||performance.now())-st.t);st.t=t||performance.now();st.v+=(step*V.s/dt-st.v)*.3;
-    const ux=(st.S[0]-L[0])/step,uy=(st.S[1]-L[1])/step;st.dir=st.dir?[st.dir[0]*.6+ux*.4,st.dir[1]*.6+uy*.4]:[ux,uy];
-    w*=brushK(st.dir[0],st.dir[1]);
-  }
   const P=[st.S[0],st.S[1],startW(w,dd),dd];st.last=P;feedPt(P);drawPen();
 }
 function penUp(x,y){
-  if(!st)return;const L=st.last,step=Math.hypot(x-L[0],y-L[1]);
+  if(!st)return;if(isBrush()){brushUp(x,y);return}
+  const L=st.last,step=Math.hypot(x-L[0],y-L[1]);
   /* the end point takes the last pressure the Pencil reported before lifting */
-  const wEnd=isBrush()?BMIN():Math.min(wOf(Math.min(st.p,st.pRaw)),L[2]);
+  const wEnd=Math.min(wOf(Math.min(st.p,st.pRaw)),L[2]);
   if(step>.5)feedPt([x,y,wEnd,L[3]+step]);else if(st.cand.length)st.cand[st.cand.length-1]=[L[0],L[1],wEnd,L[3]];else feedPt([L[0],L[1],wEnd,L[3]+.01]);
   if(st.cand.length)keepPt(st.cand[st.cand.length-1]);
   let pts=st.k;const Lt=taperLen();
@@ -451,14 +496,14 @@ const stage=$('stage');let penSeen=false;const touches=new Map();let gest=null,a
 function sample(e){return{p:toPage(e.clientX,e.clientY),pr:e.pointerType==='pen'?(e.pressure||0):.5,t:e.timeStamp}}
 function startTool(e){
   closePops();const s=sample(e);act={id:e.pointerId,t:s.t,x:e.clientX,y:e.clientY,touch:e.pointerType==='touch'};
-  if(tool==='pen'||tool==='brush'){if(e.pointerType==='pen'&&!(e.pressure>0))act.pend=true;else penDown(s.p[0],s.p[1],s.pr)}
+  if(tool==='pen'||tool==='brush'){if(e.pointerType==='pen'&&!(e.pressure>0))act.pend=true;else penDown(s.p[0],s.p[1],s.pr,s.t)}
   else if(tool==='erase'){er={last:s.p,start:strokes,caps:[],raf:0};drawLive(null,[s.p[0],s.p[1],S.esize/2]);queueErase(s.p)}
   else if(tool==='fill'){fillAt(s.p)}
   else{const h=pick(s.p);if(h){sel=h;mv={from:s.p,orig:h,dx:0,dy:0}}else{sel=null;mv=null}selUI();redraw()}
 }
 function moveTool(e){
   const s=sample(e);
-  if(tool==='pen'||tool==='brush'){if(act.pend){if(!(e.pressure>0))return;act.pend=false;penDown(s.p[0],s.p[1],s.pr);return}if(st)penMove(s.p[0],s.p[1],s.pr||st.p,s.t)}
+  if(tool==='pen'||tool==='brush'){if(act.pend){if(!(e.pressure>0))return;act.pend=false;penDown(s.p[0],s.p[1],s.pr,s.t);return}if(st)penMove(s.p[0],s.p[1],s.pr||st.p,s.t)}
   else if(tool==='erase'){drawLive(null,[s.p[0],s.p[1],S.esize/2]);queueErase(s.p)}
   else if(mv){mv.dx=s.p[0]-mv.from[0];mv.dy=s.p[1]-mv.from[1];const n=moved(mv.orig,mv.dx,mv.dy);strokes=strokes.map(x=>x===sel?n:x);sel=n;redraw()}
 }
