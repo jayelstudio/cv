@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-title" content="Vector Lab">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#1b1b1d">
-<meta name="app-version" content="2026.12.26.1">
+<meta name="app-version" content="2026.12.26.2">
 <title>Vector Lab</title>
 <link rel="manifest" href="vectorlab.webmanifest">
 <link rel="apple-touch-icon" href="icons/colorlab-180.png">
@@ -39,13 +39,25 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.75;str
 .sure{background:#e5394f!important;color:#fff}
 #msg{position:fixed;left:50%;bottom:max(24px,env(safe-area-inset-bottom));transform:translateX(-50%);background:#000c;padding:10px 16px;border-radius:12px;z-index:9;font-weight:600}
 #info{position:fixed;left:max(14px,env(safe-area-inset-left));bottom:max(14px,env(safe-area-inset-bottom));z-index:3;background:#000;border-radius:999px;padding:6px 12px;font-size:13px;font-weight:600}
+#ring,#dbg{position:fixed;left:0;top:0;z-index:2;pointer-events:none}
+#ring{transform-origin:50% 50%}#dbg{width:100%;height:100%}
+#fitBtn{right:max(14px,env(safe-area-inset-right));bottom:max(14px,env(safe-area-inset-bottom));width:52px;height:52px;padding:0;border-radius:16px;background:var(--panel)}
+#refreshBtn{width:44px;padding:0}#refreshBtn.spin svg{animation:sp .9s linear infinite}@keyframes sp{to{transform:rotate(360deg)}}
+#dbgBtn{position:fixed;left:max(14px,env(safe-area-inset-left));bottom:calc(max(14px,env(safe-area-inset-bottom)) + 36px);z-index:4;min-height:32px;border-radius:999px;padding:0 14px;font-size:13px;background:#000}
+#dbgBtn::after{content:"";position:absolute;inset:-6px}#dbgBtn.on{background:var(--acc)}
+#dbgP{position:fixed;left:max(14px,env(safe-area-inset-left));bottom:calc(max(14px,env(safe-area-inset-bottom)) + 78px);z-index:3;width:min(660px,calc(100vw - 110px));background:#000c;color:#fff;border-radius:14px;padding:10px 12px;pointer-events:none;font:11px/1.5 ui-monospace,Menlo,monospace}
+#dbgP pre{margin:0;font:inherit;white-space:pre;overflow:hidden}#dbgP .bt{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}#dbgP button{pointer-events:auto;min-height:36px;font-size:12px;padding:0 12px;background:#ffffff26}
+.tiprow{display:grid;grid-template-columns:92px minmax(0,1fr);gap:8px}.tipbox{height:92px;border-radius:10px;background:#fff;display:grid;place-items:center;overflow:hidden}.tiprow>canvas{width:100%;height:92px;border-radius:10px;background:#fff;display:block}
+.pop{max-height:calc(100vh - 20px);overflow-y:auto}
 #selBar{left:50%;top:max(12px,env(safe-area-inset-top));transform:translateX(-50%);display:flex;gap:6px;padding:6px}
 </style>
 </head>
 <body>
 <div id="stage"><canvas id="base"></canvas><canvas id="live"></canvas></div>
+<canvas id="dbg" hidden></canvas><canvas id="ring" hidden></canvas>
 <div id="top" class="float">
   <h1>Vector Lab</h1>
+  <button id="refreshBtn" aria-label="Check for updates and reload"><svg class="i" viewBox="0 0 24 24"><path d="M20 11.5A8 8 0 1 0 17.7 17"/><path d="M20.5 4.5v7h-7"/></svg></button>
   <button id="undo" aria-label="Undo"><svg class="i" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button>
   <button id="redo" aria-label="Redo"><svg class="i" viewBox="0 0 24 24"><path d="m15 14 5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></svg></button>
   <button id="clear">Clear</button>
@@ -62,6 +74,7 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.75;str
 </nav>
 <div id="popPen" class="float pop" hidden>
   <h3>Vector pen</h3>
+  <div class="tiprow"><div class="tipbox"><canvas id="tippen" aria-label="Tip shape and size"></canvas></div><canvas id="pvpen" aria-label="Stroke preview"></canvas></div>
   <label class="sl"><span>Size</span><b id="vSize"></b><input id="tSize" type="range" min="1" max="40" step=".5"></label>
   <label class="sl"><span>Pressure</span><b id="vPres"></b><input id="tPres" type="range" min="0" max="100"></label>
   <label class="sl"><span>Smoothing</span><b id="vSmooth"></b><input id="tSmooth" type="range" min="0" max="100"></label>
@@ -71,6 +84,7 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.75;str
 </div>
 <div id="popBrushP" class="float pop" hidden>
   <h3>Brush pen</h3>
+  <div class="tiprow"><div class="tipbox"><canvas id="tipbrush" aria-label="Tip shape and size"></canvas></div><canvas id="pvbrush" aria-label="Stroke preview"></canvas></div>
   <label class="sl"><span>Size</span><b id="vbSize"></b><input id="tbSize" type="range" min="1" max="60" step=".5"></label>
   <label class="sl"><span>Pressure</span><b id="vbPres"></b><input id="tbPres" type="range" min="0" max="100"></label>
   <label class="sl"><span>Speed thinning</span><b id="vbSpeed"></b><input id="tbSpeed" type="range" min="0" max="100"></label>
@@ -83,11 +97,15 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.75;str
 </div>
 <div id="popErase" class="float pop" hidden>
   <h3>Eraser</h3>
+  <div class="tiprow"><div class="tipbox"><canvas id="tiperase" aria-label="Tip shape and size"></canvas></div><canvas id="pverase" aria-label="Stroke preview"></canvas></div>
   <div class="seg" id="eMode"><button data-m="partial">Cut</button><button data-m="stroke">Whole shape</button></div>
   <label class="sl"><span>Size</span><b id="vESize"></b><input id="tESize" type="range" min="2" max="80"></label>
 </div>
 <div id="popColor" class="float pop" hidden><h3>Color</h3><div class="sws" id="sws"></div></div>
 <div id="info"></div>
+<button id="fitBtn" class="float" aria-label="Fit page to screen"><svg class="i" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/><rect x="8" y="8" width="8" height="8" rx="1"/></svg></button>
+<button id="dbgBtn" aria-pressed="false">Debug</button>
+<div id="dbgP" hidden><pre id="dbgT"></pre><div class="bt"><button id="dbgClr">Clear log</button><button id="dbgCopy">Copy text</button><button id="fingerBtn"></button></div></div>
 <div id="msg" hidden></div>
 <script>
 /* polygon-clipping 0.15.7, MIT License, (c) Mike Fogel. Boolean operations on polygons (union, difference). */
@@ -255,6 +273,7 @@ function redraw(){
   const deg=Math.round(((V.r*180/Math.PI)%360+360)%360);$('info').textContent=Math.round(V.s*100)+'%'+(deg?' · '+deg+'°':'')+' · '+strokes.length+(strokes.length===1?' shape':' shapes');
 }
 function drawLive(s,ring){
+  if(PVW)return;
   lx.setTransform(1,0,0,1,0,0);lx.clearRect(0,0,live.width,live.height);
   setView(lx);
   if(s){lx.fillStyle=s.color;lx.fill(s.path)}
@@ -263,7 +282,8 @@ function drawLive(s,ring){
 
 /* ---------- history and saving ---------- */
 let undoS=[],redoS=[];
-function commit(next){undoS.push(strokes);if(undoS.length>60)undoS.shift();redoS=[];strokes=next;changed()}
+let PVW=null; /* set while a preview stroke runs through the real pens */
+function commit(next){if(PVW){PVW.out=next;return}undoS.push(strokes);if(undoS.length>60)undoS.shift();redoS=[];strokes=next;changed()}
 function changed(){$('undo').disabled=!undoS.length;$('redo').disabled=!redoS.length;redraw();save()}
 $('undo').onclick=()=>{if(!undoS.length)return;redoS.push(strokes);strokes=undoS.pop();sel=null;selUI();changed()};
 $('redo').onclick=()=>{if(!redoS.length)return;undoS.push(strokes);strokes=redoS.pop();sel=null;selUI();changed()};
@@ -491,8 +511,49 @@ $('sDone').onclick=()=>{sel=null;selUI();redraw()};
 const moved=(s,dx,dy)=>mkShape(s.poly.map(pg=>pg.map(r=>r.map(q=>[q[0]+dx,q[1]+dy]))),s.color);
 
 /* ---------- input ----------
-   Pencil (or a mouse) uses the tool. Once a Pencil has been used, one finger pans; two fingers pan and zoom. */
-const stage=$('stage');let penSeen=false;const touches=new Map();let gest=null,act=null;
+   Pencil (or a mouse) uses the tool. Two fingers pan, zoom and rotate. Palm rejection: once a Pencil has been used on this
+   iPad, fingers never draw and one finger never moves the page. Any touch that lands while the Pencil is down, right after
+   it lifts, or that is as wide as a palm is ignored until it leaves. A Pencil always wins over touches that came first. */
+const PALM=70,AFTER=400,SLOP=8,PAIR=700; /* contact width in px, ms after a Pencil lift, px before a pinch starts, ms between two fingers */
+const stage=$('stage');const touches=new Map();let gest=null,act=null,penUpT=-1e9;
+let finger='auto',penEver=false;try{penEver=localStorage.getItem('vectorlab.pen')==='1';finger=localStorage.getItem('vectorlab.finger')||'auto'}catch(e){}
+const fingerDraws=()=>finger==='on'||(finger==='auto'&&!penEver);
+function sawPen(){if(penEver)return;penEver=true;try{localStorage.setItem('vectorlab.pen','1')}catch(e){}}
+
+/* ---------- debug log ---------- */
+const con=new Map(),logs=[],N0={strokes:0,cancel:0,used:0,ignored:0,saved:0,blocked:0,jump:0};let cn=0,N={...N0},dbgOn=true,dbgRaf=0,dt0=performance.now();
+try{dbgOn=localStorage.getItem('vectorlab.debug')!=='0'}catch(e){}
+function conAdd(e,where){const c={n:++cn,id:e.pointerId,type:e.pointerType,t:performance.now(),x0:e.clientX,y0:e.clientY,x:e.clientX,y:e.clientY,w:Math.max(e.width||0,e.height||0),r:0,far:0,why:'',end:'',where:where||'',tool};
+  if(e.pointerType==='pen'){c.pk=e.pressure;c.gap=0;c.last=c.t}con.set(e.pointerId,c);logs.push(c);if(logs.length>60)logs.shift();dbg();return c}
+function conMove(e){const c=con.get(e.pointerId);if(!c)return;c.x=e.clientX;c.y=e.clientY;c.w=Math.max(c.w,e.width||0,e.height||0);c.far=Math.max(c.far,Math.hypot(c.x-c.x0,c.y-c.y0));
+  if(c.type==='pen'){const n=performance.now();c.gap=Math.max(c.gap,n-c.last);c.last=n;c.pk=Math.max(c.pk,e.pressure)}dbg()}
+function conEnd(e){const c=con.get(e.pointerId);if(!c)return;c.end=e.type==='pointercancel'?'CANCEL':'up';c.t1=performance.now();con.delete(e.pointerId);dbg()}
+const say=(id,w)=>{const c=con.get(id);if(c)c.why=w;dbg()};
+/* the touch event carries the contact radius, which the pointer event may not */
+const radii=e=>{for(const t of e.changedTouches){let b=null,d=30;for(const c of con.values()){const q=Math.hypot(c.x-t.clientX,c.y-t.clientY);if(c.type==='touch'&&q<d){d=q;b=c}}
+  if(b){b.r=Math.max(b.r,t.radiusX||0,t.radiusY||0);if(touches.has(b.id)&&wide(b)){dropTouch(b.id,'ignored: palm size')}}}};
+const wide=c=>Math.max(c.w,2*c.r)>=PALM;
+function dbgText(){
+  const f=v=>Math.round(v),pad=(v,n)=>String(v).padEnd(n).slice(0,n),ua=navigator.userAgent,sf=/Version\/([\d.]+)/.exec(ua),ch=/(?:Chrome|CriOS)\/([\d.]+)/.exec(ua),now=performance.now();
+  const deg=f(V.r*180/Math.PI),L=['Vector Lab '+VERSION+'  '+(ch?'Chrome '+ch[1].split('.')[0]:sf?'Safari '+sf[1]:'')+'  '+(navigator.standalone||matchMedia('(display-mode: standalone)').matches?'Home Screen':'browser'),
+   `screen ${innerWidth}x${innerHeight} @${window.devicePixelRatio}  touch points ${navigator.maxTouchPoints}  view ${f(V.s*100)}% ${deg}deg ${f(V.x)},${f(V.y)}`,
+   `tool ${tool}  Pencil seen ${penEver?'yes':'no'}  finger drawing ${fingerDraws()?'on':'off'}  down now ${[...con.values()].map(c=>'#'+c.n+' '+c.type).join(', ')||'none'}`,
+   `strokes ${N.strokes}  Pencil cancelled ${N.cancel}  touches used ${N.used} ignored ${N.ignored}`,`page restored ${N.saved}  taps blocked ${N.blocked}  page moved while drawing ${N.jump}`,'',
+   pad('#',4)+pad('time',8)+pad('what',6)+pad('from',11)+pad('size',5)+pad('moved',6)+pad('held',7)+pad('end',7)+'result'];
+  for(const c of logs.slice(-12))L.push(pad(c.n,4)+pad(((c.t-dt0)/1000).toFixed(2),8)+pad(c.type==='pen'?'Pencil':c.type==='touch'?'touch':c.type,6).padEnd(7).slice(0,7)+pad(f(c.x0)+','+f(c.y0),10)+pad(c.type==='pen'?'-':f(Math.max(c.w,2*c.r)),5)+pad(f(c.far),6)+pad(((c.t1||now)-c.t<1e4?f((c.t1||now)-c.t)+'ms':'10s+'),7)+pad(c.end||'down',7)+c.why+(c.type==='pen'?` max ${(c.pk*100).toFixed(0)}% gap ${f(c.gap)}ms`:''));
+  return L.join('\n');
+}
+/* outlines stay for the last contacts, so a screenshot shows where the palm was: blue Pencil, green used, red ignored */
+function dbg(){if(!dbgOn||dbgRaf)return;dbgRaf=requestAnimationFrame(()=>{dbgRaf=0;$('dbgT').textContent=dbgText();
+  const c=$('dbg'),x=c.getContext('2d'),w=Math.round(innerWidth*dpr),h=Math.round(innerHeight*dpr);if(c.width!==w||c.height!==h){c.width=w;c.height=h}
+  x.setTransform(dpr,0,0,dpr,0,0);x.clearRect(0,0,innerWidth,innerHeight);x.font='600 12px ui-monospace,Menlo,monospace';
+  for(const q of logs.slice(-12)){const on=!q.end,bad=/ignored|blocked/.test(q.why),R=q.type==='pen'?6:Math.max(14,q.w/2,q.r);x.globalAlpha=on?1:.45;x.strokeStyle=x.fillStyle=q.type==='pen'?'#1f7ae0':bad?'#e5394f':'#1f9d4d';x.lineWidth=on?3:1.5;
+    x.beginPath();x.moveTo(q.x0,q.y0);x.lineTo(q.x,q.y);if(q.type!=='pen')x.stroke();x.beginPath();x.arc(q.x,q.y,R,0,7);x.stroke();x.fillText('#'+q.n,q.x+R+3,q.y-R*.5)}x.globalAlpha=1})}
+function dbgUI(){$('dbgP').hidden=$('dbg').hidden=!dbgOn;$('dbgBtn').classList.toggle('on',dbgOn);$('dbgBtn').setAttribute('aria-pressed',dbgOn);$('fingerBtn').textContent='Finger drawing: '+(fingerDraws()?'on':'off');dbg()}
+$('dbgBtn').onclick=()=>{dbgOn=!dbgOn;try{localStorage.setItem('vectorlab.debug',dbgOn?'1':'0')}catch(e){}dbgUI()};
+$('dbgClr').onclick=()=>{logs.length=0;N={...N0};cn=0;dt0=performance.now();dbg()};
+$('dbgCopy').onclick=()=>{const t=dbgText();navigator.clipboard?navigator.clipboard.writeText(t).then(()=>flash('Debug text copied'),()=>flash('Copy was not allowed. Take a screenshot instead.')):flash('Copy is not available. Take a screenshot instead.')};
+$('fingerBtn').onclick=()=>{finger=fingerDraws()?'off':'on';try{localStorage.setItem('vectorlab.finger',finger)}catch(e){}dbgUI()};
 function sample(e){return{p:toPage(e.clientX,e.clientY),pr:e.pointerType==='pen'?(e.pressure||0):.5,t:e.timeStamp}}
 function startTool(e){
   closePops();const s=sample(e);act={id:e.pointerId,t:s.t,x:e.clientX,y:e.clientY,touch:e.pointerType==='touch'};
@@ -514,38 +575,71 @@ function endTool(e){
   else if(mv){const before=strokes.map(x=>x===sel?mv.orig:x),after=strokes;mv=null;if(after.some((x,i)=>x!==before[i])){strokes=before;commit(after)}}
   act=null;
 }
+/* a touch that stops counting: it stays in the log, and nothing it does reaches the page */
+function dropTouch(id,why){if(!touches.delete(id))return;say(id,why);N.ignored++;startGest()}
+/* the Pencil landed: throw out touches that came first, and put the page back if a resting palm had just moved it */
+function penWins(){
+  if(act&&act.touch){if(er){strokes=er.start;er=null}if(mv){strokes=strokes.map(x=>x===sel?mv.orig:x);sel=mv.orig;mv=null}st=null;say(act.id,'ignored: Pencil landed');N.ignored++;act=null;drawLive(null);redraw()}
+  if(gest&&gest.live&&performance.now()-gest.t<900){V={...gest.v};redraw();N.saved++}
+  for(const id of [...touches.keys()]){touches.delete(id);say(id,'ignored: Pencil landed');N.ignored++}
+  gest=null;
+}
 stage.addEventListener('pointerdown',e=>{
   e.preventDefault();try{stage.setPointerCapture(e.pointerId)}catch(x){}
-  if(e.pointerType==='pen')penSeen=true;
-  if(e.pointerType==='pen'||e.pointerType==='mouse'||(!penSeen&&e.pointerType==='touch'&&!touches.size&&!act)){if(!act)startTool(e);return}
+  const c=conAdd(e);
+  if(e.pointerType!=='touch'){
+    if(e.pointerType==='pen'){sawPen();penWins();$('fingerBtn').textContent='Finger drawing: '+(fingerDraws()?'on':'off')}
+    if(act){c.why='ignored: already drawing';return}
+    if(tool==='pen'||tool==='brush')N.strokes++;c.why=tool;startTool(e);act.view=[V.s,V.r,V.x,V.y].join();return}
+  const why=act&&!act.touch?'Pencil is down':performance.now()-penUpT<AFTER?'just after Pencil':wide(c)?'palm size':'';
+  if(why){c.why='ignored: '+why;N.ignored++;return}
+  if(fingerDraws()&&!touches.size&&!act){c.why='draws';N.used++;startTool(e);return}
   /* a second finger turns a finger stroke into a pinch */
   if(act&&act.touch){if(er){strokes=er.start;er=null}st=null;mv=null;touches.set(act.id,[act.x,act.y]);act=null;drawLive(null);redraw()}
-  touches.set(e.pointerId,[e.clientX,e.clientY]);startGest();
+  touches.set(e.pointerId,[e.clientX,e.clientY]);c.why='one finger, no action';startGest();
 });
 stage.addEventListener('pointermove',e=>{
+  conMove(e);
   if(act&&e.pointerId===act.id){
     const evs=e.getCoalescedEvents?e.getCoalescedEvents():[];
     for(const ev of (evs.length?evs:[e])){if(ev.timeStamp<act.t||(ev.timeStamp===act.t&&ev.clientX===act.x&&ev.clientY===act.y))continue;act.t=ev.timeStamp;act.x=ev.clientX;act.y=ev.clientY;moveTool(ev)}
     return;
   }
-  if(!touches.has(e.pointerId))return;touches.set(e.pointerId,[e.clientX,e.clientY]);
-  const T=[...touches.values()];
-  if(T.length===1){if(!gest||gest.n!==1)startGest();V.x=gest.v.x+T[0][0]-gest.x;V.y=gest.v.y+T[0][1]-gest.y;redraw();return}
-  const c=[(T[0][0]+T[1][0])/2,(T[0][1]+T[1][1])/2],d=Math.hypot(T[0][0]-T[1][0],T[0][1]-T[1][1]);
-  const ang=Math.atan2(T[1][1]-T[0][1],T[1][0]-T[0][0]);
-  if(!gest||gest.n!==2)startGest();
+  if(!touches.has(e.pointerId))return;const cc=con.get(e.pointerId);if(cc&&wide(cc)){dropTouch(e.pointerId,'ignored: palm size');return}
+  touches.set(e.pointerId,[e.clientX,e.clientY]);
+  if(!gest||gest.n!==2)return;
+  const T=[...touches.values()],c=[(T[0][0]+T[1][0])/2,(T[0][1]+T[1][1])/2],d=Math.hypot(T[0][0]-T[1][0],T[0][1]-T[1][1]),ang=Math.atan2(T[1][1]-T[0][1],T[1][0]-T[0][0]);
+  if(!gest.live){if(Math.hypot(c[0]-gest.c[0],c[1]-gest.c[1])<SLOP&&Math.abs(d-gest.d)<SLOP*1.5)return;const t=gest.t;startGest();if(!gest||gest.n!==2)return;gest.live=true;gest.t=t;for(const id of [...touches.keys()].slice(0,2)){say(id,'moves page');N.used++}return}
   let da=ang-gest.ang;da=Math.atan2(Math.sin(da),Math.cos(da));let r=gest.v.r+da;r=Math.atan2(Math.sin(r),Math.cos(r));const q=Math.PI/2,k=Math.round(r/q);if(Math.abs(r-k*q)<4*Math.PI/180)r=k*q;
   V.s=Math.max(.2,Math.min(12,gest.v.s*d/gest.d));V.r=r;anchor(gest.P,c);redraw();
 });
-/* a gesture measures from where the fingers first touched (or from the fingers left after one lifts) */
-function startGest(){const T=[...touches.values()];
-  if(T.length===1)gest={n:1,x:T[0][0],y:T[0][1],v:{...V}};
-  else if(T.length>=2){const c=[(T[0][0]+T[1][0])/2,(T[0][1]+T[1][1])/2];gest={n:2,c,d:Math.hypot(T[0][0]-T[1][0],T[0][1]-T[1][1])||1,ang:Math.atan2(T[1][1]-T[0][1],T[1][0]-T[0][0]),v:{...V},P:toPage(c[0],c[1])}}
-  else gest=null}
-function up(e){if(act&&e.pointerId===act.id){if(e.type==='pointercancel'){st=null;drawLive(null);if(er){strokes=er.start;er=null;redraw()}act=null}else endTool(e);return}if(touches.delete(e.pointerId))startGest()}
+/* a gesture needs two fingers that landed close together in time; it measures from where they are now */
+function startGest(){const I=[...touches.keys()],T=[...touches.values()];gest=null;
+  if(T.length<2)return;
+  const a=con.get(I[0]),b=con.get(I[1]);if(a&&b&&Math.abs(a.t-b.t)>PAIR){say(I[1],'no action: first touch was resting');return}
+  const c=[(T[0][0]+T[1][0])/2,(T[0][1]+T[1][1])/2];gest={n:2,t:performance.now(),live:false,c,d:Math.hypot(T[0][0]-T[1][0],T[0][1]-T[1][1])||1,ang:Math.atan2(T[1][1]-T[0][1],T[1][0]-T[0][0]),v:{...V},P:toPage(c[0],c[1])}}
+function up(e){
+  conMove(e);
+  if(act&&e.pointerId===act.id){
+    const cancel=e.type==='pointercancel',pen=!act.touch;
+    if(pen&&act.view!==[V.s,V.r,V.x,V.y].join())N.jump++;
+    /* iPad sometimes cancels the Pencil mid-stroke: keep what was drawn. A cancelled finger was a palm or a system gesture. */
+    if(cancel&&pen){N.cancel++;say(e.pointerId,tool+' kept after cancel');endTool(null)}
+    else if(cancel){st=null;drawLive(null);if(er){strokes=er.start;er=null;redraw()}if(mv){strokes=strokes.map(x=>x===sel?mv.orig:x);sel=mv.orig;mv=null;redraw()}act=null}
+    else endTool(e);
+    if(e.pointerType==='pen')penUpT=performance.now();
+  }else if(touches.delete(e.pointerId))startGest();
+  conEnd(e);
+}
 stage.addEventListener('pointerup',up);stage.addEventListener('pointercancel',up);
+for(const n of ['touchstart','touchmove'])stage.addEventListener(n,e=>{if(e.cancelable)e.preventDefault();radii(e)},{passive:false});
+/* a palm resting on the buttons must not press them while the Pencil is down or has just lifted */
+let noTap=false;
+addEventListener('pointerdown',e=>{if(stage.contains(e.target))return;noTap=e.pointerType==='touch'&&((act&&!act.touch)||performance.now()-penUpT<150);
+  const c=conAdd(e,'ui');c.why=noTap?'blocked: button':'button'},true);
+for(const n of ['pointerup','pointercancel'])addEventListener(n,e=>{if(!stage.contains(e.target))conEnd(e)},true);
+addEventListener('click',e=>{if(noTap){noTap=false;N.blocked++;e.stopPropagation();e.preventDefault();dbg()}},true);
 stage.addEventListener('wheel',e=>{e.preventDefault();const P=toPage(e.clientX,e.clientY);V.s=Math.max(.2,Math.min(12,V.s*Math.exp(-e.deltaY*.002)));anchor(P,[e.clientX,e.clientY]);redraw()},{passive:false});
-stage.addEventListener('dblclick',()=>fit());
 
 /* ---------- export ----------
    One <path> per shape, filled, in page units (screen points); width and height are the screen pixel size. */
@@ -562,11 +656,60 @@ $('exp').onclick=async()=>{
   const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);
 };
 
+/* ---------- cursor previews ----------
+   Same as Color Lab: the tip at its real size and shape in each panel and in the middle of the page while a slider moves,
+   a sample stroke, and a cursor that follows the Pencil on iPads that report hover (or a mouse). */
+const ring=$('ring');let ringT=null;
+function drawTip(c,D,box){
+  const er=tool==='erase',br=tool==='brush',pad=3,full=Math.min(box||1e9,D+pad*2),r=Math.min(dpr,1200/full),n=Math.max(8,Math.round(full*r));
+  c.width=c.height=n;c.style.width=c.style.height=full+'px';const x=c.getContext('2d'),R=Math.max(.5,D/2*r),q=br?B.round/100:1;
+  const shape=()=>{x.beginPath();x.ellipse(n/2,n/2,R,Math.max(.4,R*q),br?B.angle*Math.PI/180+V.r:0,0,7)};
+  if(!er){shape();x.fillStyle=S.color;x.globalAlpha=.34;x.fill();x.globalAlpha=1}
+  shape();x.strokeStyle='#0008';x.lineWidth=2.6*r;x.stroke();x.strokeStyle='#fff';x.lineWidth=1.2*r;x.stroke();return full;
+}
+const hasTip=()=>tool==='pen'||tool==='brush'||tool==='erase',tipD=()=>(tool==='erase'?S.esize:PS.size)*V.s;
+function ringShow(x,y){if(!hasTip())return;const f=drawTip(ring,tipD());ring.style.transform=`translate(${x-f/2}px,${y-f/2}px)`;ring.hidden=false}
+const ringHide=ms=>{clearTimeout(ringT);ringT=setTimeout(()=>{ring.hidden=true},ms||0)};
+/* a sample line drawn by the pen itself, with a press in the middle and a flick at the end, at the size it has on screen */
+function sample0(w,h){
+  const keep=[strokes,V,st];strokes=[];V={s:1,r:0,x:0,y:0};PVW={};
+  try{const N=56,at=u=>[w*(.08+.84*u),h*(.5-.24*Math.sin(u*Math.PI*2))],pr=u=>.03+.42*Math.sin(Math.PI*Math.min(1,u*1.05))**.8,t=1e3;
+    penDown(...at(0),pr(0),t);for(let i=1;i<=N;i++)penMove(...at(i/N),pr(Math.min(.94,i/N)),t+i*(i>N*.7?4.5:8));penUp(...at(1));return PVW.out}
+  catch(e){return null}finally{[strokes,V,st]=keep;PVW=null}
+}
+let pvRaf=0;
+function previews(){if(!pvRaf)pvRaf=requestAnimationFrame(()=>{pvRaf=0;const p=pops[tool];if(!p||$(p).hidden)return;
+  drawTip($('tip'+tool),tipD(),0);
+  const c=$('pv'+tool),w=c.clientWidth,h=c.clientHeight;if(!w)return;c.width=w*dpr;c.height=h*dpr;const x=c.getContext('2d');
+  const k=Math.max(.3,Math.min(4,V.s));x.setTransform(dpr*k,0,0,dpr*k,0,0);
+  if(tool==='erase'){x.fillStyle=S.color==='#ffffff'?'#8b8b93':S.color;x.fillRect(0,h*.2/k,w/k,h*.6/k);x.globalCompositeOperation='destination-out';x.lineCap='round';x.lineWidth=S.esize;x.beginPath();x.moveTo(w*.2/k,h*.2/k);x.quadraticCurveTo(w*.5/k,h*1.2/k,w*.8/k,h*.15/k);x.stroke();return}
+  const o=sample0(w/k,h/k);if(o)for(const s of o){x.fillStyle=s.color==='#ffffff'?'#c9c9cf':s.color;x.fill(new Path2D(s.d))}})}
+for(const p of Object.values(pops))$(p).addEventListener('input',e=>{previews();if(e.target.type==='range'){ringShow(innerWidth/2,innerHeight/2);ringHide(700)}});
+$('rail').addEventListener('click',previews);$('sws').addEventListener('click',previews);$('penReset').addEventListener('click',previews);$('brushReset').addEventListener('click',previews);
+stage.addEventListener('pointermove',e=>{if(e.buttons||act||e.pointerType==='touch')return;ringShow(e.clientX,e.clientY);if(e.pointerType==='pen')ringHide(400);else clearTimeout(ringT)});
+stage.addEventListener('pointerleave',()=>ringHide());stage.addEventListener('pointerdown',()=>ringHide());
+
+/* ---------- update check ---------- */
+$('refreshBtn').onclick=async()=>{
+  const b=$('refreshBtn');if(b.classList.contains('spin'))return;b.classList.add('spin');
+  try{
+    const url=location.href.split('#')[0].split('?')[0],r=await fetch(url+'?check='+Date.now(),{cache:'no-store'});if(!r.ok)throw 0;
+    const m=/name="app-version" content="([^"]+)"/.exec(await r.text()),latest=m?m[1]:null;
+    await fetch(url,{cache:'reload'}).catch(()=>{});await fetch('vectorlab.webmanifest',{cache:'reload'}).catch(()=>{});
+    if(window.caches)for(const k of await caches.keys())await caches.delete(k);
+    if(navigator.serviceWorker)for(const g of await navigator.serviceWorker.getRegistrations())await g.unregister();
+    if(latest===VERSION){flash('You have the latest version ('+VERSION+')');b.classList.remove('spin');return}
+    if(saveNow){clearTimeout(saveT);saveNow()}
+    flash('Updating to '+(latest||'the latest version')+'…');setTimeout(()=>location.reload(),900);
+  }catch(e){flash('Could not reach the server. Check your connection.');b.classList.remove('spin')}
+};
+$('fitBtn').onclick=()=>fit();
+
 addEventListener('resize',()=>{resize();fit()});
 /* write right away when the app goes to the background, so the last change is never lost */
 addEventListener('visibilitychange',()=>{if(document.hidden&&saveNow){clearTimeout(saveT);saveNow()}});addEventListener('pagehide',()=>{if(saveNow){clearTimeout(saveT);saveNow()}});
-resize();fit();load();
-window.VL={B,get strokes(){return strokes},polyArea,strokeToPoly,get st(){return st},toSVG,get V(){return V},S};
+resize();fit();load();dbgUI();
+window.VL={get N(){return N},get logs(){return logs},dbgText,B,get strokes(){return strokes},polyArea,strokeToPoly,get st(){return st},toSVG,get V(){return V},S};
 }
 </script>
 </body>
