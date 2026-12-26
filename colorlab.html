@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-title" content="Color Lab">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#1b1b1d">
-<meta name="app-version" content="2026.12.25.1">
+<meta name="app-version" content="2026.12.26.1">
 <link rel="manifest" href="colorlab.webmanifest">
 <link rel="apple-touch-icon" href="icons/colorlab-180.png">
 <link rel="icon" href="icons/colorlab-192.png">
@@ -379,6 +379,7 @@ svg.lu{width:26px;height:26px;stroke-width:1.75}
       <label class="sl"><span>End</span><b id="vTout"></b><input id="tTout" type="range" min="0" max="100"></label>
     </div>
     <div class="slots" id="rowSty" style="grid-template-columns:1fr 1fr 1.4fr" role="group" aria-label="Stylus type"><button data-sty="auto">Auto</button><button data-sty="on">Pressure</button><button data-sty="off">No pressure</button></div>
+    <div class="slots" id="rowFing" role="group" aria-label="Finger drawing"><button data-fing="off">Pencil only</button><button data-fing="on">Finger too</button></div>
     <div class="lbtns"><button id="bReset">Reset brush</button></div>
   </div>
   <div id="popBrush" class="float pop wide" hidden>
@@ -1139,6 +1140,10 @@ const isGraphite=t=>t==='pencil'&&grade().c!=null;
 const SKEY='colorlab.stylus.v1',sty={mode:'auto',flat:false,speed:50,tilt:70};
 try{const o=JSON.parse(localStorage.getItem(SKEY)||'null');if(o)for(const k in sty)if(typeof o[k]===typeof sty[k])sty[k]=o[k]}catch(e){}
 let styT=null;const saveSty=()=>{clearTimeout(styT);styT=setTimeout(()=>{try{localStorage.setItem(SKEY,JSON.stringify(sty))}catch(e){}},200)};
+/* once a Pencil has been used on this iPad, fingers stop drawing unless they are switched on here */
+let finger='auto',penEver=false;try{penEver=localStorage.getItem('colorlab.pen')==='1';finger=localStorage.getItem('colorlab.finger')||'auto'}catch(e){}
+const fingerDraws=()=>finger==='on'||(finger==='auto'&&!penEver);
+function sawPen(){if(penEver)return;penEver=true;try{localStorage.setItem('colorlab.pen','1')}catch(e){}styUI()}
 const noPres=()=>(st&&st.noP)||sty.mode==='off'||(sty.mode==='auto'&&sty.flat);
 /* pressure that stands in for the missing reading. v: smoothed speed in screen px per ms; 0.5 is neutral.
    Slowing down darkens far less than speeding up lightens, so starts and stops don't leave blobs. */
@@ -1613,12 +1618,14 @@ $('rowMedium').addEventListener('click',e=>{const b=e.target.closest('[data-med]
 $('rowPres').addEventListener('click',e=>{const b=e.target.closest('[data-pres]');if(!b)return;tools.sharpie.pres=b.dataset.pres==='1';loadToolPop();renderPreview()});
 $('rowPath').addEventListener('click',e=>{const b=e.target.closest('[data-path]');if(!b)return;tools.sharpie.path=b.dataset.path==='1';loadToolPop()});
 function styUI(){
+  [...$('rowFing').children].forEach(b=>{const on=(b.dataset.fing==='on')===fingerDraws();b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});
   $('tTilt').value=sty.tilt;$('vTilt').textContent=sty.tilt+'%';$('tSpeed').value=sty.speed;$('vSpeed').textContent=sty.speed+'%';
   [...$('rowSty').children].forEach(b=>{const on=b.dataset.sty===sty.mode;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});
 }
 function stylusUI(){
   if(!$('popTool').hidden)$('rowSpeed').hidden=!(tool==='pencil'&&noPres());styUI();
 }
+$('rowFing').addEventListener('click',e=>{const b=e.target.closest('[data-fing]');if(!b)return;finger=b.dataset.fing;try{localStorage.setItem('colorlab.finger',finger)}catch(x){}styUI()});
 $('tTilt').oninput=e=>{sty.tilt=+e.target.value;styUI();saveSty()};
 $('tSpeed').oninput=e=>{sty.speed=+e.target.value;styUI();saveSty()};
 $('rowSty').addEventListener('click',e=>{const b=e.target.closest('[data-sty]');if(!b)return;sty.mode=b.dataset.sty;saveSty();stylusUI()});
@@ -2307,7 +2314,7 @@ $('mVis').onclick=()=>{
 };
 
 /* ---------- coloring canvas input ---------- */
-const stage=$('stage'),cz=Zoomer(stage,$('stack'),8,{t:64,r:96,b:24,l:24},null,true);let penSeen=false,swallow=new Set();
+const stage=$('stage'),cz=Zoomer(stage,$('stack'),8,{t:64,r:96,b:24,l:24},null,true);let swallow=new Set();
 /* hold an eraser button with a finger to erase with the Pencil; a quick tap still switches as before */
 let holdId=null,holdT0=0,holdTm=null,holdUsed=false,noClick=0;
 function holdOn(){clearTimeout(holdTm);if(holdId!=null&&!holdE){holdE=true;syncTemp()}}
@@ -2380,21 +2387,56 @@ function penEv(ev,main){
   if(q.pressure>0)pSrc='Samples';else if(main&&main.pressure>0){q.pressure=main.pressure;pSrc='Event'}else if(tForce>0){q.pressure=tForce;pSrc='Touch'}else if(!st||st.p0==null)pSrc='None';
   return q;
 }
+/* ---------- palm rejection ----------
+   Same rules as Vector Lab. Two fingers pan, zoom and rotate; one finger never moves the page once a Pencil has been used.
+   Any touch that lands while the Pencil is down, right after it lifts, or that is as wide as a palm is ignored until it
+   leaves. A Pencil always wins over touches that came first. */
+const PALM=110,AFTER=400,SLOP=8,PAIR=700; /* contact width in px, ms after a Pencil lift, px before a pinch starts, ms between two fingers */
+let gst=null,penUpT=-1e9;const con=new Map();
+const penDrawing=()=>!!st&&!st.touch;
+/* a gesture needs two fingers that landed close together in time, and a little movement before it starts */
+function startG(){
+  const I=[...cz.touches.keys()],p=[...cz.touches.values()];cz.g=null;gst=null;
+  if(p.length<2)return;const a=con.get(I[0]),b=con.get(I[1]);if(a&&b&&Math.abs(a.t-b.t)>PAIR)return;
+  gst={t:performance.now(),live:false,v:{...cz.v},x:(p[0].x+p[1].x)/2,y:(p[0].y+p[1].y)/2,d:Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y)};
+}
+function moveG(){
+  if(!gst)return;if(gst.live){cz.update();return}
+  const p=[...cz.touches.values()];
+  if(Math.hypot((p[0].x+p[1].x)/2-gst.x,(p[0].y+p[1].y)/2-gst.y)<SLOP&&Math.abs(Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y)-gst.d)<SLOP*1.5)return;
+  gst.live=true;cz.start();
+}
+const dropTouch=id=>{if(cz.touches.delete(id))startG()};
+/* the Pencil landed: throw out touches that came first, and put the page back if a resting palm had just moved it */
+function penWins(){
+  if(st&&st.touch)cancel();
+  if(gst&&gst.live&&performance.now()-gst.t<900){cz.v={...gst.v};cz.apply();dirty=true}
+  cz.touches.clear();cz.g=null;gst=null;
+}
+/* the touch event carries the contact radius, which the pointer event may not */
+for(const n of ['touchstart','touchmove'])stage.addEventListener(n,e=>{for(const t of e.changedTouches)if(Math.max(t.radiusX||0,t.radiusY||0)*2>=PALM)
+  for(const [id,c] of con)if(Math.hypot(c.x-t.clientX,c.y-t.clientY)<30)dropTouch(id)},{passive:true});
+/* a palm resting on the buttons must not press them while the Pencil is down or has just lifted. The two eraser buttons
+   are left out: holding one with a finger while the Pencil draws is how you erase. */
+let noTap=false;
+addEventListener('pointerdown',e=>{noTap=!stage.contains(e.target)&&!e.target.closest?.('#eswap,#eraseBtn')&&e.pointerType==='touch'&&(penDrawing()||performance.now()-penUpT<150)},true);
+addEventListener('click',e=>{if(noTap){noTap=false;e.stopPropagation();e.preventDefault()}},true);
 stage.addEventListener('pointerdown',e=>{
   if(!W)return;e.preventDefault();try{stage.setPointerCapture(e.pointerId)}catch(x){}
+  if(e.pointerType==='touch'&&(penDrawing()||performance.now()-penUpT<AFTER||Math.max(e.width||0,e.height||0)>=PALM)){swallow.add(e.pointerId);return}
   if(popOpen()){closePops();swallow.add(e.pointerId);return}
-  if(e.pointerType==='pen'){penSeen=true;
+  if(e.pointerType==='pen'){sawPen();penWins();
     /* eraser end of a stylus: the standard web signal is button 5 (bit 32). Apple Pencil has none. */
     if(!st){penE=e.button===5||!!(e.buttons&32);holdOn();if(holdE)holdUsed=true;syncTemp();begin(penEv(e))}
     roAdd(penEv(e),true,true);return}
   if(e.pointerType==='mouse'&&!st){begin(e);return}
-  cz.touches.set(e.pointerId,cz.xy(e));
-  if(cz.touches.size===1){if(penSeen)cz.start();else if(!st)begin(e)}
-  else{if(st&&st.touch)cancel();cz.start()}
+  cz.touches.set(e.pointerId,cz.xy(e));con.set(e.pointerId,{t:performance.now(),x:e.clientX,y:e.clientY});
+  if(cz.touches.size===1){if(fingerDraws()&&!st)begin(e)}
+  else{if(st&&st.touch)cancel();startG()}
 });
 stage.addEventListener('pointermove',e=>{
   if(swallow.has(e.pointerId))return;
-  if(e.pointerType==='pen')penSeen=true;
+  const cc=con.get(e.pointerId);if(cc){cc.x=e.clientX;cc.y=e.clientY}
   /* hover (iPads with Pencil hover): no contact, so fade if the hover events stop */
   if(e.pointerType==='pen'&&!(st&&e.pointerId===st.id)&&!e.buttons)roAdd(e,false);
   if(st&&e.pointerId===st.id){
@@ -2406,14 +2448,15 @@ stage.addEventListener('pointermove',e=>{
       st.lt0=ev.timeStamp;st.lx0=ev.clientX;st.ly0=ev.clientY;const q=penEv(ev,e);sniff(q);extend(q);roAdd(q,true);
     }
     dirty=true;return}
-  if(cz.touches.has(e.pointerId)){cz.touches.set(e.pointerId,cz.xy(e));cz.update()}
+  if(cz.touches.has(e.pointerId)){if(Math.max(e.width||0,e.height||0)>=PALM){dropTouch(e.pointerId);return}cz.touches.set(e.pointerId,cz.xy(e));moveG()}
 });
 function up(e){
   if(swallow.delete(e.pointerId))return;
-  if(st&&e.pointerId===st.id){if(e.type==='pointercancel')cancel();else end()}
-  if(e.pointerType==='pen'){penE=false;syncTemp();roLift()}
-  cz.touches.delete(e.pointerId);
-  if(cz.touches.size===0)cz.g=null;else cz.start();
+  if(st&&e.pointerId===st.id){
+    /* iPad sometimes cancels the Pencil mid-stroke: keep what was drawn. A cancelled finger was a palm or a system gesture. */
+    if(e.type==='pointercancel'&&(st.touch||st.pend))cancel();else end()}
+  if(e.pointerType==='pen'){penUpT=performance.now();penE=false;syncTemp();roLift()}
+  con.delete(e.pointerId);if(cz.touches.delete(e.pointerId))startG();
 }
 stage.addEventListener('pointerup',up);stage.addEventListener('pointercancel',up);
 

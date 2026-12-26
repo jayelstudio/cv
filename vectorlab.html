@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-title" content="Vector Lab">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#1b1b1d">
-<meta name="app-version" content="2026.12.26.2">
+<meta name="app-version" content="2026.12.26.3">
 <title>Vector Lab</title>
 <link rel="manifest" href="vectorlab.webmanifest">
 <link rel="apple-touch-icon" href="icons/colorlab-180.png">
@@ -514,7 +514,7 @@ const moved=(s,dx,dy)=>mkShape(s.poly.map(pg=>pg.map(r=>r.map(q=>[q[0]+dx,q[1]+d
    Pencil (or a mouse) uses the tool. Two fingers pan, zoom and rotate. Palm rejection: once a Pencil has been used on this
    iPad, fingers never draw and one finger never moves the page. Any touch that lands while the Pencil is down, right after
    it lifts, or that is as wide as a palm is ignored until it leaves. A Pencil always wins over touches that came first. */
-const PALM=70,AFTER=400,SLOP=8,PAIR=700; /* contact width in px, ms after a Pencil lift, px before a pinch starts, ms between two fingers */
+const PALM=110,AFTER=400,SLOP=8,PAIR=700; /* contact width in px, ms after a Pencil lift, px before a pinch starts, ms between two fingers */
 const stage=$('stage');const touches=new Map();let gest=null,act=null,penUpT=-1e9;
 let finger='auto',penEver=false;try{penEver=localStorage.getItem('vectorlab.pen')==='1';finger=localStorage.getItem('vectorlab.finger')||'auto'}catch(e){}
 const fingerDraws=()=>finger==='on'||(finger==='auto'&&!penEver);
